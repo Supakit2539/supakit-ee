@@ -75,6 +75,11 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      · แผงขวาแสดงภาระ/แรงบิด/รอบ/กำลังเพลา, `warnList` เตือนเกินพิกัด/มอเตอร์ติด
    - `motY` ใช้สลิปจริง = `_fs − _sp` (ไฟบ้าน `_fs` ไม่มี = 1 → เหมือนเดิม) และ admittance ÷ fs (ขดลวด ∝ f) จึงไม่มีกระแสสตาร์ทสูงเมื่อขับด้วย VFD; ความเร็วเป้าหมาย = `_fs`
      · `spDirty(c, tg)` แก้วงจรอีกครั้งเมื่อความเร็วถึงเป้าพอดี · `motor3.tank`/`flow` = ขับปั๊มเติมถัง (แรงบิด ∝ n², จึงกำลัง ∝ n³ เมื่อมี VFD) · `tx420.tank` = วัดระดับถังจริง
+   - **โซลาร์**: `pv` แผง/อาร์เรย์ (บล็อก + −; `ns` อนุกรม × `np` ขนาน, `G` W/m², `T` °C, สเปกต่อแผง Pmax Voc Isc Vmp Imp bv ai; รุ่นใน MODELS) แบบไดโอดเดียว `pvP`/`pvI`
+     (a จาก Voc/Isc/Vmp/Imp ให้เส้นโค้งผ่าน MPP) stamp แบบนิวตัน (Norton ที่ `c._vo`, จำกัดก้าวแบบ pnjlim ในลูปสถานะพีชคณิต) · `pvMpp` golden section · แผงขวามีกราฟ I-V/P-V (`pvCurveSVG`)
+     `pvinv` อินเวอร์เตอร์ออนกริด (PV+ PV− / L N, NV 1, `nolab`): DC = แหล่งแรงดัน `c._vd` ขณะ `_st = 'run'`, AC = แหล่งกระแสเฟเซอร์ `c._ia` ตามเฟสแรงดันกริด (P = `_pac`)
+     `pvinvTick` (discrete): wait → (กริดปกติ 196–253 V + Vpv ≥ vstart ต่อเนื่อง `rcn` s) → run → MPPT P&O ทุก 0.1 s, จำกัดกำลัง `Pac`/`lim` (เลื่อนแรงดันขึ้น), ไม่มีกริด → `isl` ทันที (`gridLinked`: union-find ผ่านสาย/อุปกรณ์ที่ปิดวงจรถึง src1/src3/acs)
+     · `pmeter` ฟิลด์ `tar`/`fit` ฿/kWh, `hpd` → ซื้อ `_ei` / ขาย `_ee`, ค่าไฟ, ประมาณรายเดือน · ตัวอย่าง `solar` (10 × 550 W, อินเวอร์เตอร์ 5 kW, CB หลัก, มิเตอร์)
    - **ระบบสายดิน**: `erod` หลักดิน (1 ขั้ว, `R` Ω ลงโหนด 0) · `appl` เครื่องใช้ไฟฟ้าโครงโลหะ Class I (L N PE; `P`, `pf`, `flt` none/L/N = ฉนวนเสียลัดโครงผ่าน `rf` Ω, `riso` MΩ, `touch` + `Rb` = คนยืนบนพื้นแตะโครง;
      `applY`/`applGf`/`applGi`; ผล `R.Vt` แรงดันสัมผัสเทียบดิน, `R.Ib`, `R.If`; แตะตัวเครื่อง = สลับ touch) · `src1`/`src3` ฟิลด์ `rb` = หลักดินที่นิวทรัลหม้อแปลง (`srcGN`, 0/ว่าง = ต่อตรง)
      ทุก solver (สด, `trRun`, `harmSolve`, `spBuild`, `scopeFloat`, `vRefNode`) · ตัวอย่าง `earthing`: TN-S (PE กลับนิวทรัล) / TT ไม่มี RCD (RA 50 Ω) / TT + RCD
@@ -170,7 +175,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -393,6 +398,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - oscprobe: ตัวแบ่ง 1 MΩ/1 MΩ ×1 = 3.33 V, ×10 = 4.76 V; Single รอทริก → กด S1 → จับขั้นบันไดแล้ว STOP; Normal โหมดเลื่อนค้างพัลส์ · วัด 322 Vpk ด้วย ×1 → เตือน
 - ลากสายผ่านจุดหักของสายอื่น → ไม่ต่อ (กระแสเดิม), ปลายสายตกกลางสายอื่น → ต่อแบบ T
 - ลากหลอด H1 ใน series / หมุน H2 → กระแส 0.25 A คงเดิม, Alt+ลาก → วงจรขาด, Ctrl+Z คืน
+- solar: แดด 1000 W/m² → จำกัดกำลัง 5 kW ขายไฟคืน, 600 W/m² MPPT ≈ 3.2 kW (AC = 97.5%), ปลด CB หลัก → หยุดจ่ายทันที (กันไฟย้อน) แล้วรอ 5 s เชื่อมใหม่, G = 0 → ซื้อไฟ ≈ 2.98 kW
 - earthing (ฉนวนเสีย L ลัดโครงทีละเครื่อง): TN-S → F1 ตัด · TT ไม่มี RCD → โครง ≈ 204 V คนถูกดูด 0.2 A F2 ไม่ตัด · TT + RCD → RCD ตัด · ปกติโครง < 1 V
   · มิเตอร์: วัด Ω ขณะมีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω
 - rcdtest: คนแตะสายไฟ → RCD ตัด · pfc: PF 0.65 → > 0.95 · stair: สลับสวิตช์ตัวใดก็ได้ไฟสลับ
@@ -411,6 +417,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้
+- โซลาร์: อินเวอร์เตอร์ไฮบริด + แบตเตอรี่ (BMS, SoC), โปรไฟล์แดดรายวัน (เวลาย่อ), เงาบังบางแผง + บายพาสไดโอด, อินเวอร์เตอร์ 3 เฟส, ชาร์จเจอร์ PWM/MPPT 12 V
 - กราวด์ระบบ TN-C / IT, ความต้านทานสาย PE จริง (แรงดันสัมผัสใน TN), เครื่องวัดค่าดิน 3 ขั้ว
 - ซอฟต์สตาร์ทเตอร์, ภาระทางกลแบบเส้นโค้ง (ปั๊ม/พัดลม/สายพาน) + ความเฉื่อย, VFD แบบเวกเตอร์/แรงบิด + เบรกต้านทาน, มอเตอร์สเต็ปเปอร์, เครื่องกำเนิดไฟฟ้า, หม้อแปลง 3 เฟส
 - บล็อกหมุนได้ (ตอนนี้หมุนได้เฉพาะอุปกรณ์ 2 ขั้ว), หมุนชุดที่เลือกหลายชิ้น

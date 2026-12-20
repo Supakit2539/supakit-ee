@@ -109,6 +109,14 @@ const path = require('path');
     o.earth.ohmPE = s.probe({x:16, y:12}, {x:17, y:16}, 'ohm').ohm; s.find('EQ2 TT').flt = 'L'; s.poke(); o.earth.insF = s.probe({x:14, y:12}, {x:16, y:12}, 'ins').ohm;
     s.load('series'); s.run(0.1); o.ohmSer = s.probe({x:4, y:2}, {x:4, y:2}, 'ohm').ohm;
 
+    // โซลาร์ออนกริด
+    { s.load('solar'); s.run(10.2); const inv = s.find('INV1'), RI = () => RC('INV1'), so = {};
+      so.clip = [inv._st, inv._pac, RI().pdc, RC('มิเตอร์').P];
+      s.find('PV1').G = 600; s.poke(); s.run(6); so.g600 = [inv._pac, RC('PV1').P, RC('มิเตอร์').P, RI().V];
+      s.find('CB หลัก').on = false; s.poke(); so.isl = [inv._st, RC('เครื่องทำน้ำอุ่น').Vr];
+      s.find('CB หลัก').on = true; s.poke(); s.run(3); so.wait = inv._st; s.run(3); so.back = [inv._st, inv._pac];
+      s.find('PV1').G = 0; s.poke(); s.run(5); so.night = [inv._st, RC('มิเตอร์').P]; o.solar = so; }
+
     s.load('pfc'); s.run(3);
     const pf = () => { const x = RC('PM1'); return [Math.abs(x.P)/Math.hypot(x.P, x.Q), x.I]; };
     o.pf0 = pf(); s.find('S1').on = true; s.poke(); s.run(0.2); o.pf1 = pf();
@@ -402,6 +410,10 @@ const path = require('path');
     e.tn[2] === false && e.tt[2] === true && Math.abs(e.tt[0] - 204) < 3 && Math.abs(e.tt[1] - 0.204) < 0.01 && e.rcd[2] === 'rcd' && e.rcd[0] < 1 && e.ok.every(Boolean), JSON.stringify(e).slice(0, 300)]);
     checks.push(['มิเตอร์ Ω/ฉนวน: มีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω', e.live > 200 && e.ins > 1e8 && e.ohmPE < 0.01 && e.insF < 1.5 && r.ohmSer === 0,
       [e.live, e.ins, e.ohmPE, e.insF, r.ohmSer].map(x => +(+x).toPrecision(3)).join(' ')]); }
+  { const v = r.solar; checks.push(['โซลาร์: แดด 1000 W/m² → จำกัดกำลัง 5 kW ขายไฟคืน, 600 W/m² MPPT ≈ 3.2 kW, ตัดไฟการไฟฟ้า → หยุดจ่ายทันที (กันไฟย้อน) แล้วรอ 5 s เชื่อมใหม่, กลางคืน → ซื้อไฟ ≈ 2.98 kW',
+    v.clip[0] === 'run' && Math.abs(v.clip[1] - 5000) < 30 && v.clip[2] < 5250 && v.clip[3] < -1500 && v.g600[1] > 3150 && v.g600[1] < 3300 && Math.abs(v.g600[0] - 0.975*v.g600[1]) < 40
+      && v.g600[2] < 0 && Math.abs(v.g600[3] - 230) < 3 && v.isl[0] === 'isl' && v.isl[1] < 1 && v.wait === 'wait' && v.back[0] === 'run' && v.back[1] > 3000 && v.night[0] === 'wait' && Math.abs(v.night[1] - 2980) < 60,
+    JSON.stringify(v).slice(0, 300)]); }
   checks.push(['pfc: ต่อคาปาซิเตอร์ PF 0.65 → > 0.95 กระแสลดลง', Math.abs(r.pf0[0] - 0.65) < 0.01 && r.pf1[0] > 0.95 && r.pf1[1] < r.pf0[1], r.pf0.map(x => x.toFixed(3)) + ' → ' + r.pf1.map(x => x.toFixed(3))]);
   checks.push(['stair: สลับสวิตช์ตัวใดก็ได้ → ไฟสลับติด/ดับ', JSON.stringify(r.stair) === '[true,false,true,false]', JSON.stringify(r.stair)]);
   checks.push(['factory: ก่อนกด START สายพานหยุด, กดแล้ววิ่ง, กด STOP แล้วหยุด', r.facIdle === 0 && r.facConv === 1 && r.facStop < 0.05, [r.facIdle, r.facConv, r.facStop].join(' → ')]);
