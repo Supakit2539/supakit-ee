@@ -340,6 +340,8 @@ button,select,.pi,summary{touch-action:manipulation}
   .swh>select{flex:1 1 150px;min-width:0}
   .swh [data-tb="x"],.swh [data-eb="x"],.swh [data-sa="close"],.swh [data-aa="close"]{position:absolute;right:6px;top:6px;z-index:2}
   .swh>b{font-size:14px;width:100%;line-height:1.2}
+  #task .swh{flex-wrap:nowrap;min-height:0}
+  #task .swh>b{width:auto;flex:1 1 auto}
   #ftools{gap:3px;padding:4px;width:calc(100% - 16px);max-width:440px;justify-content:space-between}
   #ftools .btn{min-width:0;flex:1 1 0;padding:4px 2px;font-size:12px}
   #insp{top:auto;left:0;right:0;width:auto;height:58%;transform:translateY(105%);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
@@ -425,7 +427,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.20-4';
+const APP_VER = '2026.12.20-5';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -1270,23 +1272,23 @@ function normalize(full){
   } else for (const p of splitPts) P.add(k(p[0], p[1]));
   splitPts = [];
   const out = [], seen = new Set();
-  const push = (x1,y1,x2,y2) => {
+  const push = (x1,y1,x2,y2,hf) => {
     if (x1 === x2 && y1 === y2) return;
     if (x2 < x1 || (x2 === x1 && y2 < y1)) [x1,y1,x2,y2] = [x2,y2,x1,y1];
     const kk = x1+','+y1+','+x2+','+y2;
     if (seen.has(kk)) return;
-    seen.add(kk); out.push({x1,y1,x2,y2});
+    seen.add(kk); out.push(hf ? {x1,y1,x2,y2,hf} : {x1,y1,x2,y2});
   };
   for (const w of S.wires){
     const ax = Math.abs(w.x2-w.x1), ay = Math.abs(w.y2-w.y1);
-    if (ax && ay && ax !== ay){ push(w.x1,w.y1,w.x2,w.y2); continue; }
+    if (ax && ay && ax !== ay){ push(w.x1,w.y1,w.x2,w.y2,w.hf); continue; }
     const dx = Math.sign(w.x2-w.x1), dy = Math.sign(w.y2-w.y1), n = Math.max(ax,ay);
     let sx = w.x1, sy = w.y1;
     for (let i = 1; i < n; i++){
       const x = w.x1 + dx*i, y = w.y1 + dy*i;
-      if (P.has(k(x,y))){ push(sx,sy,x,y); sx = x; sy = y; }
+      if (P.has(k(x,y))){ push(sx,sy,x,y,w.hf); sx = x; sy = y; }
     }
-    push(sx,sy,w.x2,w.y2);
+    push(sx,sy,w.x2,w.y2,w.hf);
   }
   S.wires = out;
 }
@@ -1301,6 +1303,9 @@ function nameMap(){
   for (const c of S.comps) if (c.n && (c.t==='coil'||c.t==='tmr'||c.t==='tank')) m[c.n] = c;
   return m;
 }
+// โหมดหาจุดเสีย: ฟิลด์ hf (บันทึกได้, ไม่แสดงบนภาพ) — 'open' วงจรเปิด / 'weld' หน้าสัมผัสเชื่อมติด / สาย 'hiR' จุดต่อหลวม
+function k3Cl(c){ return c.hf === 'open' ? false : c.hf === 'weld' ? true : contactClosed(c.ref); }
+function wG(w){ return w.hf === 'open' ? GOFF : w.hf === 'hiR' ? 1/50 : GW; }
 function contactClosed(ref){
   const k = byName[ref];
   if (!k) return false;
@@ -1343,10 +1348,10 @@ const ATS_PH = {norm:'ใช้ไฟการไฟฟ้า (A)', start:'ไ�
 // ซอฟต์สตาร์ทเตอร์: ไทริสเตอร์ลดแรงดันมอเตอร์ = α (เริ่ม v0% ไต่ถึง 100% ใน ramp s แล้วบายพาส) · จำกัดกระแส ilim × In (ค้าง α) · ซอฟต์สต็อป
 // แบบจำลองเฟเซอร์: รีแอกแตนซ์อนุกรมต่อเฟส _xs ที่ทำให้แรงดันมอเตอร์ = α × แรงดันไฟเข้า (คำนวณจาก Z มอเตอร์ในลูปสถานะ) — กระแสสาย = กระแสมอเตอร์
 function sstMotors(c){ const par = new Map(), f = x => { while (par.has(x) && par.get(x) !== x) x = par.get(x); return x; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par.set(a, b); };
-  for (const w of S.wires) u(w._a, w._b);
+  for (const w of S.wires) if (w.hf !== 'open') u(w._a, w._b);
   for (const o of S.comps){ if (!o._n || o === c) continue;
     if (isTwo(o)){ const y = admit(o, false, 0); if (y && y[0] >= GW/2) u(o._n[0], o._n[1]); }
-    else if ((o.t === 'k3' && contactClosed(o.ref)) || o.t === 'ol') for (let k = 0; k < 3; k++) u(o._n[k], o._n[k + 3]); }
+    else if ((o.t === 'k3' && k3Cl(o)) || o.t === 'ol') for (let k = 0; k < 3; k++) u(o._n[k], o._n[k + 3]); }
   const t = f(c._n[3]); return S.comps.filter(m => (m.t === 'motor3' || m.t === 'motor6') && m._n && f(m._n[0]) === t); }
 function sstTick(c, dt){
   const run = c.ref ? contactClosed(c.ref) : !!c.on, R = RES.comp[c.id] || {}, old = c._ss || 'off', v0 = Math.min(0.95, Math.max(0.1, (+c.v0 || 40)/100));
@@ -1378,12 +1383,12 @@ function pvMpp(P){ if (!(P.voc > 0)) return {v:0, i:0, p:0}; let lo = 0, hi = P.
 // ขั้ว L ของอินเวอร์เตอร์ต่อถึงแหล่งจ่ายไฟ (กริด) ผ่านสายและอุปกรณ์ที่ปิดวงจรอยู่หรือไม่ (ใช้ป้องกันการจ่ายไฟย้อน)
 function gridLinked(c, pin = 2){
   const par = new Map(), f = a => { while (par.has(a) && par.get(a) !== a) a = par.get(a); return a; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par.set(a, b); };
-  for (const w of S.wires) u(w._a, w._b);
+  for (const w of S.wires) if (w.hf !== 'open') u(w._a, w._b);
   for (const [a, b] of lblPairs(o => o._n[0])) u(a, b);
   for (const o of S.comps){ const n = o._n; if (!n || o === c) continue;
     if (isTwo(o)){ let y = null; try { y = admit(o, true, 2*Math.PI*50); } catch (e) {} if (y && y[0] >= 1) u(n[0], n[1]); continue; }
     if ((o.t === 'rcd' && o.on) || o.t === 'pmeter'){ u(n[0], n[2]); u(n[1], n[3]); }
-    else if ((o.t === 'k3' && contactClosed(o.ref)) || o.t === 'ol') for (let k = 0; k < 3; k++) u(n[k], n[k + 3]);
+    else if ((o.t === 'k3' && k3Cl(o)) || o.t === 'ol') for (let k = 0; k < 3; k++) u(n[k], n[k + 3]);
     else if (o.t === 'ats' && (o._pos || 'A') !== '0') for (let k = 0; k < 4; k++) u(n[k + (o._pos === 'B' ? 4 : 0)], n[k + 8]);
     else if (o.t === 'sst' && o._ss && o._ss !== 'off') for (let k = 0; k < 3; k++) u(n[k], n[k + 3]); }
   const L = f(c._n[pin]);
@@ -1459,6 +1464,7 @@ function indLoad(V, S, pf, ac){
 }
 // admittance [G,B] ของอุปกรณ์ 2 ขั้วแบบพาสซีฟ, null = ต้องจัดการพิเศษ
 function admit(c, isAC, w){
+  if (c.hf && isTwo(c)) return [c.hf === 'weld' ? GW : GOFF, 0];
   switch (c.t){
     case 'res':   return [c._blown ? GOFF : 1/Math.max(c.R, 1e-3), 0];
     case 'lamp':  return [c._blown ? GOFF : c.P/(c.V*c.V), 0];
@@ -1596,7 +1602,7 @@ function solveAll(){
     };
     const Z = j => M(j,j,1,0);
     for (let i = 0; i < nn; i++) M(i,i,GMIN,0);
-    for (const wr of S.wires) Y(wr._a, wr._b, GW, 0);
+    for (const wr of S.wires) Y(wr._a, wr._b, wG(wr), 0);
     for (const [a, b] of lblPairs(c => c._n[0])) Y(a, b, GW, 0);
     for (const c of S.comps){
       const n = c._n, j = c._kv;
@@ -1642,7 +1648,7 @@ function solveAll(){
           M(j, j, -rs, 0);
           const ym = yInd(c.V1, c.S*0.03, 0.2); Y(n[0], n[1], ym[0], ym[1]);
         } break;
-        case 'k3': { const cl = contactClosed(c.ref);
+        case 'k3': { const cl = k3Cl(c);
           for (let k = 0; k < 3; k++) Y(n[k], n[k+3], cl ? GW : GOFF, 0); } break;
         case 'motor3': { const y3 = motY(c, c.V/SQ3, c.P*1000/(c.eff*c.pf)/3, c.pf, ac);
           if (c.conn === 'D') for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], y3[0], y3[1]);
@@ -1654,7 +1660,7 @@ function solveAll(){
         case 'pfcr': { const st = c._st || []; for (let k = 0; k < 4; k++) Y(n[1], n[3 + k], st[k] && c._pw ? GW : GOFF, 0); Y(n[0], n[2], 5/(230*230), 0); } break;
         case 'swint': { const x = c.pos === 'X'; Y(n[0], n[x ? 3 : 2], GW, 0); Y(n[1], n[x ? 2 : 3], GW, 0); Y(n[0], n[x ? 2 : 3], GOFF, 0); Y(n[1], n[x ? 3 : 2], GOFF, 0); } break;
         case 'sel3': Y(n[0], n[1], c.pos === '1' ? GW : GOFF, 0); Y(n[0], n[2], c.pos === '2' ? GW : GOFF, 0); break;
-        case 'ol': for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], GW, 0); Y(n[6], n[7], c._trip ? GOFF : GW, 0); break;
+        case 'ol': for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], GW, 0); Y(n[6], n[7], c._trip || c.hf ? GOFF : GW, 0); break;
         case 'nl3': if (ac){ const G = c.P*1000/(3*c.V*c.V); for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], G, 0); } break;
         case 'capbank': if (ac){ const Cp = c.kvar*1000/3/(w*c.V*c.V); for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], 0, w*Cp); } break;
         case 'gnd': Y(n[0], 0, GW, 0); break;
@@ -1811,7 +1817,7 @@ function solveAll(){
     for (let k = 0; k <= nn; k++){ const v = nvv(k); RES.nvv[k] = v; RES.nv[k] = rms(v); if (!isFinite(RES.nv[k])) RES.ok = false; }
     for (const wr of S.wires){
       const v = sub(nvv(wr._a), nvv(wr._b));
-      RES.wire.push({d:GW*v.d, r:GW*v.r, i:GW*v.i});
+      const g = wG(wr); RES.wire.push({d:g*v.d, r:g*v.r, i:g*v.i});
     }
     for (const c of S.comps){
       const n = c._n, j = c._kv;
@@ -1840,7 +1846,7 @@ function solveAll(){
           for (let k = 0; k < 3; k++){ const i = vv(j+k), v = sub(R.pv[k], R.pv[3]); const p = pw(v, i);
             P -= p.P; Q -= p.Q; R.Iph.push(rms(i)); R.i.push(i); }
           R.P = P; R.Q = Q; RES.src[c.id] = {P, Q, I:Math.max(...R.Iph)}; } break;
-        case 'k3': R.Ip = [0,1,2].map(k => { const cl = contactClosed(c.ref); return rms(sub(R.pv[k], R.pv[k+3])) * (cl ? GW : GOFF); }); break;
+        case 'k3': R.Ip = [0,1,2].map(k => { const cl = k3Cl(c); return rms(sub(R.pv[k], R.pv[k+3])) * (cl ? GW : GOFF); }); break;
         case 'motor3': case 'motor6': {
           const m6 = c.t === 'motor6', Vw = m6 ? c.V : c.V/SQ3;
           const y3d = motY(c, Vw, c.P*1000/(c.eff*c.pf)/3, c.pf, false), y3a = motY(c, Vw, c.P*1000/(c.eff*c.pf)/3, c.pf, true);
@@ -1960,8 +1966,8 @@ function solveAll(){
           else if (!c._on && R.v.d > c.Vf){ c._on = true; ch = true; }
           else if (c._on && R.i.d > 2.5*c.Imax){ c._blown = true; c._on = false; ch = true; }
           break;
-        case 'lamp': if (!c._blown && R.Vr > 1.4*c.V){ c._blown = true; ch = true; } break;
-        case 'coil': case 'tmr': if (!c._burnt && R.Vr > 1.5*c.V){ c._burnt = true; c._on = false; c._done = false; ch = true; } break;
+        case 'lamp': if (!c._blown && !c.hf && R.Vr > 1.4*c.V){ c._blown = true; ch = true; } break;
+        case 'coil': case 'tmr': if (!c._burnt && !c.hf && R.Vr > 1.5*c.V){ c._burnt = true; c._on = false; c._done = false; ch = true; } break;
         case 'tx420': {
           const on = c._on ? R.V >= 9 : R.V >= 10.5;
           if (on !== !!c._on){ c._on = on; ch = true; }
@@ -1979,7 +1985,7 @@ function solveAll(){
   RES.iter = it;
   // เส้นสาย (net): จุดที่ต่อถึงกันด้วยสายไฟล้วน — ใช้ตรวจการต่อสายสื่อสาร RS-485
   const par = Array.from({length:nn+1}, (_, i) => i), find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
-  for (const wr of S.wires) par[find(wr._a)] = find(wr._b);
+  for (const wr of S.wires) if (wr.hf !== 'open') par[find(wr._a)] = find(wr._b);
   for (const [a, b] of lblPairs(c => c._n[0])) par[find(a)] = find(b);
   RES.net = par.map((_, i) => find(i)); RES.nodeAt = nm;
   harmSolve(nn, w);
@@ -2369,7 +2375,7 @@ function discrete(dt){
     if (dt > 0 && c.t === 'res' && !c._blown && c.Pr){ const k = Math.abs(r.P || 0)/c.Pr; c._heat = Math.max(0, (c._heat || 0) + (k > 1 ? (k - 1)*(k - 1) : -0.3)*dt);
       if (c._heat > 4){ c._blown = true; c._dmg = simT; needSolve = true; } }
     if (dt > 0 && c.t === 'cap' && !c._blown){ const vd = r.v ? r.v.d : 0, vpk = Math.abs(vd) + Math.SQRT2*(r.Vac ?? Math.hypot(r.v ? r.v.r : 0, r.v ? r.v.i : 0));
-      const bad = (c.pol && vd < -1.5) || (c.Vr && vpk > 1.25*c.Vr); c._stress = Math.max(0, (c._stress || 0) + (bad ? dt : -dt));
+      const bad = !c.hf && ((c.pol && vd < -1.5) || (c.Vr && vpk > 1.25*c.Vr)); c._stress = Math.max(0, (c._stress || 0) + (bad ? dt : -dt));
       if (c._stress > 0.6){ c._blown = true; c._dmg = simT; needSolve = true; } }
     if (SENS[c.t] && r.pv){
       const [vi, gi] = SENS[c.t], v = r.pv[vi].d - r.pv[gi].d;
@@ -2380,11 +2386,11 @@ function discrete(dt){
     }
     switch (c.t){
       case 'coil': {
-        const on = !c._burnt && (c._on ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
+        const on = !c._burnt && !c.hf && (c._on ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
         if (on !== !!c._on){ c._on = on; needSolve = true; }
       } break;
       case 'tmr': {
-        const en = !c._burnt && (c._en ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
+        const en = !c._burnt && !c.hf && (c._en ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
         let done;
         if (c.mode === 'TOF'){   // OFF-delay: เปลี่ยนทันทีเมื่อมีไฟ คืนหลังตัดไฟครบเวลา
           c._t = en ? 0 : Math.min(c.td, (c._t||0) + dt);
@@ -2441,7 +2447,7 @@ function discrete(dt){
         c._run = mx > (c._fs != null ? 0.1 : 0.5)*inom && !c._hum;
         c._dir = r.dir;
       } break;
-      case 'motor1': case 'pump': c._run = r.Vr >= 0.8*c.V; break;
+      case 'motor1': case 'pump': c._run = !c.hf && r.Vr >= 0.8*c.V; break;
       case 'fluo': c._lit = r.Vr >= 180; break;
       case 'buzzer': c._snd = r.Ir > 0.005; break;
       case 'ne555': {
@@ -2518,10 +2524,10 @@ function vfdFeed(){
   if (!ms.length) return;
   const par = new Map(), f = x => { while (par.has(x) && par.get(x) !== x) x = par.get(x); return x; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par.set(a, b); };
   if (vs.length){
-    for (const w of S.wires) u(w._a, w._b);
+    for (const w of S.wires) if (w.hf !== 'open') u(w._a, w._b);
     for (const c of S.comps){ if (!c._n) continue;
       if (isTwo(c)){ const y = admit(c, false, 0); if (y && y[0] >= GW/2) u(c._n[0], c._n[1]); }
-      else if (c.t === 'k3' && contactClosed(c.ref)) for (let k = 0; k < 3; k++) u(c._n[k], c._n[k + 3]);
+      else if (c.t === 'k3' && k3Cl(c)) for (let k = 0; k < 3; k++) u(c._n[k], c._n[k + 3]);
       else if (c.t === 'ol' || c.t === 'pmeter') for (let k = 0; k < (c.t === 'ol' ? 3 : 2); k++) u(c._n[k], c._n[k + (c.t === 'ol' ? 3 : 2)]); }
   }
   for (const m of ms){ let fs = null;
@@ -3293,7 +3299,7 @@ function trRun(dt){
   const Y = (a, b, g, A2 = base) => { if (a) A2[(a-1)*N + a-1] += g; if (b) A2[(b-1)*N + b-1] += g; if (a && b){ A2[(a-1)*N + b-1] -= g; A2[(b-1)*N + a-1] -= g; } };
   const Vs = (p, m, j, rs) => { if (p){ M(p-1, j, 1); M(j, p-1, 1); } if (m){ M(m-1, j, -1); M(j, m-1, -1); } if (rs) M(j, j, -rs); };
   for (let i = 0; i < nn; i++) M(i, i, GMIN);
-  for (const wr of S.wires) Y(wr._a, wr._b, GW);
+  for (const wr of S.wires) Y(wr._a, wr._b, wG(wr));
   for (const [a, b] of lblPairs(c => c._n[0])) Y(a, b, GW);
   const caps = [], inds = [], juns = [], lin = [], nls = [];
   for (const c of S.comps){ const n = c._n;
@@ -3415,7 +3421,7 @@ const KEY = 'circuit-board-v2';
 let hist = [], cur = null, fut = [];
 function strip(o){ const r = {}; for (const k in o) if (k[0] !== '_') r[k] = o[k]; return clone(r); }
 function ser(){
-  return JSON.stringify({v:2, nid:S.nid, fac:S.fac || undefined, trend:S.trend || undefined, exp:S.exp || undefined, comps:S.comps.map(strip), wires:S.wires.map(w => ({x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2}))});
+  return JSON.stringify({v:2, nid:S.nid, fac:S.fac || undefined, trend:S.trend || undefined, exp:S.exp || undefined, comps:S.comps.map(strip), wires:S.wires.map(w => w.hf ? {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,hf:w.hf} : {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2})});
 }
 function mkComp(t, x, y, p){
   const c = Object.assign({id:0, t, x, y, r:0}, clone(T[t].d), p || {});
@@ -3424,7 +3430,7 @@ function mkComp(t, x, y, p){
 }
 function load(o){
   if (typeof o === 'string') o = JSON.parse(o);
-  S = {comps:[], wires:(o.wires||[]).map(w => ({x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2})), nid:o.nid || 1, fac:o.fac ? (o.fac.items ? clone(o.fac) : facPreset('sort')) : null, trend:o.trend ? clone(o.trend) : null, exp:o.exp ? clone(o.exp) : null};
+  S = {comps:[], wires:(o.wires||[]).map(w => w.hf ? {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,hf:w.hf} : {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2}), nid:o.nid || 1, fac:o.fac ? (o.fac.items ? clone(o.fac) : facPreset('sort')) : null, trend:o.trend ? clone(o.trend) : null, exp:o.exp ? clone(o.exp) : null};
   if (typeof trendReset === 'function') trendReset();
   if (S.fac) S.fac.items = S.fac.items.filter(i => FKIND[i.k]).map(i => Object.assign(clone(FKIND[i.k].d), i));   // เติมฟิลด์ใหม่ให้ฉากที่บันทึกไว้ก่อน
   facReset();
@@ -5816,6 +5822,7 @@ function draw(now){
     text(c.t === 'res' ? '🔥 ไหม้' : '💥 ระเบิด', mx, my + 16, 11, K.bad, 'center', '700'); }
   // มัลติมิเตอร์จิ้มวัด
   if (PROBE.a || PROBE.b) probeDraw();
+  if (TS.on) tsDraw();
   drawFlow(now/1000);
   for (const c of S.comps) isTwo(c) ? labelTwo(c) : labelBlock(c);
   // ขั้วที่ยังไม่ได้ต่อ
@@ -8389,7 +8396,7 @@ function scopeDrawFFT(g, X, Y, W, H, c, cap, small){
 function scopeFloat(c){
   if (!c._n) return [false, false];
   const par = new Map(), f = a => { while (par.has(a) && par.get(a) !== a){ const g = par.get(par.get(a)) ?? par.get(a); par.set(a, g); a = g; } return a; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par.set(a, b); };
-  for (const w of S.wires) if (w._a != null) u(w._a, w._b);
+  for (const w of S.wires) if (w._a != null && w.hf !== 'open') u(w._a, w._b);
   for (const o of S.comps){ if (o.t === 'scope' || !o._n) continue; const n = o._n;
     for (let i = 1; i < n.length; i++) u(n[0], n[i]);
     if (o.t === 'gnd' || o.t === 'erod' || o.t === 'src1' || o.t === 'src3' || o.t === 'gen') u(n[0], 0); }
@@ -8669,7 +8676,7 @@ function spBuild(){
   const par = new Map(), find = k => { let r = k; while (par.has(r) && par.get(r) !== r) r = par.get(r); return r; };
   const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par.set(a, b); };
   const key = (x, y) => x + ',' + y, EARTH = 'E';
-  for (const w of S.wires) uni(key(w.x1, w.y1), key(w.x2, w.y2));
+  for (const w of S.wires) if (w.hf !== 'open') uni(key(w.x1, w.y1), key(w.x2, w.y2));
   for (const c of S.comps) if (c.t === 'gnd'){ const p = pinsOf(c)[0]; uni(key(p[0], p[1]), EARTH); }
   for (const [a, b] of lblPairs(c => { const p = pinsOf(c)[0]; return key(p[0], p[1]); })) uni(a, b);
   const idx = new Map(); idx.set(find(EARTH), 0); let nn = 0;
@@ -9447,7 +9454,7 @@ function harmSolve(nn, w){
     const Y = (a, b, y) => { if (a) M(a - 1, a - 1, y[0], y[1]); if (b) M(b - 1, b - 1, y[0], y[1]); if (a && b){ M(a - 1, b - 1, -y[0], -y[1]); M(b - 1, a - 1, -y[0], -y[1]); } };
     const G = [GW, 0], el = [];                                              // el: [comp, คู่ขา [a, b], y] สำหรับคำนวณกระแสภายหลัง
     for (let i = 0; i < N; i++) M(i, i, 1e-6, 0);
-    for (const wr of S.wires) Y(wr._a, wr._b, G);
+    for (const wr of S.wires) Y(wr._a, wr._b, wr.hf ? wG(wr) : G);
     for (const [a, b] of lblPairs(c => c._n[0])) Y(a, b, G);
     for (const c of S.comps){ const n = c._n; if (!n) continue;
       switch (c.t){
@@ -9464,7 +9471,7 @@ function harmSolve(nn, w){
         case 'motor3': case 'motor6': { const In = c.P*1000/(SQ3*c.V*(c.eff || 0.85)*(c.pf || 0.85)), Ist = c.Ist || 6;
           if (c.t === 'motor3'){ const X = c.V/SQ3/(Ist*In), y = z2y(0.15*X, h*X); for (let k = 0; k < 3; k++){ Y(n[k], c._star, y); el.push([c, k, n[k], c._star, y]); } }
           else { const X = c.V/(Ist*In/SQ3), y = z2y(0.15*X, h*X); for (let k = 0; k < 3; k++){ Y(n[k], n[k + 3], y); el.push([c, k, n[k], n[k + 3], y]); } } } break;
-        case 'k3': if (contactClosed(c.ref)) for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
+        case 'k3': if (k3Cl(c)) for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
         case 'ol': for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
         case 'pmeter': case 'rcd': if (c.t === 'pmeter' || c.on){ Y(n[0], n[2], G); Y(n[1], n[3], G); el.push([c, 0, n[0], n[2], G]); } break;
         case 'nl1': case 'nl3': break;
@@ -9902,6 +9909,7 @@ const PROBE = {a:null, b:null, m:'v'};                 // m: v = แรงดั
 // โอห์มมิเตอร์/เครื่องวัดฉนวน: เครือข่ายความนำ DC ขณะตัดไฟ (แหล่งจ่าย = ความต้านทานภายใน, ไส้หลอดเย็น, ขดลวด = ความต้านทานลวด)
 const GOPEN = 1e-13;
 function ohmG2(c){
+  if (c.hf) return c.hf === 'weld' ? GW : GOPEN;
   switch (c.t){
     case 'lamp': return c._blown ? GOPEN : 10*c.P/(c.V*c.V);                 // ไส้หลอดเย็น ≈ 1/10 ของตอนร้อน
     case 'coil': case 'tmr': return c._burnt ? GOPEN : c.dc ? c.S/(c.V*c.V) : c.S/(0.15*c.V*c.V);
@@ -9918,7 +9926,7 @@ function ohmG2(c){
 function ohmMeasure(na, nb){
   if (na === nb) return 0;
   const E = [], e = (a, b, g) => { if (a == null || b == null || a === b || !(g > 0)) return; E.push([a, b, g]); };
-  for (const w of S.wires) e(w._a, w._b, GW);
+  for (const w of S.wires) e(w._a, w._b, w.hf === 'open' ? 0 : wG(w));
   for (const [a, b] of lblPairs(c => c._n[0])) e(a, b, GW);
   for (const c of S.comps){ const n = c._n; if (!n) continue;
     if (isTwo(c)){ const g = ohmG2(c); if (g != null) e(n[0], n[1], g); continue; }
@@ -9934,8 +9942,8 @@ function ohmMeasure(na, nb){
       case 'sst': if (c._ss === 'byp') for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
       case 'rcd': if (c.on){ e(n[0], n[2], GW); e(n[1], n[3], GW); } break;
       case 'pmeter': e(n[0], n[2], GW); e(n[1], n[3], GW); break;
-      case 'k3': if (contactClosed(c.ref)) for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
-      case 'ol': for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); if (!c._trip) e(n[6], n[7], GW); break;
+      case 'k3': if (k3Cl(c)) for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
+      case 'ol': for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); if (!c._trip && !c.hf) e(n[6], n[7], GW); break;
       case 'swint': { const x = c.pos === 'X'; e(n[0], n[x ? 3 : 2], GW); e(n[1], n[x ? 2 : 3], GW); } break;
       case 'sel3': if (c.pos === '1') e(n[0], n[1], GW); if (c.pos === '2') e(n[0], n[2], GW); break;
       case 'spdt': e(n[0], n[c.pos === 'B' ? 2 : 1], GW); break;
@@ -10212,13 +10220,18 @@ const EXER = [
      finally { s1.on = false; c._vc = c._vc2 = 0; needSolve = true; settle(); running = wasRun; } }},
 ];
 let EXCUR = null;
-function exOpen(){ modal(`<h3>แบบฝึกหัด</h3><p class="anhint">เลือกโจทย์ → แอปจะเปิดวงจรเริ่มต้นให้ ต่อวงจรให้ครบแล้วกด "ตรวจคำตอบ" (ตรวจจากผลจำลองจริง)</p>
+function exOpen(){ modal(`<h3>แบบฝึกหัด</h3>
+  <h4 style="margin:6px 0 2px">🔧 โหมดหาจุดเสีย</h4><p class="anhint">ซ่อนความผิดปกติ (สายขาด, ฟิวส์ขาด, คอยล์ขาด, หน้าสัมผัสไหม้/เชื่อมติด, จุดต่อหลวม…) ในวงจร แล้วหาเองด้วยมิเตอร์และสโคป</p>
+  <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">จำนวนจุดเสีย <select id="tsn"><option>1</option><option>2</option><option>3</option></select>
+    <button class="btn on" data-ts="go">สุ่มในวงจรที่เปิดอยู่</button><button class="btn" data-ts="teach">ครูวางจุดเสียเอง</button></div>
+  <div class="row" style="flex-wrap:wrap;gap:6px">วงจรฝึก: ${[['dol','สตาร์ทตรง DOL'],['stair','ไฟบันได'],['home','ไฟบ้าน'],['stardelta','สตาร์-เดลต้า'],['mixed','วงจรผสม DC']].filter(([k]) => EX[k]).map(([k, t]) => `<button class="btn" data-tsx="${k}">${t}</button>`).join('')}</div>
+  <h4 style="margin:12px 0 2px">🎓 โจทย์ต่อวงจร</h4><p class="anhint">เลือกโจทย์ → แอปจะเปิดวงจรเริ่มต้นให้ ต่อวงจรให้ครบแล้วกด "ตรวจคำตอบ" (ตรวจจากผลจำลองจริง)</p>
   <div class="exlist">${EXER.map(e => `<button class="btn" data-ex="${e.id}"><b>${esc(e.nm)}</b> <span class="anhint">${e.lv}${exDone(e.id) ? ' · ✓ ผ่านแล้ว' : ''}</span></button>`).join('')}</div>
   <div class="row"><button class="btn" data-m="close">ปิด</button></div>`); }
 function exDone(id, set){ try { const k = 'circuit-lab-ex', o = JSON.parse(localStorage.getItem(k) || '{}'); if (set){ o[id] = 1; localStorage.setItem(k, JSON.stringify(o)); } return !!o[id]; } catch (e){ return false; } }
-function exStart(id, sol){ const e = EXER.find(x => x.id === id); if (!e) return; EXCUR = e; $('#modal').hidden = true;
+function exStart(id, sol){ const e = EXER.find(x => x.id === id); if (!e) return; EXCUR = e; TS.on = false; $('#modal').hidden = true;
   if (cur !== null) pushHist(); fut = []; simT = 0; load(sol ? e.sol() : e.start()); cur = ser(); save(); fit(); refreshUI(); exCard(); }
-function exCard(msg, ok){ const el = $('#task'); if (!EXCUR){ el.hidden = true; return; }
+function exCard(msg, ok){ const el = $('#task'); if (!EXCUR){ if (TS.on) tsCard(); else el.hidden = true; return; }
   el.innerHTML = `<div class="swh" style="cursor:default"><b>${esc(EXCUR.nm)}</b><span class="anhint">${EXCUR.lv}</span><span style="flex:1"></span><button class="btn" data-tk="x" title="ปิด">✕</button></div>
     <p>${esc(EXCUR.desc)}</p>${msg ? `<div class="tag ${ok ? 'ok' : 'warn'}" style="display:block;border-radius:8px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <div class="row"><button class="btn on" data-tk="chk">ตรวจคำตอบ</button><button class="btn" data-tk="hint">คำใบ้</button><button class="btn" data-tk="sol">ดูเฉลย</button><button class="btn" data-tk="reset">เริ่มใหม่</button><button class="btn" data-tk="list">โจทย์อื่น</button></div><div id="tkhint" class="anhint" hidden>${esc(EXCUR.hint)}</div>`;
@@ -10227,13 +10240,118 @@ function exCheck(){ if (!EXCUR) return null; needSolve = true; solveNow(); let r
   if (r[0]) exDone(EXCUR.id, true); exCard(r[1], r[0]); return r; }
 (function exEvents(){
   $('#bEx').onclick = exOpen;
-  $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) exStart(b.dataset.ex); });
+  $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) exStart(b.dataset.ex);
+    const t = e.target.closest('[data-ts],[data-tsx]'); if (!t) return; const n = +($('#tsn') || {}).value || 1; $('#modal').hidden = true;
+    if (t.dataset.tsx){ loadEx(t.dataset.tsx); setTimeout(() => tsStart(n), 50); }
+    else if (t.dataset.ts === 'go') tsStart(n); else tsTeach(); });
   $('#task').addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
+    if (a.startsWith('ts')){ tsAct(a); return; }
     if (a === 'x'){ EXCUR = null; exCard(); } if (a === 'chk') exCheck(); if (a === 'hint') $('#tkhint').hidden = !$('#tkhint').hidden;
     if (a === 'sol' && confirm('เปิดวงจรเฉลย? (วงจรของคุณย้อนกลับได้ด้วยปุ่มย้อนกลับ)')) exStart(EXCUR.id, true);
     if (a === 'reset') exStart(EXCUR.id); if (a === 'list') exOpen(); });
 })();
 
+/* ---------- โหมดหาจุดเสีย (troubleshooting) ----------
+   จุดเสียเก็บเป็นฟิลด์ hf ของอุปกรณ์/สาย (บันทึก/แชร์ได้ แต่ไม่วาดบนแผง) — นักเรียนต้องวัดเองแล้ว "ชี้จุดเสีย" */
+const HF = {
+  lamp:[['open','ไส้หลอดขาด']], res:[['open','ตัวต้านทานขาดภายใน']], fuse:[['open','ฟิวส์ขาด (ภายนอกดูปกติ)']],
+  mcb:[['open','เบรกเกอร์ชำรุด — โยกขึ้นแต่หน้าสัมผัสไม่ต่อ']], sw:[['open','หน้าสัมผัสสวิตช์ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสสวิตช์เชื่อมติด ปิดไม่ได้']],
+  pb:[['open','ปุ่มกด NO ชำรุด กดแล้วไม่ต่อ']], pbnc:[['open','หน้าสัมผัส NC ของปุ่มหยุดไม่ต่อ (สกปรก/หลวม)']], estop:[['open','หน้าสัมผัสปุ่มหยุดฉุกเฉินค้างเปิด']],
+  coil:[['open','คอยล์ขาด']], tmr:[['open','คอยล์ไทเมอร์ขาด']],
+  no:[['open','หน้าสัมผัสช่วย NO ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสช่วย NO เชื่อมติด']], nc:[['open','หน้าสัมผัสช่วย NC ไม่ต่อ']],
+  k3:[['open','หน้าสัมผัสหลักคอนแทกเตอร์ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสหลักคอนแทกเตอร์เชื่อมติด']], ol:[['open','หน้าสัมผัส 95–96 ของโอเวอร์โหลดไม่ต่อ']],
+  motor1:[['open','ขดลวดมอเตอร์ขาด']], pump:[['open','ขดลวดมอเตอร์ปั๊มขาด']], cable:[['open','สายขาดภายในฉนวน']], limit:[['open','ลิมิตสวิตช์ชำรุด ไม่ต่อ']],
+  ind:[['open','ขดลวดขาด']], cap:[['open','ตัวเก็บประจุขาดภายใน']], fluo:[['open','หลอด/บัลลาสต์ขาด']], buzzer:[['open','ออดขาด']],
+};
+const HFW = [['open','สายขาด / หลุดจากขั้ว'], ['hiR','จุดต่อหลวม (≈ 50 Ω) แรงดันตกที่จุดต่อ']];
+const TS = {on:false, mode:'play', n:0, t0:0, tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]};
+const tsFaults = () => [...S.comps.filter(c => c.hf), ...S.wires.filter(w => w.hf)];
+const tsIsW = o => o.x1 !== undefined && !o.t;
+const tsDesc = o => ((tsIsW(o) ? HFW : HF[o.t] || []).find(x => x[0] === o.hf) || [0, 'ชำรุด'])[1];
+const tsName = o => tsIsW(o) ? 'สายไฟ' : o.t === 'k3' ? `คอนแทกเตอร์ ${o.ref || ''}` : (o.n || T[o.t].nm);
+const tsSec = () => Math.max(0, ((TS.done ? TS.tEnd : performance.now()) - TS.t0)/1000);
+const tsClock = () => { const t = Math.floor(tsSec()); return Math.floor(t/60) + ':' + String(t % 60).padStart(2, '0'); };
+const tsScore = () => TS.show ? 0 : Math.max(0, Math.round(100 - 10*TS.wrong - 15*TS.hint - Math.max(0, tsSec() - 90*TS.n)/10));
+function tsStart(n = 1, seed){ const rnd = mcRng(seed ?? (Date.now() & 0x7fffffff)); needSolve = true; settle();
+  for (const o of tsFaults()) delete o.hf;
+  const nc = S.comps.filter(c => HF[c.t] && c._n).length || 1, ww = Math.min(1, 0.6*nc/Math.max(1, S.wires.length));
+  const C = [];
+  for (const c of S.comps){ if (!HF[c.t] || !c._n) continue; for (const [k] of HF[c.t]) C.push([c, k, k === 'weld' ? 0.4 : 1]); }
+  for (const w of S.wires) for (const [k] of HFW) C.push([w, k, ww*(k === 'hiR' ? 0.5 : 1)]);
+  const used = new Set(); let got = 0;
+  for (let g = 0; g < 200 && got < n; g++){ const tot = C.reduce((a, x) => a + (used.has(x[0]) ? 0 : x[2]), 0); if (tot <= 0) break;
+    let r = rnd()*tot; for (const x of C){ if (used.has(x[0])) continue; r -= x[2]; if (r <= 0){ x[0].hf = x[1]; used.add(x[0]); got++; break; } } }
+  if (!got){ toast('วงจรนี้ไม่มีอุปกรณ์ที่ตั้งจุดเสียได้'); return 0; }
+  Object.assign(TS, {on:true, mode:'play', n:got, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]}); EXCUR = null;
+  commit(); tsCard(); return got; }
+function tsTeach(){ EXCUR = null; Object.assign(TS, {on:true, mode:'teach', show:false, done:false, log:[]}); setTool('tset'); tsCard(); }
+function tsSync(){ const n = tsFaults().length;
+  if (n && (!TS.on || TS.done)) Object.assign(TS, {on:true, mode:'play', n, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]});
+  else if (!n && TS.on && TS.mode === 'play'){ TS.on = false; if (tool === 'tsel') setTool('sel'); }
+  if (TS.on && !EXCUR) tsCard(); }
+function tsFound(o){ TS.log.push([tsName(o), tsDesc(o)]); delete o.hf; commit(); needSolve = true;
+  if (!tsFaults().length){ TS.done = true; TS.tEnd = performance.now(); } }
+function tsTap(gx, gy){ const c = hitComp(gx, gy), wi = c ? -1 : hitWire(gx, gy), o = c || (wi >= 0 ? S.wires[wi] : null);
+  if (!o) return null;
+  if (TS.mode === 'teach'){ const L = tsIsW(o) ? HFW : HF[o.t]; if (!L){ toast(`${tsName(o)}: ยังตั้งจุดเสียให้อุปกรณ์ชนิดนี้ไม่ได้`); return null; }
+    const i = L.findIndex(x => x[0] === o.hf); if (i + 1 < L.length) o.hf = L[i + 1][0]; else delete o.hf;
+    commit(); toast(o.hf ? `${tsName(o)}: ${tsDesc(o)}` : `${tsName(o)}: ปกติ`); tsCard(); return o.hf || ''; }
+  setTool('sel');
+  if (o.hf){ const d = tsDesc(o), nm = tsName(o); tsFound(o); toast(`✔ พบจุดเสีย: ${nm} — ${d} → ซ่อมแล้ว`); tsCard(`✔ ${nm}: ${d} (ซ่อมแล้ว)`, true); return true; }
+  TS.wrong++; toast(`✘ ${tsName(o)} ไม่ได้เสีย (−10 คะแนน)`); tsCard(`✘ ${tsName(o)} ปกติดี — วัดซ้ำอีกครั้ง`, false); return false; }
+function tsHints(){ const f = tsFaults()[0]; if (!f || !TS.hint) return '';
+  const h = [tsIsW(f) ? 'จุดเสียที่เหลือจุดหนึ่งเป็น <b>สายไฟ/จุดต่อ</b>' : `จุดเสียที่เหลือจุดหนึ่งเป็น <b>${esc(T[f.t].nm)}</b>`];
+  if (TS.hint > 1){ if (tsIsW(f)){ const nb = S.comps.filter(c => pinsOf(c).some(p => (p[0] === f.x1 && p[1] === f.y1) || (p[0] === f.x2 && p[1] === f.y2))).map(tsName);
+      h.push(nb.length ? `สายเส้นนั้นต่ออยู่กับขั้วของ <b>${esc(nb.join(', '))}</b>` : `สายเส้นนั้นอยู่ช่วงกลางทาง (ไม่ได้ต่อขั้วอุปกรณ์โดยตรง) — ไล่วัดแรงดันตามแนวสาย`);
+    } else h.push(`คือ <b>${esc(tsName(f))}</b> — ลองวัดยืนยันก่อนชี้`); }
+  return h.map(x => '💡 ' + x).join('<br>'); }
+function tsCard(msg, ok){ const el = $('#task'); if (!TS.on){ if (!EXCUR) el.hidden = true; return; }
+  const F = tsFaults(), bt = (a, t, on) => `<button class="btn${on ? ' on' : ''}" data-tk="${a}">${t}</button>`;
+  let body;
+  if (TS.mode === 'teach'){
+    body = `<p>แตะอุปกรณ์หรือสายบนแผงเพื่อตั้งจุดเสีย (แตะซ้ำ = เปลี่ยนชนิด / คืนปกติ) · จุดเสียแสดงเป็นกรอบแดงเฉพาะโหมดนี้</p>
+    <div class="anhint">${F.length ? F.map(o => `• ${esc(tsName(o))}: ${esc(tsDesc(o))}`).join('<br>') : 'ยังไม่มีจุดเสีย'}</div>
+    <div class="row">${bt('tsgo', '✔ เสร็จ — ซ่อนแล้วเริ่มโจทย์', true)}${bt('tsclr', 'ล้างทั้งหมด')}</div>
+    <p class="anhint">หลังกดเสร็จ ส่งวงจรให้นักเรียนผ่าน ไฟล์ ▾ → ลิงก์/โค้ดแชร์ — เปิดแล้วจะเข้าโหมดหาจุดเสียเอง</p>`;
+  } else if (TS.done){
+    body = `<p>🎉 ${TS.show ? 'ดูเฉลยแล้ว' : `ซ่อมครบ ${TS.n} จุด`} · เวลา ${tsClock()} · ชี้ผิด ${TS.wrong} · คำใบ้ ${TS.hint}</p>
+    <div class="tag ${TS.show ? 'warn' : 'ok'}" style="display:block;border-radius:8px;padding:6px 10px">คะแนน ${tsScore()}/100</div>
+    <div class="anhint">${TS.log.map(([a, b]) => `• ${esc(a)}: ${esc(b)}`).join('<br>')}</div>
+    <div class="row">${bt('tsnew', '🔀 สุ่มจุดเสียใหม่', true)}${bt('tslist', 'วงจรฝึกอื่น')}</div>`;
+  } else {
+    body = `<p>วงจรนี้มี<b>จุดเสีย ${TS.n} จุด</b> ซ่อนอยู่ · ใช้งานวงจรตามปกติ สังเกตอาการ แล้วใช้ <b>มิเตอร์</b> (V / Ω) หรือสโคปไล่วัด
+      เมื่อมั่นใจแล้วกด "🎯 ชี้จุดเสีย" แล้วแตะอุปกรณ์/สายนั้น (ชี้ผิด −10, คำใบ้ −15)</p>
+    <div class="anhint"><span id="tstime">⏱ ${tsClock()}</span> · พบแล้ว ${TS.n - F.length}/${TS.n} · ชี้ผิด ${TS.wrong}</div>
+    ${msg ? `<div class="tag ${ok ? 'ok' : 'warn'}" style="display:block;border-radius:8px;padding:6px 10px">${esc(msg)}</div>` : ''}
+    <div class="row">${bt('tspick', '🎯 ชี้จุดเสีย', tool === 'tsel')}${bt('tsmeter', '📏 มิเตอร์', tool === 'probe')}${bt('tshint', '💡 คำใบ้')}${bt('tsans', 'เฉลย')}</div>
+    <div class="anhint">${tsHints()}</div>`;
+  }
+  el.innerHTML = `<div class="swh" style="cursor:default"><b>🔧 ${TS.mode === 'teach' ? 'ครูวางจุดเสีย' : 'หาจุดเสีย'}</b><span style="flex:1"></span><button class="btn" data-tk="tsx" title="ปิด">✕</button></div>${body}`;
+  el.hidden = false; }
+function tsAct(a){
+  if (a === 'tsx'){ TS.on = false; if (tool === 'tsel' || tool === 'tset') setTool('sel'); $('#task').hidden = true; }
+  if (a === 'tspick'){ setTool(tool === 'tsel' ? 'sel' : 'tsel'); if (tool === 'tsel') toast('แตะอุปกรณ์หรือสายที่คิดว่าเสีย'); tsCard(); }
+  if (a === 'tsmeter'){ $('#bProbe').click(); tsCard(); }
+  if (a === 'tshint'){ if (TS.hint < 2) TS.hint++; tsCard(); }
+  if (a === 'tsans' && confirm('ดูเฉลย? (คะแนนเป็น 0)')){ TS.show = true; for (const o of tsFaults()) TS.log.push([tsName(o), tsDesc(o)]); tsCard(); setTimeout(() => {
+      if (!TS.on) return; for (const o of tsFaults()) delete o.hf; TS.done = true; TS.tEnd = performance.now(); commit(); tsCard(); }, 2500); }
+  if (a === 'tsnew') tsStart(TS.n || 1);
+  if (a === 'tslist') exOpen();
+  if (a === 'tsgo'){ const n = tsFaults().length; if (!n){ toast('ยังไม่ได้ตั้งจุดเสีย'); return; } setTool('sel');
+    Object.assign(TS, {mode:'play', n, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]}); tsCard(); }
+  if (a === 'tsclr'){ for (const o of tsFaults()) delete o.hf; commit(); tsCard(); }
+}
+function tsDraw(){ if (!TS.on || !(TS.show || TS.mode === 'teach')) return;
+  ctx.save(); ctx.strokeStyle = K.bad; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+  for (const o of tsFaults()){ let x, y;
+    if (tsIsW(o)){ ctx.beginPath(); ctx.moveTo(o.x1*G, o.y1*G); ctx.lineTo(o.x2*G, o.y2*G); ctx.lineWidth = 6; ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2.5; x = (o.x1 + o.x2)/2*G; y = (o.y1 + o.y2)/2*G - 10; }
+    else { const p = pinsOf(o); let b = isTwo(o) ? [Math.min(p[0][0], p[1][0]) - 0.45, Math.min(p[0][1], p[1][1]) - 0.45, Math.max(p[0][0], p[1][0]) + 0.45, Math.max(p[0][1], p[1][1]) + 0.45] : compBox(o);
+      ctx.strokeRect(b[0]*G - 4, b[1]*G - 4, (b[2] - b[0])*G + 8, (b[3] - b[1])*G + 8); x = (b[0] + b[2])/2*G; y = b[1]*G - 10; }
+    text('⚠ ' + tsDesc(o), x, y, 11, K.bad, 'center', '700'); }
+  ctx.restore(); }
+setInterval(() => { if (!TS.on || TS.mode !== 'play' || TS.done) return;
+  if (!tsFaults().length){ TS.done = true; TS.tEnd = performance.now(); tsCard(); return; }
+  const e = $('#tstime'); if (e) e.textContent = '⏱ ' + tsClock(); }, 1000);
 const PAL = [
   ['แหล่งจ่ายไฟ', ['bat','src1','src3','acs','fgen','psu','xfmr','reg','gnd','lbl']],
   ['ป้องกันและเดินสาย', ['mcb','rcd','fuse','ol','cable']],
@@ -10287,7 +10405,7 @@ function setTool(t){
   document.querySelectorAll('#ftools [data-px]').forEach(b => b.classList.toggle('on', (b.dataset.px === 'bSel' && t === 'sel') || (b.dataset.px === 'bWire' && t === 'wire') || (b.dataset.px === 'bBox' && t === 'box') || (b.dataset.px === 'bProbe' && t === 'probe')));
   document.querySelectorAll('button.pi').forEach(b => b.classList.toggle('on', t === 'place' && b.dataset.t === placeT && (b.dataset.m || '') === placeM));
   cv.style.cursor = t === 'sel' ? 'default' : 'crosshair';
-  $('#hint').textContent = t === 'wire' ? 'ลากเพื่อวาดสายไฟ (หักมุมอัตโนมัติ) · Esc กลับโหมดเลือก'
+  $('#hint').textContent = t === 'tsel' ? 'แตะอุปกรณ์หรือสายที่คิดว่าเสีย · Esc ยกเลิก' : t === 'tset' ? 'แตะอุปกรณ์/สายเพื่อตั้งจุดเสีย (แตะซ้ำเปลี่ยนชนิด)' : t === 'wire' ? 'ลากเพื่อวาดสายไฟ (หักมุมอัตโนมัติ) · Esc กลับโหมดเลือก'
     : t === 'place' ? `คลิกเพื่อวาง${placeM ? ((MODELS[placeT] || []).find(m => m.id === placeM) || {}).nm : T[placeT].nm} · R หมุน · Shift+คลิก วางต่อเนื่อง · Esc ยกเลิก`
     : 'คลิกเลือก · ลากจากขั้วเพื่อต่อสาย · คลิกสวิตช์/เบรกเกอร์เพื่อสับ · กดปุ่มค้างไว้';
 }
@@ -10337,7 +10455,7 @@ function kbarAttach(ta){
 }
 function drawer(w){ const m = $('#main'); if (window.scrollY) window.scrollTo(0, 0); m.classList.toggle('palopen', w === 'pal'); m.classList.toggle('inspopen', w === 'insp'); }
 function refreshUI(){ renderInsp(); liveUI(); if (ladOpen) ladStruct(); $('#bUndo').disabled = !hist.length; $('#bRedo').disabled = !fut.length; $('#bVal').classList.toggle('on', showVal); }
-function onLoaded(){ if (scopeWin && !S.comps.some(c => c.id === scopeWin)) scopeWin = null; setTimeout(scopeUI, 0); fx.hv++; fx.sel = null; fxFrame(); ladSel = {ri:0, row:0, col:0}; if (!S.comps.some(c => c.id === ladPid)) ladPid = null; }
+function onLoaded(){ if (scopeWin && !S.comps.some(c => c.id === scopeWin)) scopeWin = null; setTimeout(scopeUI, 0); fx.hv++; fx.sel = null; fxFrame(); ladSel = {ri:0, row:0, col:0}; if (!S.comps.some(c => c.id === ladPid)) ladPid = null; if (typeof tsSync === 'function') tsSync(); }
 function fit(){
   const r = cv.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
@@ -10411,6 +10529,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'place'){ place(gx, gy, e.shiftKey); return; }
   if (tool === 'box'){ drag = {k:'box', x0:gx, y0:gy, x1:gx, y1:gy}; return; }
   if (tool === 'probe'){ probeTap(gx, gy); return; }
+  if (tool === 'tsel' || tool === 'tset'){ tsTap(gx, gy); return; }
   const sx = Math.round(gx), sy = Math.round(gy);
   if (tool === 'sel' && sel && sel.k === 'm'){ const hc = hitComp(gx, gy), hw = hitWire(gx, gy);
     if ((hc && sel.cs.includes(hc) && !e.shiftKey) || (!hc && hw >= 0 && sel.ws.includes(S.wires[hw]))){ drag = mmoveInit(gx, gy); return; } }
@@ -10621,6 +10740,7 @@ window.__sim = {
   run: (sec, dt = 0.05) => { for (let t = 0; t < sec - 1e-9; t += dt) step(dt); },
   find: n => S.comps.find(c => c.n === n),
   select: n => select(n ? {k:'c', c:S.comps.find(c => c.n === n)} : null),
+  ts: {start: (n, seed) => tsStart(n, seed), tap: (x, y) => tsTap(x, y), act: tsAct, faults: () => tsFaults().map(o => [tsName(o), o.hf]), get st(){ return TS; }, teach: tsTeach},
   probe: (a, b, m = 'v') => { PROBE.a = a; PROBE.b = b; PROBE.m = m; PROBE._k = null; return probeVal(); },
   codeLint, edTokens,
   trend: () => ({t:TRD.t, v:TRD.v, sig:trendSigs()}), sigVal, trendCSV, trendOpen, expRunSync, expMetrics, expCSV, expOpen, reportHTML,

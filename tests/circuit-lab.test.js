@@ -526,6 +526,33 @@ const path = require('path');
     JSON.stringify(r.sbus) === JSON.stringify(['P=60⏎', '50 3D 36 30 0A', 104, true, true, true, 0.001]), JSON.stringify(r.sbus)]);
   checks.push(['สโคปวัดสัญญาณจริง: เซอร์โว 50 Hz ดิวตี้ 7.5% 3.3 V · DHT22 02 58 00 FA 54 (0–5 V) · ECHO HC-SR04 ≈ 5800 µs (100 cm) · RS-232 ±5.1 V · LoRa TXD 0–3.3 V',
     JSON.stringify(r.sigs) === JSON.stringify({servo:[50, 0.075, 3.3], dht:['02 58 00 FA 54', 4.9, 0], echo:['HC-SR04 ECHO', 5800], r232:[5.1, -5.1], lora:['RF2', 3.3, 0]}), JSON.stringify(r.sigs)]);
+  const tsr = await page.evaluate(() => { const s = __sim, o = {}, I = n => s.RES.comp[s.find(n).id].Ir;
+    // จุดเสียเปลี่ยนผลจำลองจริง
+    s.load('series'); o.base = I('H1');
+    s.find('H1').hf = 'open'; s.solveNow(); o.open = I('H2'); { const p = pinsOf(s.find('H1')); o.vh = Math.abs(s.probe({x:p[0][0], y:p[0][1]}, {x:p[1][0], y:p[1][1]}, 'v').dc); }
+    delete s.find('H1').hf; s.solveNow(); o.back = I('H1');
+    s.S.wires[0].hf = 'hiR'; s.solveNow(); o.hiR = I('H1'); delete s.S.wires[0].hf;
+    s.load('dol'); const K = s.S.comps.find(c => c.t === 'k3'); K.hf = 'weld'; s.solveNow(); s.run(3); o.weld = s.find('M1')._run;
+    s.load('dol'); s.find('K1').hf = 'open'; s.solveNow(); const st = s.find('START'); st._pr = true; s.poke(); s.run(0.3); st._pr = false; s.poke(); s.run(1);
+    o.coil = [!!s.find('K1')._on, s.find('M1')._run];
+    // สุ่ม → ชี้ผิด → ชี้ถูก → ครบ
+    s.load('dol'); o.n = s.ts.start(2, 11); o.f = s.ts.faults().length; o.card = !document.querySelector('#task').hidden;
+    const pt = x => x.t ? (() => { const p = pinsOf(x); return isTwo(x) ? [(p[0][0] + p[1][0])/2, (p[0][1] + p[1][1])/2] : (b => [(b[0] + b[2])/2, (b[1] + b[3])/2])(compBox(x)); })() : [(x.x1 + x.x2)/2, (x.y1 + x.y2)/2];
+    const ok = s.S.comps.find(c => !c.hf && isTwo(c) && hitComp(...pt(c)) === c); o.wrong = s.ts.tap(...pt(ok));
+    o.hits = []; for (let k = 0; k < 2; k++){ const f = s.S.comps.find(c => c.hf) || s.S.wires.find(w => w.hf); const q = pt(f); const h = hitComp(...q); o.hits.push(s.ts.tap(...q)); }
+    o.done = [s.ts.st.done, s.ts.st.wrong, s.ts.faults().length, document.querySelector('#task').textContent.includes('คะแนน 90/100')];
+    // ครูวางเอง → แชร์ → เปิดแล้วเข้าโหมดเอง
+    s.load('series'); s.ts.teach(); const h1 = pt(s.find('H1')); s.ts.tap(...h1); o.teach = s.ts.faults(); s.ts.act('tsgo');
+    const code = JSON.stringify(JSON.parse(ser())); s.load('mixed'); o.off = s.ts.st.on; s.load(JSON.parse(code)); o.shared = [s.ts.st.on, s.ts.st.n, s.ts.st.mode, I('H2') < 1e-6];
+    s.ts.act('tsx'); s.load('series'); o.clean = [s.ts.st.on, s.ts.faults().length];
+    return o; });
+  checks.push(['หาจุดเสีย: หลอดขาด → 0 A แรงดันคร่อมหลอดที่ขาด = 12 V เต็ม, ซ่อมคืน 0.25 A, จุดต่อหลวม → กระแสลด, คอนแทกเตอร์เชื่อมติด → มอเตอร์หมุนเอง, คอยล์ขาด → กด START ไม่ติด',
+    tsr.base > 0.24 && tsr.open < 1e-6 && Math.abs(tsr.vh - 12) < 0.05 && Math.abs(tsr.back - tsr.base) < 1e-6 && tsr.hiR > 0.08 && tsr.hiR < 0.2 && tsr.weld === true && tsr.coil[0] === false && tsr.coil[1] === false,
+    JSON.stringify([tsr.base, tsr.open, tsr.vh, tsr.back, tsr.hiR, tsr.weld, tsr.coil])]);
+  checks.push(['หาจุดเสีย: สุ่ม 2 จุด → การ์ด, ชี้ผิด −10, ชี้ถูก 2 ครั้ง → ครบ คะแนน 90 · ครูวางเอง → แชร์ → เปิดแล้วเข้าโหมดหาจุดเสียเอง',
+    tsr.n === 2 && tsr.f === 2 && tsr.card && tsr.wrong === false && JSON.stringify(tsr.hits) === '[true,true]' && JSON.stringify(tsr.done) === '[true,1,0,true]'
+    && JSON.stringify(tsr.teach) === '[["H1","open"]]' && tsr.off === false && JSON.stringify(tsr.shared) === '[true,1,"play",true]' && JSON.stringify(tsr.clean) === '[false,0]',
+    JSON.stringify(tsr)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];
