@@ -75,6 +75,9 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      · แผงขวาแสดงภาระ/แรงบิด/รอบ/กำลังเพลา, `warnList` เตือนเกินพิกัด/มอเตอร์ติด
    - `motY` ใช้สลิปจริง = `_fs − _sp` (ไฟบ้าน `_fs` ไม่มี = 1 → เหมือนเดิม) และ admittance ÷ fs (ขดลวด ∝ f) จึงไม่มีกระแสสตาร์ทสูงเมื่อขับด้วย VFD; ความเร็วเป้าหมาย = `_fs`
      · `spDirty(c, tg)` แก้วงจรอีกครั้งเมื่อความเร็วถึงเป้าพอดี · `motor3.tank`/`flow` = ขับปั๊มเติมถัง (แรงบิด ∝ n², จึงกำลัง ∝ n³ เมื่อมี VFD) · `tx420.tank` = วัดระดับถังจริง
+   - **ระบบสายดิน**: `erod` หลักดิน (1 ขั้ว, `R` Ω ลงโหนด 0) · `appl` เครื่องใช้ไฟฟ้าโครงโลหะ Class I (L N PE; `P`, `pf`, `flt` none/L/N = ฉนวนเสียลัดโครงผ่าน `rf` Ω, `riso` MΩ, `touch` + `Rb` = คนยืนบนพื้นแตะโครง;
+     `applY`/`applGf`/`applGi`; ผล `R.Vt` แรงดันสัมผัสเทียบดิน, `R.Ib`, `R.If`; แตะตัวเครื่อง = สลับ touch) · `src1`/`src3` ฟิลด์ `rb` = หลักดินที่นิวทรัลหม้อแปลง (`srcGN`, 0/ว่าง = ต่อตรง)
+     ทุก solver (สด, `trRun`, `harmSolve`, `spBuild`, `scopeFloat`, `vRefNode`) · ตัวอย่าง `earthing`: TN-S (PE กลับนิวทรัล) / TT ไม่มี RCD (RA 50 Ω) / TT + RCD
    - หน้าสัมผัส `no`/`nc`/`k3` อ้างอิงคอยล์ (`coil`/`tmr`) ด้วยชื่อในฟิลด์ `ref`; ปั๊ม (`tank`) และลูกลอย (`ref`) อ้างอิงถังด้วยชื่อ
 2. **โทโพโลยี** — สายต่อกันเฉพาะที่ปลายสายร่วมกัน (โหนด = จุดกริด); สายที่ตัดหรือผ่านมุม/ปลายสาย/ขั้วอื่นกลางเส้นไม่เชื่อมกัน
    - `normalize(full)` ลบสายซ้ำ และแยกสายเฉพาะที่จุดใน `splitPts` (`markSplit`) = ปลายสองข้างของสายที่เพิ่งลาก (ต่อแบบ T เข้ากลางสายอื่น)
@@ -167,7 +170,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -288,6 +291,9 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
     · `clipWrite` ครอบ `navigator.clipboard` (ไม่มีสิทธิ์ → toast) · `solveNow()` เป็นฟังก์ชันระดับบนสุด
 16. **ป้ายชื่อสาย** `lbl` (1 ขั้ว, ฟิลด์ `net`, ไม่สนตัวพิมพ์) — ป้ายชื่อเดียวกันเป็นโหนดเดียวกันทุก solver (`lblPairs` ใน stamp, `RES.net`, `trRun`, `spBuild`, `scopeFloat`)
 17. **มิเตอร์จิ้มวัด** (ปุ่ม "มิเตอร์", เครื่องมือ `'probe'`): `probeTap` แตะจุดแดงแล้วจุดดำ → `probeVal()` = {dc, ac, …} วาดด้วย `probeDraw`
+    โหมด `PROBE.m` (แถบ `#pbar` ล่างแผง, `pbarSync`): v แรงดัน / ohm โอห์ม-ต่อเนื่อง (OL > 40 MΩ, 🔊 < 30 Ω) / ins ฉนวน 500 V (OL > 2000 MΩ, ผ่าน ≥ 1 MΩ)
+    → `ohmMeasure(na, nb)` เครือข่ายความนำ DC ขณะตัดไฟ (`ohmG2`: ไส้หลอดเย็น ×10, ขดลวดคอยล์/มอเตอร์/หม้อแปลง = ความต้านทานลวด, C/บัลลาสต์ = เปิด, แหล่งจ่าย = R ภายใน, สวิตช์เปิด = `GOPEN`)
+    BFS หาส่วนที่ต่อถึงกันแล้ว `rsolve` (คำนวณซ้ำทุก 0.4 s) · มีแรงดัน > 2 V ระหว่างจุด → เตือน "มีไฟ — ตัดไฟก่อนวัด" · `__sim.probe(a, b, m)` สำหรับทดสอบ
 18. **ความเสียหายจริง** (ใน `discrete`): ตัวต้านทานสะสม `_heat += ((P/Pr) − 1)²·dt` (เย็นลง 0.3/s) > 4 → `_blown` (วงจรเปิด, ควัน);
     อิเล็กโทรไลต์ `_stress` จากกลับขั้ว (< −1.5 V) หรือ > 1.25·Vr นาน 0.6 s → ระเบิด (เปิดวงจร) · ปุ่ม "เปลี่ยนใหม่" ในแผงขวา
 19. **จอ LCD I2C** `lcd` (GND VCC SDA SCL; รุ่น 16×2/20×4, `addr` 0x27/0x3F) — `MCU[t].i2c` = ขา SDA/SCL (Uno A4/A5, ESP32 21/22, Pico GP4/GP5), pull-up 4.7 kΩ
@@ -387,6 +393,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - oscprobe: ตัวแบ่ง 1 MΩ/1 MΩ ×1 = 3.33 V, ×10 = 4.76 V; Single รอทริก → กด S1 → จับขั้นบันไดแล้ว STOP; Normal โหมดเลื่อนค้างพัลส์ · วัด 322 Vpk ด้วย ×1 → เตือน
 - ลากสายผ่านจุดหักของสายอื่น → ไม่ต่อ (กระแสเดิม), ปลายสายตกกลางสายอื่น → ต่อแบบ T
 - ลากหลอด H1 ใน series / หมุน H2 → กระแส 0.25 A คงเดิม, Alt+ลาก → วงจรขาด, Ctrl+Z คืน
+- earthing (ฉนวนเสีย L ลัดโครงทีละเครื่อง): TN-S → F1 ตัด · TT ไม่มี RCD → โครง ≈ 204 V คนถูกดูด 0.2 A F2 ไม่ตัด · TT + RCD → RCD ตัด · ปกติโครง < 1 V
+  · มิเตอร์: วัด Ω ขณะมีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω
 - rcdtest: คนแตะสายไฟ → RCD ตัด · pfc: PF 0.65 → > 0.95 · stair: สลับสวิตช์ตัวใดก็ได้ไฟสลับ
 - แก้ไข: เลือก 4 อุปกรณ์ 8 สาย → คัดลอก/วาง ได้ชื่อไม่ซ้ำ 0.25 A, undo/redo, ย้ายทั้งชุดกระแสเดิม · โค้ดแชร์ `CL1.` ถอดกลับตรง · PNG
 - ป้ายชื่อสาย VCC/GND → 9 mA (สด + SPICE), มิเตอร์จิ้ม 9.00 V · 100 Ω 0.25 W ที่ 9 V → ไหม้ · อิเล็กโทรไลต์กลับขั้ว → ระเบิด
@@ -403,7 +411,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้
-- ซอฟต์สตาร์ทเตอร์, ภาระทางกลแบบเส้นโค้ง (ปั๊ม/พัดลม/สายพาน) + ความเฉื่อย, VFD แบบเวกเตอร์/แรงบิด + เบรกต้านทาน, มอเตอร์สเต็ปเปอร์, เครื่องกำเนิดไฟฟ้า, หม้อแปลง 3 เฟส, กราวด์และระบบ TN/TT
+- กราวด์ระบบ TN-C / IT, ความต้านทานสาย PE จริง (แรงดันสัมผัสใน TN), เครื่องวัดค่าดิน 3 ขั้ว
+- ซอฟต์สตาร์ทเตอร์, ภาระทางกลแบบเส้นโค้ง (ปั๊ม/พัดลม/สายพาน) + ความเฉื่อย, VFD แบบเวกเตอร์/แรงบิด + เบรกต้านทาน, มอเตอร์สเต็ปเปอร์, เครื่องกำเนิดไฟฟ้า, หม้อแปลง 3 เฟส
 - บล็อกหมุนได้ (ตอนนี้หมุนได้เฉพาะอุปกรณ์ 2 ขั้ว), หมุนชุดที่เลือกหลายชิ้น
 - ลอจิกแอนะไลเซอร์, สลับภาษา TH/EN, รายงาน PDF, แบบฝึกหัดเพิ่ม (PLC/MCU)
 - โรงงาน 3D: เครื่องจักรเพิ่ม (โต๊ะหมุน, แขนปัด, สายพานโค้ง), กล่องเอียงตามทางลาด, แขนหยิบวางต่างระดับ, หลังคา/โคมไฟไฮเบย์ + แสงกลางคืน, ลายสายพานเคลื่อนที่, ตัวนับ (CTU) ใน PLC, เซนเซอร์แอนะล็อกในฉาก

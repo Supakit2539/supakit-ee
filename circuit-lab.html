@@ -117,6 +117,8 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 .fcard .sub{color:var(--muted);font-size:11.5px;margin-top:2px}
 #flab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #flab span{position:absolute;transform:translate(-50%,-50%);font:600 11px 'IBM Plex Mono',monospace;color:var(--text);background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+#pbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#pbar[hidden]{display:none}
 #hint{position:absolute;left:10px;top:8px;font-size:12px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--board) 85%,transparent);padding:2px 6px;border-radius:4px}
 #scopewin{position:absolute;right:10px;top:10px;width:min(720px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:6;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
 #scopewin[hidden]{display:none}
@@ -344,6 +346,7 @@ button,select,.pi,summary{touch-action:manipulation}
   #hint{display:none}
   #ftools{display:flex;position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;gap:4px;padding:5px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.22);max-width:calc(100% - 16px);overflow-x:auto}
   #lad.open ~ #ftools,#main.inspopen #ftools{display:none}
+  #pbar{bottom:calc(66px + env(safe-area-inset-bottom))}
   #lgraph{left:4px;top:4px;width:calc(100% - 8px)} #lgcv{height:min(27vh,190px)} #lgval{font-size:10.5px}
   #scopewin,#anwin,#trwin,#exwin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
   #scv{height:38vh}
@@ -408,6 +411,7 @@ button,select,.pi,summary{touch-action:manipulation}
   <div id="center">
     <div id="views" class="off"><canvas id="cv"></canvas><div id="lgraph" hidden><div class="lgh"><b id="lgname"></b><span id="lgval"></span><button class="btn" id="lglock" title="ล็อกกราฟไว้ที่อุปกรณ์นี้ (แตะอุปกรณ์อื่น เช่น กดสวิตช์ กราฟไม่เปลี่ยน)">📌</button><button class="btn" id="lgx" title="ซ่อนกราฟสด (เปิดใหม่ได้จากปุ่ม กราฟสด)">✕</button></div><div class="lgt"><label>ช่วงเวลา <select id="lgwin"><option value="2c">2 คาบ (ภาพนิ่ง)</option><option value="0.04">40 ms (ไหล)</option><option value="0.1">0.1 s (ไหล)</option><option value="0.5">0.5 s (ไหล)</option><option value="2">2 s (ไหล)</option><option value="10">10 s (ไหล)</option></select></label><label>ความเร็ว <select id="lgspd"></select></label></div><canvas id="lgcv"></canvas></div><div id="fwrap"><canvas id="fx"></canvas><div id="fzoom"><button class="btn" data-z="in" title="ซูมเข้า">+</button><button class="btn" data-z="out" title="ซูมออก">−</button><button class="btn" data-z="fit" title="เล็งกล้องกลางฉาก">⤢</button></div><div id="flab"></div><div id="fhud"></div></div></div>
     <div id="hint"></div>
+    <div id="pbar" hidden aria-label="โหมดมิเตอร์"><button class="btn on" data-pm="v">V แรงดัน</button><button class="btn" data-pm="ohm">Ω ต่อเนื่อง</button><button class="btn" data-pm="ins">ฉนวน 500 V</button></div>
     <section id="lad"></section>
     <div id="scopewin" hidden></div>
     <div id="anwin" hidden></div>
@@ -421,7 +425,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.20-1';
+const APP_VER = '2026.12.20-2';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -785,6 +789,9 @@ const timing555 = c => { const Cf = c.C*1e-6; return [0.693*(c.R1 + c.R2)*Cf, 0.
 // อุปกรณ์ชนิดใหม่
 T.rcd    = {nm:'เครื่องตัดไฟรั่ว (RCD/RCBO)', ic:'Δ', pre:'Q', d:{In:40, IdN:0.03, oc:false, on:true}, pins:[[-1,-1,'L'],[1,-1,'N'],[-1,1,'L'],[1,1,'N']], box:[-1.6,-1,1.6,1]};
 T.human  = {nm:'ร่างกายมนุษย์ (ไฟดูด)',       ic:'☺', pre:'P', d:{R:1000}};
+// ระบบสายดิน: หลักดิน (ต่อโหนดลงดินผ่าน R) + เครื่องใช้ไฟฟ้าโครงโลหะ Class I (L N PE; จำลองฉนวนเสีย/คนแตะโครง)
+T.erod   = {nm:'หลักดิน (ระบบสายดิน)',        ic:'⏚', pre:'E', d:{R:5}, pins:[[0,0,'']], box:[-0.5,0,0.5,0.8]};
+T.appl   = {nm:'เครื่องใช้ไฟฟ้าโครงโลหะ (มีสายดิน)', ic:'▣', pre:'EQ', d:{P:1500, pf:1, flt:'none', rf:1, riso:200, touch:false, Rb:1000}, pins:[[-1,-1,'L'],[0,-1,'N'],[1,-1,'PE']], box:[-1.6,-1,1.6,1.4]};
 T.swint  = {nm:'สวิตช์ 4 ทาง (อินเตอร์มีเดียต)', ic:'✕', pre:'S', d:{pos:'S'}, pins:[[-1,-1,'1'],[-1,1,'2'],[1,-1,'3'],[1,1,'4']], box:[-1.6,-1,1.6,1]};
 T.estop  = {nm:'สวิตช์หยุดฉุกเฉิน (E-Stop)',   ic:'⊗', pre:'S', d:{act:false}};
 T.sel3   = {nm:'สวิตช์เลือก 3 ตำแหน่ง',        ic:'↺', pre:'SA', d:{pos:'0'}, pins:[[-1,0,'C'],[1,-1,'1'],[1,1,'2']], box:[-1.4,-1,1.4,1]};
@@ -1278,6 +1285,11 @@ function contactClosed(ref){
   return k.t === 'tmr' ? !!k._done : !!k._on;
 }
 // admittance ของโหลดเหนี่ยวนำ: |Y| = S/V², มุม −acos(pf)
+// เครื่องใช้ไฟฟ้าโครงโลหะ: โหลด L–N ตามกำลังพิกัดที่ 230 V (DC ใช้ส่วนจริง)
+function applY(c, ac){ const P = Math.max(+c.P || 0, 0), pf = Math.min(1, Math.max(0.05, +c.pf || 1)); if (!P) return [0, 0];
+  const y = yInd(230, P/pf, pf); return [y[0], ac ? y[1] : 0]; }
+const applGf = c => 1/Math.max(+c.rf || 0, 1e-3), applGi = c => 1/(Math.min(Math.max(+c.riso || 0, 1e-4), 900)*1e6);
+const srcGN = c => +c.rb > 0 ? 1/c.rb : GW;                          // นิวทรัลของหม้อแปลงลงดิน: ต่อตรง หรือผ่านหลักดิน rb Ω
 function yInd(V, S, pf){
   const m = S / (V*V); pf = Math.min(1, Math.max(0.05, pf));
   return [m*pf, -m*Math.sqrt(1-pf*pf)];
@@ -1472,8 +1484,8 @@ function solveAll(){
           V(n[0], n[1], j, ac ? q.pk/Math.SQRT2*Math.cos(a) : q.dc, ac ? q.pk/Math.SQRT2*Math.sin(a) : 0, Math.max(c.zo ?? 50, 0.05)); } break;
         case 'acs': { const a = (c.ph||0)*Math.PI/180;
           V(n[0], n[1], j, ac ? c.V*Math.cos(a) : 0, ac ? c.V*Math.sin(a) : 0, 0.05); } break;
-        case 'src1': { const z = srcZ(c); Y(n[1], 0, GW, 0); V(n[0], n[1], j, ac ? c.V : 0, 0, z.r, z.x); } break;
-        case 'src3': { Y(n[3], 0, GW, 0); const vp = c.V/SQ3, z = srcZ(c);
+        case 'src1': { const z = srcZ(c); Y(n[1], 0, srcGN(c), 0); V(n[0], n[1], j, ac ? c.V : 0, 0, z.r, z.x); } break;
+        case 'src3': { Y(n[3], 0, srcGN(c), 0); const vp = c.V/SQ3, z = srcZ(c);
           for (let k = 0; k < 3; k++){ const a = -k*(c.seq||1)*2*Math.PI/3;
             V(n[k], n[3], j+k, ac ? vp*Math.cos(a) : 0, ac ? vp*Math.sin(a) : 0, z.r, z.x); } } break;
         case 'led':
@@ -1509,6 +1521,10 @@ function solveAll(){
         case 'nl3': if (ac){ const G = c.P*1000/(3*c.V*c.V); for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], G, 0); } break;
         case 'capbank': if (ac){ const Cp = c.kvar*1000/3/(w*c.V*c.V); for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], 0, w*Cp); } break;
         case 'gnd': Y(n[0], 0, GW, 0); break;
+        case 'erod': Y(n[0], 0, 1/Math.max(+c.R || 0, 0.01), 0); break;
+        case 'appl': { const y = applY(c, ac), gi = applGi(c); Y(n[0], n[1], y[0], y[1]);
+          Y(n[0], n[2], gi + (c.flt === 'L' ? applGf(c) : 0), 0); Y(n[1], n[2], gi + (c.flt === 'N' ? applGf(c) : 0), 0);
+          if (c.touch) Y(n[2], 0, 1/Math.max(+c.Rb || 0, 1), 0); } break;
         case 'vfd': {
           // ไฟเข้า: วงจรเรียงกระแส + DC bus กินกำลังตามโหลดขาออก (η ≈ 96%) + ไฟเลี้ยงภายใน 15 W
           const Pin = (c._pout || 0)/0.96 + 15, VL = +c.inV || 400;
@@ -1714,6 +1730,13 @@ function solveAll(){
           if (c.t === 'rcd' && !c.on) R.I = R.idiff = 0;
         } break;
         case 'ol': R.Ip = [0,1,2].map(k => GW*rms(sub(R.pv[k], R.pv[k + 3]))); break;
+        case 'erod': { const g = 1/Math.max(+c.R || 0, 0.01), v = R.pv[0]; R.V = rms(v); R.I = g*R.V; R.vL = v; R.iL = {d:g*v.d, r:g*v.r, i:g*v.i}; } break;
+        case 'appl': { const v = sub(R.pv[0], R.pv[1]), y = applY(c, true), gf = applGf(c);
+          const il = {d:y[0]*v.d, r:y[0]*v.r - y[1]*v.i, i:y[0]*v.i + y[1]*v.r};
+          const vf = c.flt === 'L' ? sub(R.pv[0], R.pv[2]) : c.flt === 'N' ? sub(R.pv[1], R.pv[2]) : null, Z0 = {d:0, r:0, i:0};
+          const If = vf ? {d:gf*vf.d, r:gf*vf.r, i:gf*vf.i} : Z0, iL = c.flt === 'L' ? {d:il.d + If.d, r:il.r + If.r, i:il.i + If.i} : il, p = pw(v, il);
+          R.V = rms(v); R.I = rms(iL); R.P = p.P; R.Q = p.Q; R.vL = v; R.iL = iL; R.If = rms(If);
+          R.Vt = rms(R.pv[2]); R.Ib = c.touch ? R.Vt/Math.max(+c.Rb || 0, 1) : 0; } break;
         case 'nl3': { const G = c.P*1000/(3*c.V*c.V); R.vLL = [0, 1, 2].map(k => sub(R.pv[k], R.pv[(k + 1)%3])); R.iLeg = R.vLL.map(v => ({d:0, r:G*(v.r || 0), i:G*(v.i || 0)}));
           R.iL = [0, 1, 2].map(k => sub(R.iLeg[k], R.iLeg[(k + 2)%3])); R.P = R.vLL.reduce((a, v) => a + G*acm(v)**2, 0); R.Q = 0; R.I = rms(R.iL[0]); } break;
         case 'capbank': { const Cp = c.kvar*1000/3/(w*c.V*c.V); let Q = 0; R.Il = []; R.Cp = Cp;
@@ -3062,7 +3085,7 @@ function spDirty(c, tg){ const sp = c._sp || 0; if (Math.abs(sp - (c._spS || 0))
    แยกตัวประกอบ LU แคชตามสถานะไดโอด · เก็บรูปคลื่นแรงดันทุกโหนดย้อนหลัง 1 s ให้สโคป (TR.tw)
    ============================================================ */
 const TR_OK = new Set(['res','lamp','sw','pb','pbnc','fuse','mcb','am','vm','cap','ind','human','cable','ldr','ntc','buzzer','limit','estop',
-  'diode','zener','led','bridge','bat','acs','src1','xfmr','scope','gnd','spdt','pot','fgen','lbl','gate','dff','opamp','cd4017','hc595','cnt4','cd4511']);
+  'diode','zener','led','bridge','bat','acs','src1','xfmr','scope','gnd','erod','appl','spdt','pot','fgen','lbl','gate','dff','opamp','cd4017','hc595','cnt4','cd4511']);
 const TR = {active:false, tw:null, sig:''};
 function trApplicable(){
   let dyn = false, ac = false, jn = false;
@@ -3123,12 +3146,15 @@ function trRun(dt){
       case 'bat': Vs(n[0], n[1], c._tj2, Math.max(c.ri, 1e-4)); break;
       case 'acs': Vs(n[0], n[1], c._tj2, 0.05); break;
       case 'fgen': Vs(n[0], n[1], c._tj2, Math.max(c.zo ?? 50, 0.05)); break;
-      case 'src1': Y(n[1], 0, GW); Vs(n[0], n[1], c._tj2, srcZ(c).r); break;
+      case 'src1': Y(n[1], 0, srcGN(c)); Vs(n[0], n[1], c._tj2, srcZ(c).r); break;
       case 'xfmr': { const j = c._tj2, r = c.V2/c.V1, rs = 0.04*c.V2*c.V2/c.S;
         if (n[2]){ M(n[2]-1, j, 1); M(j, n[2]-1, 1); } if (n[3]){ M(n[3]-1, j, -1); M(j, n[3]-1, -1); }
         if (n[0]){ M(n[0]-1, j, -r); M(j, n[0]-1, -r); } if (n[1]){ M(n[1]-1, j, r); M(j, n[1]-1, r); } M(j, j, -rs); Y(n[0], n[1], 1e-5); } break;
       case 'scope': Y(n[0], n[2], 1e-6/(c.px1 || 1)); Y(n[1], n[2], 1e-6/(c.px2 || 1)); if (c.earth !== false) Y(n[2], 0, 10); break;
       case 'gnd': Y(n[0], 0, GW); break;
+      case 'erod': Y(n[0], 0, 1/Math.max(+c.R || 0, 0.01)); break;
+      case 'appl': { const g = applY(c, false)[0], gi = applGi(c); Y(n[0], n[1], g); Y(n[0], n[2], gi + (c.flt === 'L' ? applGf(c) : 0)); Y(n[1], n[2], gi + (c.flt === 'N' ? applGf(c) : 0));
+        if (c.touch) Y(n[2], 0, 1/Math.max(+c.Rb || 0, 1)); } break;
       case 'lbl': break;
       case 'spdt': Y(n[0], n[1], c.pos === 'A' ? GW : GOFF); Y(n[0], n[2], c.pos === 'B' ? GW : GOFF); break;
       case 'pot': { const a = Math.max(1, c.R*c.pos/100), b2 = Math.max(1, c.R*(1 - c.pos/100)); Y(n[0], n[1], 1/a); Y(n[1], n[2], 1/b2); } break;
@@ -4366,6 +4392,21 @@ void loop() {
     C('sw', 12, 12, {r:1, n:'แตะสายไฟ', on:false}); W([12,10],[12,11]);
     C('human', 12, 15, {r:1, n:'คน', model:'normal'}); W([12,13],[12,14]); C('gnd', 12, 16, {});
   })},
+  earthing: {nm:'ระบบสายดิน TN-S / TT และแรงดันสัมผัส (ไฟรั่วลงโครง)', f:() => build((C,W) => {
+    C('src1', 2, 1, {n:'หม้อแปลง', rb:5});
+    W([2,2],[2,4]); W([2,4],[22,4]); W([3,2],[3,5]); W([3,5],[24,5]);
+    W([4,5],[4,6],[9,6]);                                                    // TN-S: สาย PE แยกจากจุดนิวทรัลของหม้อแปลง
+    // 1) TN-S: PE กลับหม้อแปลง → ไฟรั่ว = ลัดวงจร เบรกเกอร์ตัด
+    C('mcb', 6, 8, {r:1, n:'F1', In:16, curve:'C'}); W([6,4],[6,7]); W([6,9],[6,12]);
+    C('appl', 7, 13, {n:'EQ1 TN-S', touch:true}); W([7,5],[7,12]); W([9,6],[9,12],[8,12]);
+    // 2) TT ไม่มี RCD: PE ลงหลักดินของอาคาร → กระแสรั่วน้อย เบรกเกอร์ไม่ตัด โครงมีไฟ
+    C('mcb', 14, 8, {r:1, n:'F2', In:16, curve:'C'}); W([14,4],[14,7]); W([14,9],[14,12]);
+    C('appl', 15, 13, {n:'EQ2 TT', touch:true}); W([15,5],[15,12]); W([16,12],[17,12],[17,16]); C('erod', 17, 16, {n:'RA2', R:50});
+    // 3) TT + RCD 30 mA: กระแสรั่วไม่กลับทาง N → RCD ตัด
+    C('rcd', 23, 8, {n:'RCD3', In:40, IdN:0.03}); W([22,4],[22,7]); W([24,5],[24,7]);
+    C('mcb', 22, 11, {r:1, n:'F3', In:16, curve:'C'}); W([22,9],[22,10]); W([22,12],[22,15]);
+    C('appl', 23, 16, {n:'EQ3 TT+RCD', touch:true}); W([24,9],[24,13],[23,13],[23,15]); W([24,15],[25,15],[25,19]); C('erod', 25, 19, {n:'RA3', R:50});
+  })},
   harmonic: {nm:'ฮาร์มอนิกและเรโซแนนซ์: ไดรฟ์ 6 พัลส์ + คาปาซิเตอร์ (หม้อแปลง 160 kVA)', f:() => build((C,W) => {
     C('src3', 2, 1, {n:'การไฟฟ้า', model:'tr160', kva:160, zpct:4, xr:3});
     W([1,2],[1,3]); W([2,2],[2,4]); W([3,2],[3,5]); W([1,3],[26,3]); W([2,4],[23,4]); W([3,5],[23,5]);
@@ -4971,7 +5012,7 @@ function labelTwo(c){
 // แรงดันโหนดเทียบกราวด์ที่ขาอุปกรณ์ (DC หรือ RMS รวม AC)
 // จุดอ้างอิง: มีกราวด์/ไฟบ้าน → โหนด 0; ไม่มี → ขั้วลบของแบตเตอรี่/COM ของเครื่องกำเนิดสัญญาณตัวแรก
 function vRefNode(){ if (RES._vref != null) return RES._vref; const m = RES.nodeAt || RES.nm; let k = 0;
-  if (m && !S.comps.some(c => ['gnd','src1','src3'].includes(c.t) || (c.t === 'scope' && c.earth))){ const c = S.comps.find(c => c.t === 'bat' || c.t === 'fgen');
+  if (m && !S.comps.some(c => ['gnd','erod','src1','src3'].includes(c.t) || (c.t === 'scope' && c.earth))){ const c = S.comps.find(c => c.t === 'bat' || c.t === 'fgen');
     if (c){ const p = pinsOf(c)[1]; k = m.get(p[0] + ',' + p[1]) || 0; } }
   return RES._vref = k; }
 function nodeVAt(x, y){ const m = RES.nodeAt || RES.nm; if (!m || !RES.nvv) return null; const k = m.get(x + ',' + y); if (k == null) return null;
@@ -5036,6 +5077,11 @@ function drawBlock(c, ghost){
     ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + 7, Y - h/2); ctx.lineTo(X + 7 + tw, Y - h/2); ctx.lineTo(X + 7 + tw, Y + h/2); ctx.lineTo(X + 7, Y + h/2); ctx.closePath(); ctx.fill(); ctx.stroke();
     text(nm, X + 7 + tw/2, Y, 12, K.text, 'center', '700', true); ctx.fillStyle = K.comp; dot(X, Y, 3); return; }
   if (c.t === 'gnd'){ line(X,Y,X,Y+8); line(X-10,Y+8,X+10,Y+8); line(X-6,Y+13,X+6,Y+13); line(X-2,Y+18,X+2,Y+18); return; }
+  if (c.t === 'erod'){ const I = R.I || 0; ctx.strokeStyle = I > 0.5 ? K.bad : K.comp;
+    line(X, Y, X, Y + 8); line(X - 12, Y + 8, X + 12, Y + 8); ctx.lineWidth = 1.2; for (let k = -10; k <= 10; k += 5) line(X + k, Y + 8, X + k - 5, Y + 14);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#b45309'; line(X, Y + 8, X, Y + 30); ctx.lineWidth = 2;
+    text((c.n ? c.n + ' ' : '') + fmt(+c.R || 0, 'Ω'), X + 15, Y + 4, 10, K.text, 'left', '600', true);
+    if (I > 1e-3) text('↓ ' + fmt(I, 'A'), X + 15, Y + 18, 9, I > 0.5 ? K.bad : K.muted, 'left', '600', true); return; }
   const bx = X + b[0]*G, by = Y + b[1]*G, bw = (b[2]-b[0])*G, bh = (b[3]-b[1])*G;
   rrect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
   for (const p of pinsOf(c)){
@@ -5171,6 +5217,23 @@ function drawBlock(c, ghost){
       if (c.t === 'photo'){ ctx.strokeStyle = on ? K.muted : K.bad; ctx.setLineDash([4,3]); ctx.lineWidth = 1.5; line(X, by + 4, X, by - 26); ctx.setLineDash([]); }
       if (c.det && (c.t === 'prox' || c.t === 'photo')){ ctx.fillStyle = c.t === 'prox' ? '#64748b' : '#a16207'; ctx.fillRect(X - 12, by - 16, 24, 10); }
       text(c.kind, X - 4, by + 26, 8.5, '#0f172a', 'center', '600', true);
+    } break;
+    case 'appl': {
+      const Vt = R.Vt || 0, hot = Vt > 50, fl = c.flt && c.flt !== 'none', ib = R.Ib || 0;
+      ctx.lineWidth = 2; ctx.strokeStyle = K.comp; line(X - G, Y - G, X - G, Y - 0.6*G); line(X, Y - G, X, Y - 0.6*G);
+      ctx.strokeStyle = '#16a34a'; ctx.setLineDash([4, 3]); line(X + G, Y - G, X + G, Y - 0.6*G); ctx.setLineDash([]);
+      ctx.fillStyle = hot ? 'rgba(220,38,38,.14)' : 'rgba(148,163,184,.12)'; ctx.strokeStyle = hot ? K.bad : K.comp; ctx.lineWidth = hot ? 3 : 2;
+      rrect(X - 1.15*G, Y - 0.6*G, 2.3*G, 1.85*G, 5); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = K.muted; line(X - 1.15*G, Y - 0.25*G, X + 1.15*G, Y - 0.25*G);
+      ctx.beginPath(); ctx.arc(X - 0.15*G, Y + 0.42*G, 0.42*G, 0, Math.PI*2); ctx.stroke();
+      if (!fl) text(fmt(+c.P || 0, 'W'), X - 1.05*G, Y - 0.43*G, 9, K.muted, 'left', '600', true);
+      if (fl){ ctx.strokeStyle = K.bad; ctx.lineWidth = 2.5; const x0 = c.flt === 'L' ? X - G : X; ctx.beginPath(); ctx.moveTo(x0, Y - 0.6*G); ctx.lineTo(x0 + 6, Y - 0.38*G); ctx.lineTo(x0 - 2, Y - 0.3*G); ctx.lineTo(x0 + 8, Y - 0.05*G); ctx.stroke();
+        text('⚡ ' + c.flt + ' ลัดโครง', X + 1.05*G, Y - 0.43*G, 9, K.bad, 'right', '700'); }
+      text('โครง ' + fmt(Vt, 'V'), X - 0.15*G, Y + 1.05*G, 10, hot ? K.bad : Vt > 25 ? K.warn : K.ok, 'center', '700', true);
+      if (c.touch){ const hx = X + 1.38*G, col = ib > 0.01 ? K.bad : K.text; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hx, Y - 0.05*G, 5, 0, Math.PI*2); ctx.stroke(); line(hx, Y - 0.05*G + 5, hx, Y + 0.75*G);
+        line(hx, Y + 0.2*G, X + 1.15*G, Y + 0.35*G); line(hx, Y + 0.75*G, hx - 6, Y + 1.25*G); line(hx, Y + 0.75*G, hx + 6, Y + 1.25*G);
+        if (ib > 1e-3) text(fmt(ib, 'A'), hx, Y + 1.32*G, 8, col, 'center', '700', true); }
     } break;
     case 'rcd': {
       const on = c.on; ctx.strokeStyle = on ? K.ok : (c._trip ? K.bad : K.comp); ctx.lineWidth = 2.5;
@@ -5686,8 +5749,8 @@ const F = {
     ['hd','สวิงขาออกต่ำกว่า V+','num','V'],['ld','สวิงขาออกสูงกว่า V−','num','V'],['vmin','ไฟเลี้ยงต่ำสุด','num','V'],['vmax','ไฟเลี้ยงสูงสุด','num','V'],
     ['iq','กระแสนิ่ง','num','mA'],['isc','กระแสขาออกสูงสุด','num','mA'],['oc','ขาออก open collector','bool','คอมพาราเตอร์ (ต้องมี pull-up)']],
   bridge:[NMF,['Vf','แรงดันตกต่อไดโอด','num','V'],['Imax','กระแสเฉลี่ยสูงสุด','num','A'],['Vrrm','แรงดันย้อนกลับสูงสุด','num','V']],
-  src1:[NMF,['V','แรงดัน','num','V'],['f','ความถี่','num','Hz'],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
-  src3:[NMF,['V','แรงดันระหว่างสาย','num','V'],['f','ความถี่','num','Hz'],['seq','ลำดับเฟส','sel',{'1':'L1→L2→L3','-1':'L1→L3→L2 (กลับ)'}],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
+  src1:[NMF,['V','แรงดัน','num','V'],['f','ความถี่','num','Hz'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
+  src3:[NMF,['V','แรงดันระหว่างสาย','num','V'],['f','ความถี่','num','Hz'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['seq','ลำดับเฟส','sel',{'1':'L1→L2→L3','-1':'L1→L3→L2 (กลับ)'}],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
   mcb:[NMF,['In','พิกัดกระแส','num','A'],['icu','พิกัดตัดกระแสลัดวงจร Icu','num','kA'],['curve','เส้นโค้งการตัด','sel',{B:'B (3–5 × In)',C:'C (5–10 × In)',D:'D (10–20 × In)'}],['on','สถานะ','bool','ON']],
   fuse:[NMF,['In','พิกัดกระแส','num','A'],['inst','ขาดทันทีที่','num','× In'],['tc','ค่าคงที่เวลาความร้อน','num','s']],
   motor1:[NMF,...MOT,['Ist','กระแสสตาร์ท (× In)','num','']], fluo:[NMF,['V','แรงดันพิกัด','num','V'],['P','กำลัง','num','W'],['pf','ตัวประกอบกำลัง','num','']],
@@ -5745,6 +5808,9 @@ const F = {
   zener:[NMF,['Vz','แรงดันซีเนอร์','num','V'],['Pmax','กำลังสูงสุด','num','W']],
   rcd:[NMF,['In','พิกัดกระแส','num','A'],['IdN','กระแสรั่วที่ตัด (IΔn)','num','A'],['oc','ป้องกันกระแสเกิน (RCBO)','bool','มี'],['on','สถานะ','bool','ON']],
   human:[NMF,['R','ความต้านทานร่างกาย','num','Ω']],
+  erod:[NMF,['R','ความต้านทานดินของหลักดิน','num','Ω']],
+  appl:[NMF,['P','กำลังไฟฟ้า','num','W'],['pf','ตัวประกอบกำลัง','num',''],['flt','ความผิดปกติ (ฉนวนเสีย)','sel',{none:'ปกติ', L:'สาย L ลัดโครง', N:'สาย N ลัดโครง'}],['rf','ความต้านทานจุดลัด','num','Ω'],
+    ['riso','ความต้านทานฉนวน (ขณะปกติ)','num','MΩ'],['touch','มีคนแตะโครง (ยืนบนพื้น)','bool','แตะ'],['Rb','ความต้านทานร่างกาย + รองเท้า/พื้น','num','Ω']],
   swint:[NMF,['pos','ตำแหน่ง','sel',{S:'ตรง (1–3, 2–4)',X:'ไขว้ (1–4, 2–3)'}]],
   estop:[NMF,['act','สถานะ','bool','ถูกกด (ล็อก)']],
   sel3:[NMF,['pos','ตำแหน่ง','sel',{'1':'1 / MAN','0':'0 / OFF','2':'2 / AUTO'}]],
@@ -5850,6 +5916,8 @@ const NOTES = {
   npn:'ทรานซิสเตอร์ NPN: กระแสเบส Ib เล็ก ๆ ควบคุมกระแสคอลเลกเตอร์ Ic = β·Ib · ใช้เป็นสวิตช์ต้องให้อิ่มตัว (Vce ≈ 0.2 V) โดยใส่ตัวต้านทานเบสให้ Ib > Ic/β · ขา: B ซ้าย, C บน, E ล่าง · จำลองเฉพาะไฟ DC',
   pnp:'ทรานซิสเตอร์ PNP: ทำงานกลับขั้วกับ NPN — อีมิตเตอร์ต่อ +, ดึงเบสลงต่ำเพื่อให้นำ · ขา: B ซ้าย, E บน, C ล่าง',
   rcd:'เครื่องตัดไฟรั่ว: วัดกระแสไปสาย L เทียบกับกระแสกลับสาย N ถ้าต่างกันเกิน IΔn (30 mA สำหรับกันไฟดูด) แสดงว่ามีกระแสรั่วลงดิน (เช่น ผ่านร่างกายคน) จะตัดภายใน 0.04 s · RCBO ป้องกันกระแสเกินด้วย · กดปุ่มทดสอบเดือนละครั้ง',
+  erod:'หลักดิน (แท่งทองแดงตอกลงดิน) — ต่อจุดนั้นลงดินผ่านความต้านทานดิน R · ระบบ TN-S: สาย PE วิ่งกลับไปที่จุดนิวทรัลของหม้อแปลง ไฟรั่วลงโครงจึงกลายเป็นไฟลัดวงจร เบรกเกอร์ตัดทันที · ระบบ TT: PE ลงหลักดินของอาคารเอง กระแสรั่วต้องไหลผ่านดินกลับหม้อแปลง (RA + RB) มักน้อยเกินกว่าเบรกเกอร์จะตัด จึงต้องมี RCD โดยให้ RA × IΔn ≤ 50 V · ค่าที่ดี: ≤ 5 Ω',
+  appl:'เครื่องใช้ไฟฟ้าโครงโลหะ (Class I) ขั้ว L N และ PE (ต่อกับโครง) · ตั้ง "ความผิดปกติ" เพื่อจำลองฉนวนเสีย (สาย L แตะโครง) แล้วดูแรงดันสัมผัสที่โครงเทียบดิน · แตะที่ตัวเครื่อง (หรือติ๊ก "มีคนแตะโครง") = คนยืนบนพื้นแตะโครง กระแสผ่านร่างกายลงดิน · แรงดันสัมผัสที่ปลอดภัย ≤ 50 V AC · ลองเทียบ: ไม่ต่อ PE / TN-S / TT ไม่มี RCD / TT + RCD · วัดฉนวนด้วยมิเตอร์โหมด "ฉนวน 500 V" (ตัดไฟก่อน) ควร ≥ 1 MΩ',
   human:'ร่างกายมนุษย์ ≈ 500–2,000 Ω · กระแส 1 mA เริ่มรู้สึก, 10 mA กล้ามเนื้อเกร็งปล่อยมือไม่ได้, 30 mA ขึ้นไปหัวใจอาจเต้นผิดจังหวะ · ต่อปลายหนึ่งลงกราวด์เพื่อจำลองคนยืนบนพื้น',
   swint:'สวิตช์ 4 ทาง (อินเตอร์มีเดียต): ใช้ร่วมกับสวิตช์ 2 ทาง 2 ตัว เพื่อเปิดปิดไฟจาก 3 จุดขึ้นไป · สลับระหว่างต่อตรงกับต่อไขว้ · คลิกบนแผงเพื่อสลับ',
   estop:'สวิตช์หยุดฉุกเฉิน: หัวเห็ดสีแดงบนพื้นเหลือง หน้าสัมผัส NC กดแล้วล็อกค้าง ต้องหมุนเพื่อปลด · ต่ออนุกรมในวงจรควบคุมเพื่อตัดทุกอย่าง · คลิกเพื่อกด/ปลด',
@@ -5998,7 +6066,8 @@ function compHTML(c){
     if (ac && Math.abs(R.Q) > 1e-3){ add('กำลังรีแอกทีฟ', fmt(['bat','acs'].includes(c.t) ? -R.Q : R.Q, 'var'));
       const Sx = Math.hypot(R.P, R.Q); if (Sx > 1e-6) add('ตัวประกอบกำลัง', (Math.abs(R.P)/Sx).toFixed(2)); }
   } else switch (c.t){
-    case 'src1': add('แรงดัน', fmt(R.V, 'V')); add('กระแส', fmt(R.I, 'A')); add('กำลังจริง', fmt(R.P, 'W')); add('กำลังรีแอกทีฟ', fmt(R.Q, 'var'));
+    case 'src1': if (+c.rb > 0) add('หลักดินที่นิวทรัล', fmt(+c.rb, 'Ω'));
+      add('แรงดัน', fmt(R.V, 'V')); add('กระแส', fmt(R.I, 'A')); add('กำลังจริง', fmt(R.P, 'W')); add('กำลังรีแอกทีฟ', fmt(R.Q, 'var'));
       if (Math.hypot(R.P, R.Q) > 1) add('ตัวประกอบกำลัง', (R.P/Math.hypot(R.P, R.Q)).toFixed(2)); srcRows(c, R, add, st); break;
     case 'src3': ['L1','L2','L3'].forEach((n, k) => add('กระแส ' + n, fmt(R.Iph[k], 'A'))); add('กำลังจริงรวม', fmt(R.P, 'W')); add('กำลังรีแอกทีฟรวม', fmt(R.Q, 'var')); srcRows(c, R, add, st); break;
     case 'k3': ['L1–T1','L2–T2','L3–T3'].forEach((n, k) => add(n, fmt(R.Ip[k], 'A'))); st.push(contactClosed(c.ref) ? tag('ok','หน้าสัมผัสปิด') : tag('warn','หน้าสัมผัสเปิด')); break;
@@ -6072,6 +6141,11 @@ function compHTML(c){
         else add(c.t === 'magsw' ? 'ลูกสูบอยู่ที่เซนเซอร์' : 'ตรวจพบวัตถุ', c.det ? 'ใช่' : 'ไม่');
         add('เอาต์พุต', c._pw && dig3Act(c) ? 'ON' : 'OFF'); add('แรงดัน OUT เทียบ 0V', fmt(R.pv[1].d - R.pv[2].d, 'V')); }
     } break;
+    case 'appl': add('แรงดันใช้งาน', fmt(R.V, 'V')); add('กระแสสาย L', fmt(R.I, 'A')); add('กำลัง', fmt(R.P, 'W'));
+      add('ความผิดปกติ', {none:'ปกติ', L:'สาย L ลัดโครง', N:'สาย N ลัดโครง'}[c.flt || 'none'] || 'ปกติ'); if (c.flt && c.flt !== 'none') add('กระแสลัดลงโครง', fmt(R.If, 'A'));
+      add('แรงดันสัมผัส (โครง–ดิน)', fmt(R.Vt, 'V')); add('สายดิน PE', nodeLinked(c, 2) ? 'ต่อแล้ว' : 'ไม่ได้ต่อ'); if (c.touch) add('กระแสผ่านร่างกาย', fmt(R.Ib, 'A'));
+      st.push(R.Vt > 50 ? tag('bad', 'โครงมีไฟอันตราย') : R.Vt > 25 ? tag('warn', 'โครงมีแรงดัน') : tag('ok', 'ปลอดภัย')); break;
+    case 'erod': add('ความต้านทานดิน', fmt(+c.R || 0, 'Ω')); add('กระแสลงดิน', fmt(R.I, 'A')); add('แรงดันหลักดินเทียบดินไกล', fmt(R.V, 'V')); break;
     case 'rcd': add('กระแสผ่าน', fmt(R.I, 'A')); add('กระแสรั่ว (L + N)', fmt(R.idiff, 'A')); add('ตัดเมื่อรั่ว ≥', fmt(c.IdN, 'A'));
       st.push(c.on ? tag('ok','ON') : c._trip === 'rcd' ? tag('bad','ตัดเพราะไฟรั่ว') : c._trip ? tag('bad','ตัดเพราะกระแสเกิน') : tag('warn','OFF')); break;
     case 'pfcr': { const sz = String(c.steps || '').split(/[ ,]+/).map(Number);
@@ -6268,6 +6342,10 @@ function warnList(){
     if (c.t === 'scope'){ const fl = scopeFloat(c); if (fl[0] || fl[1]) w.push(['warn', `ออสซิลโลสโคป ${n}: กราวด์โพรบ (⏚) ไม่ได้ต่อกับวงจรที่วัด${fl[0] && fl[1] ? '' : fl[0] ? ' (CH1)' : ' (CH2)'} — วงจรลอยอยู่ ความต้านทานโพรบกลายเป็นทางกลับ รูปคลื่นจึงเพี้ยนและเปลี่ยนเมื่อต่อ/ถอดอีกแชนเนล · ต่อ ⏚ เข้ากับ GND หรือขั้วลบของแหล่งจ่ายวงจร`]); }
     if (c.t === 'scope' && R.ig > 0.2) w.push(['bad', `ออสซิลโลสโคป ${n}: กราวด์โพรบมีกระแส ${fmt(R.ig, 'A')} ไหลลงสายดิน — คลิปกราวด์ต่อกับจุดที่มีแรงดัน (เช่นสาย L) ทำให้ลัดวงจร`]);
     if (c.t === 'human' && R.Ir > 0.01) w.push(['bad', `⚠ ไฟดูด! กระแสผ่านร่างกาย ${fmt(R.Ir, 'A')}`]);
+    if (c.t === 'appl' && R.V > 1){
+      if (!nodeLinked(c, 2)) w.push(['warn', `${n}: ไม่ได้ต่อสายดิน (PE) — ถ้าฉนวนเสียโครงจะมีไฟเต็มแรงดัน`]);
+      if (R.Vt > 50) w.push(['bad', `${n}: แรงดันสัมผัสที่โครง ${fmt(R.Vt, 'V')} เกิน 50 V${c.touch ? '' : ' — ถ้ามีคนแตะจะถูกไฟดูด'}`]);
+      if (R.Ib > 0.01) w.push(['bad', `⚠ ไฟดูด! คนแตะ ${n} กระแสผ่านร่างกาย ${fmt(R.Ib, 'A')}`]); }
     if (c.t === 'rcd' && c._trip === 'rcd') w.push(['warn', `เครื่องตัดไฟรั่ว ${n} ตัดไฟ — ตรวจหาจุดรั่วก่อนรีเซ็ต`]);
     if (c.t === 'ol' && c._trip) w.push(['bad', `โอเวอร์โหลด ${n} ทริป — หน้าสัมผัส 95–96 เปิด`]);
     if (c.t === 'motor3' && c.conn === 'D' && R.Vw && Math.max(...R.Vw) > c.V/SQ3*1.3) w.push(['bad', `มอเตอร์ ${n} ต่อเดลต้าบนไฟ ${Math.round(Math.max(...R.Vw))} V — ขดลวดรับแรงดันเกิน ร้อนจนไหม้`]);
@@ -8022,7 +8100,7 @@ function scopeFloat(c){
   for (const w of S.wires) if (w._a != null) u(w._a, w._b);
   for (const o of S.comps){ if (o.t === 'scope' || !o._n) continue; const n = o._n;
     for (let i = 1; i < n.length; i++) u(n[0], n[i]);
-    if (o.t === 'gnd' || o.t === 'src1' || o.t === 'src3') u(n[0], 0); }
+    if (o.t === 'gnd' || o.t === 'erod' || o.t === 'src1' || o.t === 'src3') u(n[0], 0); }
   for (const [a, b] of lblPairs(o => o._n[0])) u(a, b);
   if (c.earth !== false) u(c._n[2], 0);
   const g = f(c._n[2]);
@@ -8293,7 +8371,7 @@ const spMosP = c => { const VTO = c.Vth ?? 2, vf = Math.max(VTO + 0.2, c.Vfull ?
 
 // ---------- สร้าง netlist ----------
 const SP_TWO = {res:1, lamp:1, sw:1, pb:1, pbnc:1, fuse:1, mcb:1, estop:1, limit:1, am:1, vm:1, human:1, cable:1, ldr:1, ntc:1, buzzer:1, presw:1, flowsw:1, tstat:1};
-const SP_OK = new Set([...Object.keys(SP_TWO), 'cap', 'ind', 'bat', 'acs', 'src1', 'fgen', 'xfmr', 'diode', 'zener', 'led', 'bridge', 'npn', 'pnp', 'nmos',
+const SP_OK = new Set([...Object.keys(SP_TWO), 'erod', 'appl', 'cap', 'ind', 'bat', 'acs', 'src1', 'fgen', 'xfmr', 'diode', 'zener', 'led', 'bridge', 'npn', 'pnp', 'nmos',
   'reg', 'lm317', 'lm35', 'opamp', 'gate', 'dff', ...Object.keys(DIG), 'ne555', 'scope', 'gnd', 'lbl', 'spdt', 'pot']);
 function spBuild(){
   const par = new Map(), find = k => { let r = k; while (par.has(r) && par.get(r) !== r) r = par.get(r); return r; };
@@ -8328,7 +8406,11 @@ function spBuild(){
       case 'cap': add({k:'C', a:n[0], b:n[1]}, c, true); break;
       case 'ind': add({k:'L', a:n[0], b:n[1], j:br()}, c, true); link(n[0], n[1]); break;
       case 'bat': case 'acs': case 'fgen': add({k:'V', a:n[0], b:n[1], j:br()}, c, true); link(n[0], n[1]); break;
-      case 'src1': add({k:'V', a:n[0], b:n[1], j:br()}, c, true); R(n[1], 0, 20, c); link(n[0], n[1]); break;
+      case 'src1': add({k:'V', a:n[0], b:n[1], j:br()}, c, true); R(n[1], 0, +c.rb > 0 ? 1/c.rb : 20, c); link(n[0], n[1]); break;
+      case 'erod': R(n[0], 0, 1/Math.max(+c.R || 0, 0.01), c, true); link(n[0], 0); break;
+      case 'appl': { R(n[0], n[1], applY(c, true)[0] || 1e-9, c, true); link(n[0], n[1]);
+        R(n[0], n[2], applGi(c) + (c.flt === 'L' ? applGf(c) : 0), c); R(n[1], n[2], applGi(c) + (c.flt === 'N' ? applGf(c) : 0), c); link(n[1], n[2]);
+        if (c.touch) R(n[2], 0, 1/Math.max(+c.Rb || 0, 1), c); } break;
       case 'xfmr': { const j = br(); add({k:'XF', a:n[0], b:n[1], p:n[2], q:n[3], j, jl:br()}, c, true); link(n[0], n[1]); link(n[2], n[3]); } break;
       case 'diode': case 'zener': case 'led': { const m = newNode(); add({k:'D', a:n[0], m, b:n[1], vd:0}, c, true); link(n[0], n[1]); link(m, n[0]); } break;
       case 'bridge': for (const [a, b] of [[0, 2], [1, 2], [3, 0], [3, 1]]){ const m = newNode(); add({k:'D', a:n[a], m, b:n[b], vd:0, sub:a + '' + b}, c, a === 0 && b === 2); link(n[a], n[b]); link(m, n[a]); } break;
@@ -9078,7 +9160,10 @@ function harmSolve(nn, w){
     for (const c of S.comps){ const n = c._n; if (!n) continue;
       switch (c.t){
         case 'src1': case 'src3': { const z = srcZ(c), x = z.ideal ? w*20e-6 : z.x, y = z2y(z.r, h*x); const ks = c.t === 'src1' ? [[0, 1]] : [[0, 3], [1, 3], [2, 3]];
-          for (const [a, b] of ks){ Y(n[a], n[b], y); el.push([c, a, n[a], n[b], y]); } Y(n[c.t === 'src1' ? 1 : 3], 0, G); } break;
+          for (const [a, b] of ks){ Y(n[a], n[b], y); el.push([c, a, n[a], n[b], y]); } Y(n[c.t === 'src1' ? 1 : 3], 0, [srcGN(c), 0]); } break;
+        case 'erod': Y(n[0], 0, [1/Math.max(+c.R || 0, 0.01), 0]); break;
+        case 'appl': { const y = applY(c, true), yh = y[1] < 0 ? [y[0], y[1]/h] : y; Y(n[0], n[1], yh); el.push([c, 0, n[0], n[1], yh]);
+          Y(n[0], n[2], [applGi(c) + (c.flt === 'L' ? applGf(c) : 0), 0]); Y(n[1], n[2], [applGi(c) + (c.flt === 'N' ? applGf(c) : 0), 0]); if (c.touch) Y(n[2], 0, [1/Math.max(+c.Rb || 0, 1), 0]); } break;
         case 'acs': case 'bat': Y(n[0], n[1], z2y(0.05, 0)); break;
         case 'capbank': { const Cp = c.kvar*1000/3/(w*c.V*c.V), Xc = 1/(w*Cp), p = (+c.det || 0)/100, y = z2y(0.002*Xc, (h*p - 1/h)*Xc);
           for (let k = 0; k < 3; k++){ Y(n[k], n[(k + 1)%3], y); el.push([c, k, n[k], n[(k + 1)%3], y]); } } break;
@@ -9139,7 +9224,7 @@ function lgPairs(c){ const pr = lgPairs0(c), R = RES.comp[c.id]; if (!pr || !R |
 function lgPairs0(c){ const R = RES.comp[c.id]; if (!R) return null;
   if (c.t === 'src1' && R.pv && R.i) return [[sub(R.pv[0], R.pv[1]), lgNeg(R.i[0])]];
   if (c.t === 'src3' && R.pv && R.i) return [0, 1, 2].map(k => [sub(R.pv[k], R.pv[3]), lgNeg(R.i[k])]);
-  if ((c.t === 'pmeter' || c.t === 'rcd') && R.vL && R.iL) return [[R.vL, R.iL]];
+  if ((c.t === 'pmeter' || c.t === 'rcd' || c.t === 'appl' || c.t === 'erod') && R.vL && R.iL) return [[R.vL, R.iL]];
   if ((c.t === 'capbank' || c.t === 'nl3') && R.iL && R.pv) return [0, 1, 2].map(k => [R.pv[k], R.iL[k]]);
   if ((c.t === 'motor3' || c.t === 'motor6') && R.vw && R.iw) return [0, 1, 2].map(k => [R.vw[k], R.iw[k]]);
   if (isTwo(c) && R.v && R.i && !Array.isArray(R.i)) return [[R.v, scIsrc(c) ? lgNeg(R.i) : R.i]];
@@ -9519,21 +9604,81 @@ $('#rpt').addEventListener('click', e => { const b = e.target.closest('[data-rp]
    ============================================================ */
 let CLIP = null;
 // ---------- มัลติมิเตอร์จิ้มวัด: แตะจุดแรก (+, แดง) แล้วจุดที่สอง (COM, ดำ) → แรงดัน DC / AC RMS ระหว่างสองจุด ----------
-const PROBE = {a:null, b:null};
+const PROBE = {a:null, b:null, m:'v'};                 // m: v = แรงดัน, ohm = โอห์ม/ต่อเนื่อง, ins = วัดฉนวน 500 V
+// โอห์มมิเตอร์/เครื่องวัดฉนวน: เครือข่ายความนำ DC ขณะตัดไฟ (แหล่งจ่าย = ความต้านทานภายใน, ไส้หลอดเย็น, ขดลวด = ความต้านทานลวด)
+const GOPEN = 1e-13;
+function ohmG2(c){
+  switch (c.t){
+    case 'lamp': return c._blown ? GOPEN : 10*c.P/(c.V*c.V);                 // ไส้หลอดเย็น ≈ 1/10 ของตอนร้อน
+    case 'coil': case 'tmr': return c._burnt ? GOPEN : c.dc ? c.S/(c.V*c.V) : c.S/(0.15*c.V*c.V);
+    case 'motor1': case 'pump': return (c.P*1000/(c.eff*c.pf))/(0.04*c.V*c.V);
+    case 'ind': return 1/Math.max(c.R, 0.01);
+    case 'cap': case 'fluo': case 'nl1': return GOPEN;
+    case 'dcm': return 1/Math.max(c.R, 0.1);
+    case 'bat': return 1/Math.max(c.ri || 0, 1e-3);
+    case 'acs': return 20;
+    case 'fgen': return 1/Math.max(c.zo ?? 50, 0.05);
+  }
+  let y = null; try { y = admit(c, false, 0); } catch (e) {} if (!y) return null; return y[0] <= GOFF*1.01 ? GOPEN : y[0];
+}
+function ohmMeasure(na, nb){
+  if (na === nb) return 0;
+  const E = [], e = (a, b, g) => { if (a == null || b == null || a === b || !(g > 0)) return; E.push([a, b, g]); };
+  for (const w of S.wires) e(w._a, w._b, GW);
+  for (const [a, b] of lblPairs(c => c._n[0])) e(a, b, GW);
+  for (const c of S.comps){ const n = c._n; if (!n) continue;
+    if (isTwo(c)){ const g = ohmG2(c); if (g != null) e(n[0], n[1], g); continue; }
+    switch (c.t){
+      case 'gnd': e(n[0], 0, GW); break;
+      case 'erod': e(n[0], 0, 1/Math.max(+c.R || 0, 0.01)); break;
+      case 'appl': { const P = +c.P || 0, gi = applGi(c); if (P > 0) e(n[0], n[1], P/(230*230));
+        e(n[0], n[2], gi + (c.flt === 'L' ? applGf(c) : 0)); e(n[1], n[2], gi + (c.flt === 'N' ? applGf(c) : 0)); if (c.touch) e(n[2], 0, 1/Math.max(+c.Rb || 0, 1)); } break;
+      case 'src1': e(n[1], 0, srcGN(c)); e(n[0], n[1], 20); break;
+      case 'src3': e(n[3], 0, srcGN(c)); for (let k = 0; k < 3; k++) e(n[k], n[3], 20); break;
+      case 'rcd': if (c.on){ e(n[0], n[2], GW); e(n[1], n[3], GW); } break;
+      case 'pmeter': e(n[0], n[2], GW); e(n[1], n[3], GW); break;
+      case 'k3': if (contactClosed(c.ref)) for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
+      case 'ol': for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); if (!c._trip) e(n[6], n[7], GW); break;
+      case 'swint': { const x = c.pos === 'X'; e(n[0], n[x ? 3 : 2], GW); e(n[1], n[x ? 2 : 3], GW); } break;
+      case 'sel3': if (c.pos === '1') e(n[0], n[1], GW); if (c.pos === '2') e(n[0], n[2], GW); break;
+      case 'spdt': e(n[0], n[c.pos === 'B' ? 2 : 1], GW); break;
+      case 'motor3': if (c._star != null){ const S3 = c.P*1000/(c.eff*c.pf), g = (S3/3)/(0.04*(c.V/SQ3)**2); for (let k = 0; k < 3; k++) e(n[k], c._star, g); } break;
+      case 'motor6': { const S3 = c.P*1000/(c.eff*c.pf), g = (S3/3)/(0.04*c.V*c.V); for (let k = 0; k < 3; k++) e(n[k], n[k + 3], g); } break;
+      case 'xfmr': e(n[0], n[1], c.S/(0.02*c.V1*c.V1)); e(n[2], n[3], c.S/(0.02*c.V2*c.V2)); break;
+      case 'scope': e(n[0], n[2], 1e-6); e(n[1], n[2], 1e-6); if (c.earth !== false) e(n[2], 0, 10); break;
+    } }
+  const adj = new Map(), ad = (a, b) => { let l = adj.get(a); if (!l) adj.set(a, l = []); l.push(b); };
+  for (const [a, b, g] of E) if (g > GOPEN*10){ ad(a, b); ad(b, a); }
+  const seen = new Set([na]), q = [na]; while (q.length){ const x = q.pop(); for (const y of adj.get(x) || []) if (!seen.has(y)){ seen.add(y); q.push(y); } }
+  if (!seen.has(nb)) return Infinity;
+  const ids = [...seen].filter(k => k !== nb), ix = new Map(ids.map((k, i) => [k, i])), M = ids.length, A = new Float64Array(M*M), rhs = new Float64Array(M);
+  for (const [a, b, g] of E){ if (!seen.has(a) || !seen.has(b)) continue; const ia = ix.get(a), ib = ix.get(b);
+    if (ia != null) A[ia*M + ia] += g; if (ib != null) A[ib*M + ib] += g; if (ia != null && ib != null){ A[ia*M + ib] -= g; A[ib*M + ia] -= g; } }
+  for (let i = 0; i < M; i++) A[i*M + i] += 1e-16;
+  rhs[ix.get(na)] = 1; return rsolve(A, rhs, M)[ix.get(na)];
+}
+function ohmText(r, m){ if (m === 'ins') return !isFinite(r) || r > 2e9 ? 'OL > 2000 MΩ' : fmt(r, 'Ω');
+  return !isFinite(r) || r > 40e6 ? 'OL (ไม่ต่อถึงกัน)' : fmt(r, 'Ω') + (r < 30 ? ' 🔊' : ''); }
+function pbarSync(){ const b = $('#pbar'); if (!b) return; b.hidden = tool !== 'probe'; b.querySelectorAll('[data-pm]').forEach(x => x.classList.toggle('on', x.dataset.pm === PROBE.m)); }
 function probeNode(p){ const m = RES.nodeAt || RES.nm; return p && m ? m.get(p.x + ',' + p.y) || 0 : 0; }
 function probeSnap(gx, gy){ const hp = hitPin(gx, gy); if (hp) return hp; const wi = hitWire(gx, gy); if (wi >= 0){ const w = S.wires[wi]; return Math.hypot(w.x1 - gx, w.y1 - gy) < Math.hypot(w.x2 - gx, w.y2 - gy) ? {x:w.x1, y:w.y1} : {x:w.x2, y:w.y2}; } return null; }
 function probeTap(gx, gy){ const p = probeSnap(gx, gy); if (!p){ toast('แตะที่ขั้วอุปกรณ์หรือสายไฟ'); return; }
   if (!PROBE.a || PROBE.b){ PROBE.a = p; PROBE.b = null; toast('จุด + แล้ว · แตะจุดที่สอง (COM)'); } else PROBE.b = p; }
 function probeVal(){ if (!PROBE.a || !PROBE.b) return null; const na = probeNode(PROBE.a), nb = probeNode(PROBE.b), Z = {d:0, r:0, i:0};
   const va = RES.nvv[na] || Z, vb = RES.nvv[nb] || Z, d = va.d - vb.d, ac = Math.hypot(va.r - vb.r, va.i - vb.i);
-  return {dc:d, ac, rms:Math.sqrt(d*d + ac*ac), same:na === nb}; }
+  const o = {dc:d, ac, rms:Math.sqrt(d*d + ac*ac), same:na === nb};
+  if (PROBE.m !== 'v'){ const now = performance.now(), k = na + ',' + nb + ',' + PROBE.m;
+    if (PROBE._k !== k || now - (PROBE._t || 0) > 400){ PROBE._k = k; PROBE._t = now; PROBE._r = ohmMeasure(na, nb); } o.ohm = PROBE._r; }
+  return o; }
 function probeDraw(){
   const P = (p, col, lb) => { if (!p) return; ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; circ(p.x*G, p.y*G, 7, true); text(lb, p.x*G, p.y*G, 9, '#fff', 'center', '700'); };
   P(PROBE.a, '#dc2626', '+'); P(PROBE.b, '#111827', '−');
   const v = probeVal(); if (!v) return; const p = PROBE.b, X = p.x*G + 12, Y = p.y*G - 30;
-  const l1 = v.same ? 'จุดเดียวกัน 0 V' : (Math.abs(v.ac) > 1e-3 ? `DC ${fmt(v.dc, 'V')}  AC ${fmt(v.ac, 'V')}` : `${fmt(v.dc, 'V')} DC`);
+  const live = v.rms > 2, l1 = PROBE.m !== 'v' ? (live ? `⚠ มีไฟ ${fmt(v.rms, 'V')} — ตัดไฟก่อนวัด` : (PROBE.m === 'ins' ? 'ฉนวน 500 V: ' : 'Ω ') + ohmText(v.ohm, PROBE.m)
+    + (PROBE.m === 'ins' && !live ? (v.ohm >= 1e6 ? ' ✓ ผ่าน (≥ 1 MΩ)' : ' ✗ ฉนวนต่ำ') : ''))
+    : v.same ? 'จุดเดียวกัน 0 V' : (Math.abs(v.ac) > 1e-3 ? `DC ${fmt(v.dc, 'V')}  AC ${fmt(v.ac, 'V')}` : `${fmt(v.dc, 'V')} DC`);
   ctx.font = "700 13px 'IBM Plex Mono',monospace"; const tw = ctx.measureText(l1).width + 16;
-  ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; rrect(X, Y, tw, 24, 6); ctx.fill(); ctx.stroke(); text(l1, X + tw/2, Y + 12, 13, '#111827', 'center', '700', true); }
+  ctx.fillStyle = PROBE.m !== 'v' && live ? '#fca5a5' : PROBE.m === 'v' ? '#facc15' : '#a5f3fc'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; rrect(X, Y, tw, 24, 6); ctx.fill(); ctx.stroke(); text(l1, X + tw/2, Y + 12, 13, '#111827', 'center', '700', true); }
 const clipWrite = t => { try { const pr = navigator.clipboard && navigator.clipboard.writeText(t); if (pr && pr.catch) pr.catch(() => {}); return pr; } catch (e){ return null; } };
 // สายที่ปลายทั้งสองอยู่บนจุดของชุดที่เลือก (ขั้วอุปกรณ์ที่เลือก + ปลายสายที่เลือกเดิม)
 function mselWires(cs, extra){
@@ -9795,6 +9940,7 @@ function exCheck(){ if (!EXCUR) return null; needSolve = true; solveNow(); let r
 const PAL = [
   ['แหล่งจ่ายไฟ', ['bat','src1','src3','acs','fgen','psu','xfmr','reg','gnd','lbl']],
   ['ป้องกันและเดินสาย', ['mcb','rcd','fuse','ol','cable']],
+  ['ความปลอดภัย / ระบบสายดิน', ['erod','appl','human','rcd','gnd']],
   ['สวิตช์และปุ่มกด', ['sw','spdt','swint','pb','pbnc','estop','sel3','limit']],
   ['โหลดไฟฟ้า', ['res','lamp','fluo','cap','ind','capbank','nl1','nl3','human']],
   ['มอเตอร์', ['motor1','motor3','motor6','dcm','pump','servo']],
@@ -9838,7 +9984,7 @@ function renderPalette(){
 }
 function setTool(t){
   tool = t; if (t !== 'place') placeT = null; drag = null;
-  $('#bSel').classList.toggle('on', t === 'sel'); $('#bWire').classList.toggle('on', t === 'wire'); $('#bBox').classList.toggle('on', t === 'box'); $('#bProbe').classList.toggle('on', t === 'probe');
+  $('#bSel').classList.toggle('on', t === 'sel'); $('#bWire').classList.toggle('on', t === 'wire'); $('#bBox').classList.toggle('on', t === 'box'); $('#bProbe').classList.toggle('on', t === 'probe'); pbarSync();
   document.querySelectorAll('#ftools [data-px]').forEach(b => b.classList.toggle('on', (b.dataset.px === 'bSel' && t === 'sel') || (b.dataset.px === 'bWire' && t === 'wire') || (b.dataset.px === 'bBox' && t === 'box') || (b.dataset.px === 'bProbe' && t === 'probe')));
   document.querySelectorAll('button.pi').forEach(b => b.classList.toggle('on', t === 'place' && b.dataset.t === placeT && (b.dataset.m || '') === placeM));
   cv.style.cursor = t === 'sel' ? 'default' : 'crosshair';
@@ -10022,6 +10168,7 @@ function endDrag(){
     if (d.moved){ markSplit(pinsOf(c)); commit(); }
     else if (c.t === 'sw'){ c.on = !c.on; commit(); }
     else if (c.t === 'mcb' || c.t === 'rcd'){ c.on = !c.on; c._trip = false; c._h = 0; commit(); }
+    else if (c.t === 'appl'){ c.touch = !c.touch; commit(); }
     else if (c.t === 'ol'){ if (c._trip){ c._trip = false; c._h = 0; needSolve = true; } }
     else if (c.t === 'estop'){ c.act = !c.act; commit(); }
     else if (c.t === 'swint'){ c.pos = c.pos === 'X' ? 'S' : 'X'; commit(); }
@@ -10113,6 +10260,8 @@ $('#bWire').onclick = () => setTool('wire');
 $('#bRot').onclick = rotate;
 $('#bDel').onclick = delMulti;
 $('#bBox').onclick = () => setTool(tool === 'box' ? 'sel' : 'box');
+$('#pbar').onclick = e => { const b = e.target.closest('[data-pm]'); if (!b) return; PROBE.m = b.dataset.pm; PROBE._k = null; pbarSync();
+  toast(PROBE.m === 'v' ? 'วัดแรงดัน: แตะจุด + แล้ว COM' : PROBE.m === 'ohm' ? 'วัดโอห์ม/ความต่อเนื่อง — ตัดไฟวงจรก่อน (ปลดเบรกเกอร์)' : 'วัดฉนวน 500 V — ตัดไฟ ปลดโหลด แล้ววัด L/N เทียบ PE (ควร ≥ 1 MΩ)'); };
 $('#bProbe').onclick = () => { if (tool === 'probe'){ setTool('sel'); PROBE.a = PROBE.b = null; } else { setTool('probe'); toast('แตะจุดวัด + (แดง) แล้วจุด COM (ดำ)'); } };
 $('#ihead').addEventListener('click', e => { const b = e.target.closest('[data-ma]'); if (!b) return; const a = b.dataset.ma; if (a === 'copy') copySel(); if (a === 'dup') dupSel(); if (a === 'del') delMulti(); });
 $('#bUndo').onclick = undo;
@@ -10170,6 +10319,7 @@ window.__sim = {
   solveNow: () => { needSolve = true; settle(); }, poke, step,
   run: (sec, dt = 0.05) => { for (let t = 0; t < sec - 1e-9; t += dt) step(dt); },
   find: n => S.comps.find(c => c.n === n),
+  probe: (a, b, m = 'v') => { PROBE.a = a; PROBE.b = b; PROBE.m = m; PROBE._k = null; return probeVal(); },
   codeLint, edTokens,
   trend: () => ({t:TRD.t, v:TRD.v, sig:trendSigs()}), sigVal, trendCSV, trendOpen, expRunSync, expMetrics, expCSV, expOpen, reportHTML,
 };

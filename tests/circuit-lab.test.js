@@ -100,6 +100,15 @@ const path = require('path');
     s.load('rcdtest'); s.run(0.3); o.rcd0 = s.find('RCD1').on;
     s.find('แตะสายไฟ').on = true; s.poke(); s.run(0.1); o.rcd1 = [s.find('RCD1').on, s.find('RCD1')._trip, RC('คน').Ir];
 
+    // ระบบสายดิน: ฉนวนเสีย (L ลัดโครง) ทีละเครื่อง
+    const eq = (n, f) => { s.load('earthing'); s.run(0.2); s.find(n).flt = 'L'; s.poke(); s.run(0.3); const x = RC(n); return [x.Vt, x.Ib, f()]; };
+    o.earth = {tn:eq('EQ1 TN-S', () => s.find('F1').on), tt:eq('EQ2 TT', () => s.find('F2').on), rcd:eq('EQ3 TT+RCD', () => s.find('RCD3')._trip)};
+    s.load('earthing'); s.run(0.2); o.earth.ok = ['EQ1 TN-S','EQ2 TT','EQ3 TT+RCD'].map(n => RC(n).Vt < 1);
+    o.earth.live = s.probe({x:14, y:12}, {x:16, y:12}, 'ohm').rms;
+    s.find('F2').on = false; s.find('EQ2 TT').P = 0; s.poke(); o.earth.ins = s.probe({x:14, y:12}, {x:16, y:12}, 'ins').ohm;
+    o.earth.ohmPE = s.probe({x:16, y:12}, {x:17, y:16}, 'ohm').ohm; s.find('EQ2 TT').flt = 'L'; s.poke(); o.earth.insF = s.probe({x:14, y:12}, {x:16, y:12}, 'ins').ohm;
+    s.load('series'); s.run(0.1); o.ohmSer = s.probe({x:4, y:2}, {x:4, y:2}, 'ohm').ohm;
+
     s.load('pfc'); s.run(3);
     const pf = () => { const x = RC('PM1'); return [Math.abs(x.P)/Math.hypot(x.P, x.Q), x.I]; };
     o.pf0 = pf(); s.find('S1').on = true; s.poke(); s.run(0.2); o.pf1 = pf();
@@ -389,6 +398,10 @@ const path = require('path');
   checks.push(['stardelta: เฟสขาด → คราง แล้วอุปกรณ์ป้องกันตัด', r.sdHum && r.sdProt, r.sdHum + ' ' + r.sdProt]);
   checks.push(['stardelta: กด E-Stop → K1 หลุด', r.estop === false, r.estop]);
   checks.push(['rcdtest: คนแตะสายไฟ → RCD ตัด (ไฟรั่ว) กระแสผ่านตัว ≈ 0', r.rcd0 && r.rcd1[0] === false && r.rcd1[1] === 'rcd' && r.rcd1[2] < 1e-3, JSON.stringify(r.rcd1)]);
+  { const e = r.earth; checks.push(['สายดิน: TN-S ไฟรั่วลงโครง → F1 ตัด · TT ไม่มี RCD โครง ≈ 204 V คนถูกดูด 0.2 A เบรกเกอร์ไม่ตัด · TT + RCD → RCD ตัด · ปกติโครง < 1 V',
+    e.tn[2] === false && e.tt[2] === true && Math.abs(e.tt[0] - 204) < 3 && Math.abs(e.tt[1] - 0.204) < 0.01 && e.rcd[2] === 'rcd' && e.rcd[0] < 1 && e.ok.every(Boolean), JSON.stringify(e).slice(0, 300)]);
+    checks.push(['มิเตอร์ Ω/ฉนวน: มีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω', e.live > 200 && e.ins > 1e8 && e.ohmPE < 0.01 && e.insF < 1.5 && r.ohmSer === 0,
+      [e.live, e.ins, e.ohmPE, e.insF, r.ohmSer].map(x => +(+x).toPrecision(3)).join(' ')]); }
   checks.push(['pfc: ต่อคาปาซิเตอร์ PF 0.65 → > 0.95 กระแสลดลง', Math.abs(r.pf0[0] - 0.65) < 0.01 && r.pf1[0] > 0.95 && r.pf1[1] < r.pf0[1], r.pf0.map(x => x.toFixed(3)) + ' → ' + r.pf1.map(x => x.toFixed(3))]);
   checks.push(['stair: สลับสวิตช์ตัวใดก็ได้ → ไฟสลับติด/ดับ', JSON.stringify(r.stair) === '[true,false,true,false]', JSON.stringify(r.stair)]);
   checks.push(['factory: ก่อนกด START สายพานหยุด, กดแล้ววิ่ง, กด STOP แล้วหยุด', r.facIdle === 0 && r.facConv === 1 && r.facStop < 0.05, [r.facIdle, r.facConv, r.facStop].join(' → ')]);
