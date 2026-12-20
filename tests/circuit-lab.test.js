@@ -803,6 +803,16 @@ const path = require('path');
   checks.push(['ทดลองชุดกวาดฟิลด์อุปกรณ์ TK1.out = 2:1:4 พร้อมเหตุการณ์ @1 PLC1.D1 = 50 → ความถี่ VFD ≈ 16.7/25/33.3 Hz (ใช้น้ำมาก ปั๊มเร็วขึ้น) และค่าเดิมคืน',
     exr.f.length === 3 && nr(exr.f[0], 16.7, 1) && nr(exr.f[1], 25, 1) && nr(exr.f[2], 33.3, 1) && exr.lv2 === 3, JSON.stringify([exr.f, exr.lv2])]);
   { await page.setViewportSize({width:1400, height:900});
+    // โรงงาน 3D: แผนที่เงาทำงาน — พื้นในเงาตู้ควบคุมมืดกว่าพื้นที่โดนแดด, มีอาคาร (ผนังด้านไกล), ไม่มี GL error
+    const r3 = await page.evaluate(async () => { __sim.load('factory'); setView('full'); await new Promise(r => setTimeout(r, 300));
+      const gl = fx.gl, rc = $('#fx').getBoundingClientRect(), cab = S.fac.items.find(i => i.k === 'cab'), o = {};
+      fxDraw(); o.sm = !!(fx.dprog && fx.smap && fx.tmap); o.err = gl.getError(); o.vn = VN/VSTR; o.floor = fx.nFloor/VSTR;
+      const px = (x, y, z) => { const p = fxProj(x, y, z, rc), a = new Uint8Array(4);
+        gl.readPixels(Math.round(p[0]*gl.drawingBufferWidth/rc.width), Math.round(gl.drawingBufferHeight - p[1]*gl.drawingBufferHeight/rc.height), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); return a[0] + a[1] + a[2]; };
+      o.sh = px(cab.x - 0.6, 0, cab.z - 0.5); o.lit = px(cab.x + 0.2, 0, cab.z + 1.0);
+      setView('off'); return o; });
+    checks.push(['โรงงาน 3D สมจริง: แผนที่เงา + AO ทำงาน, พื้นในเงาตู้มืดกว่าพื้นโดนแดด (< 75%), มีอาคาร/ทางเดิน (จุดยอดก่อนเครื่องจักร > 300), ไม่มี GL error',
+      r3.sm && r3.err === 0 && r3.lit > 200 && r3.sh < r3.lit*0.75 && r3.floor > 300, JSON.stringify(r3)]);
     await page.evaluate(() => { __sim.load('arduino'); const c = __sim.S.comps.find(x => x.t === 'uno'); ladPid = c.id; ladOpen = true; ladStruct(); });
     await page.waitForTimeout(200); await page.click('#mcode'); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter');
     const items = () => page.evaluate(() => { const p = document.querySelector('#acpop'); return p && !p.hidden ? [...p.querySelectorAll('.it code')].map(x => x.textContent) : null; });

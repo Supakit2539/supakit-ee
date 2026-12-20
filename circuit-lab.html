@@ -421,7 +421,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.11.28-4';
+const APP_VER = '2026.12.20-1';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -7078,34 +7078,147 @@ function fxPick(ev){
 }
 function fxProj(x, y, z, r){ const m = fx.M, cw = m[3]*x + m[7]*y + m[11]*z + m[15]; if (!m || cw <= 0.1) return null;
   return [((m[0]*x + m[4]*y + m[8]*z + m[12])/cw*0.5 + 0.5)*r.width, (0.5 - (m[1]*x + m[5]*y + m[9]*z + m[13])/cw*0.5)*r.height]; }
+// ทิศแสงอาทิตย์ (ชี้ไปหาแหล่งแสง) — ใช้ทั้งแผนที่เงาและการให้แสง
+const FX_LD = (() => { const v = [0.5, 1.0, 0.42], l = Math.hypot(...v); return v.map(x => x/l); })();
+function m4ortho(l, r, b, t, n, f){ const o = new Float32Array(16);
+  o[0] = 2/(r - l); o[5] = 2/(t - b); o[10] = -2/(f - n); o[12] = -(r + l)/(r - l); o[13] = -(t + b)/(t - b); o[14] = -(f + n)/(f - n); o[15] = 1; return o; }
+// กล้องมุมฉากของแหล่งแสง (ทิศ dir) ครอบกล่อง bb = [x0, x1, y0, y1, z0, z1] → {M, tex (เมตรต่อพิกเซล), range (ความลึกเป็นเมตร)}
+function fxLightM(dir, bb, size){
+  const z = dir, up = Math.abs(z[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0];
+  let x = [up[1]*z[2] - up[2]*z[1], up[2]*z[0] - up[0]*z[2], up[0]*z[1] - up[1]*z[0]]; const xl = Math.hypot(...x); x = x.map(v => v/xl);
+  const y = [z[1]*x[2] - z[2]*x[1], z[2]*x[0] - z[0]*x[2], z[0]*x[1] - z[1]*x[0]];
+  const c = [(bb[0] + bb[1])/2, (bb[2] + bb[3])/2, (bb[4] + bb[5])/2], e = [c[0] + z[0]*60, c[1] + z[1]*60, c[2] + z[2]*60];
+  let l = 1e9, r = -1e9, b = 1e9, t = -1e9, n = 1e9, f = -1e9;
+  for (const px of [bb[0], bb[1]]) for (const py of [bb[2], bb[3]]) for (const pz of [bb[4], bb[5]]){
+    const d = [px - e[0], py - e[1], pz - e[2]], xs = d[0]*x[0] + d[1]*x[1] + d[2]*x[2], ys = d[0]*y[0] + d[1]*y[1] + d[2]*y[2], zs = -(d[0]*z[0] + d[1]*z[1] + d[2]*z[2]);
+    l = Math.min(l, xs); r = Math.max(r, xs); b = Math.min(b, ys); t = Math.max(t, ys); n = Math.min(n, zs); f = Math.max(f, zs); }
+  // ขยายให้เป็นสี่เหลี่ยมจัตุรัสและสแนปตามพิกเซล เงาจะไม่สั่นเมื่อฉากเปลี่ยนเล็กน้อย
+  const ext = Math.max(r - l, t - b) + 0.5, tex = ext/size, cx = Math.round((l + r)/2/tex)*tex, cy = Math.round((b + t)/2/tex)*tex;
+  const P = m4ortho(cx - ext/2, cx + ext/2, cy - ext/2, cy + ext/2, n - 1, f + 1);
+  return {M:m4mul(P, m4look({e, x, y, z})), tex, range:f - n + 2};
+}
+// เป้าหมายเรนเดอร์สำหรับแผนที่ความลึก (เก็บความลึกแบบ RGBA 8 บิต × 4 — ใช้ได้ทุกเครื่องที่มี WebGL 1)
+function fxTarget(gl, size){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return ok ? {t, fb, size} : null;
+}
 function fxInit(){
   const cvs = $('#fx'), o = {antialias:true, stencil:true, alpha:true}, gl = cvs.getContext('webgl', o) || cvs.getContext('experimental-webgl', o);
   if (!gl){ fx.gl = false; return; }
-  const sh = (t, src) => { const s2 = gl.createShader(t); gl.shaderSource(s2, src); gl.compileShader(s2); return s2; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec3 p,n,c; attribute float s; uniform mat4 m; uniform mediump float sh; varying mediump vec3 vn,vc,vp; varying mediump float vs,vd;
-    void main(){ vec3 q = p; if (sh > 0.5){ vec3 L = normalize(vec3(0.45,1.0,0.6)); q = p - L*((p.y - 0.004)/L.y); }
-      vn = n; vc = c; vp = q; vs = s; gl_Position = m*vec4(q,1.0); vd = gl_Position.w; }`));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vn,vc,vp; varying float vs,vd; uniform vec3 fog,eye; uniform float sh,dk;
+  // คุณภาพ: จอสัมผัส/โทรศัพท์ใช้แผนที่เงาเล็กลงและสุ่มตัวอย่างน้อยลง
+  fx.q = TOUCH() || phone() ? 0 : 1;
+  const hp = ((gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT) || {}).precision || 0) > 0, der = !!gl.getExtension('OES_standard_derivatives');
+  const sh = (t, src) => { const s2 = gl.createShader(t); gl.shaderSource(s2, src); gl.compileShader(s2);
+    if (!gl.getShaderParameter(s2, gl.COMPILE_STATUS)) console.error('โรงงาน 3D: shader', gl.getShaderInfoLog(s2)); return s2; };
+  const prog = (vs, fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    ['p','n','c','s','mt'].forEach((a, k) => gl.bindAttribLocation(pr, k, a)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)){ console.error('โรงงาน 3D: link', gl.getProgramInfoLog(pr)); return null; } return pr; };
+  const LD = `vec3(${FX_LD.map(v => v.toFixed(5)).join(',')})`;
+  // ── โปรแกรมหลัก: แสงแบบเส้นตรง (linear) + เงาจากแผนที่เงา + การบดบังแสงรอบข้าง (AO) + สะท้อนสภาพแวดล้อม + tone mapping
+  const pr = prog(`attribute vec3 p,n,c; attribute float s,mt; uniform mat4 m,ls,lt; uniform mediump float sh; uniform float no;
+    varying vec3 vn,vc,vp; varying float vs,vd,vm; varying vec4 vl,vt;
+    void main(){ vec3 q = p; if (sh > 0.5){ vec3 L = ${LD}; q = p - L*((p.y - 0.004)/L.y); }
+      vn = n; vc = c; vp = q; vs = s; vm = mt;
+      vl = ls*vec4(p + n*no, 1.0);
+      vt = lt*vec4(p + n*(0.03 + 0.22*(1.0 - abs(n.y))), 1.0);
+      gl_Position = m*vec4(q,1.0); vd = gl_Position.w; }`,
+    `${der ? '#extension GL_OES_standard_derivatives : enable\n#define DER 1\n' : ''}#define Q ${fx.q}
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec3 vn,vc,vp; varying float vs,vd,vm; varying vec4 vl,vt;
+    uniform vec3 fog,eye; uniform mediump float sh; uniform float dk,smOn,sb,tmR,aoR; uniform vec2 smT; uniform sampler2D sm,tm;
+    const vec3 L = ${LD};
+    float u4(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
+    float sc(vec2 uv, float z){ return step(z, u4(texture2D(sm, uv))); }
+    float sbl(vec2 uv, float z){ vec2 t = uv/smT - 0.5, f = fract(t), b = (floor(t) + 0.5)*smT;
+      return mix(mix(sc(b, z), sc(b + vec2(smT.x, 0.0), z), f.x), mix(sc(b + vec2(0.0, smT.y), z), sc(b + smT, z), f.x), f.y); }
+    float shF(){ vec3 q = vl.xyz*0.5 + 0.5; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 || q.z > 0.999) return 1.0;
+      float z = q.z - sb;
+    #if Q > 0
+      vec2 o = smT*0.9; return 0.25*(sbl(q.xy - o, z) + sbl(q.xy + o, z) + sbl(q.xy + vec2(o.x, -o.y), z) + sbl(q.xy + vec2(-o.x, o.y), z));
+    #else
+      return sbl(q.xy, z);
+    #endif
+    }
+    float aot(vec2 uv, float z){ float h = (z - u4(texture2D(tm, uv)))*tmR; return smoothstep(0.02, 0.4, h)*(1.0 - 0.6*smoothstep(0.9, 4.0, h)); }
+    float aoF(){ vec3 q = vt.xyz*0.5 + 0.5; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 1.0; float r = aoR, z = q.z;
+      float o = aot(q.xy, z) + aot(q.xy + vec2(r, 0.0), z) + aot(q.xy - vec2(r, 0.0), z) + aot(q.xy + vec2(0.0, r), z) + aot(q.xy - vec2(0.0, r), z);
+    #if Q > 0
+      float r2 = r*1.45; o += aot(q.xy + vec2(r2, r2), z) + aot(q.xy - vec2(r2, r2), z) + aot(q.xy + vec2(r2, -r2), z) + aot(q.xy + vec2(-r2, r2), z); o /= 9.0;
+    #else
+      o /= 5.0;
+    #endif
+      return 1.0 - 0.78*o; }
+    float hs(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y)*p3.z); }
+    float vno(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
+      return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + 1.0), f.x), f.y); }
+    float aaw(float x){
+    #ifdef DER
+      return max(fwidth(x), 1e-4);
+    #else
+      return 0.004 + vd*0.0012;
+    #endif
+    }
+    vec3 aces(vec3 x){ return clamp(x*(2.51*x + 0.03)/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
     void main(){ if (sh > 0.5){ gl_FragColor = vec4(0.0,0.0,0.0,0.34); return; }
-      vec3 col = vc;
-      if (dot(vn,vn) > 0.01){ vec3 n = normalize(vn), V = normalize(eye - vp), L = normalize(vec3(0.45,1.0,0.6));
-        if (dot(n,V) < 0.0) n = -n;
-        vec3 amb = mix(vec3(0.27,0.28,0.31), vec3(0.50,0.53,0.58), n.y*0.5 + 0.5)*dk;
-        col = vc*(amb + 0.66*dk*max(dot(n,L),0.0)) + vec3(pow(max(dot(n,normalize(L + V)),0.0), 42.0)*vs); }
-      float f = clamp((vd - 20.0)/34.0, 0.0, 1.0); gl_FragColor = vec4(mix(col, fog, f), 1.0); }`));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)){ console.error('โรงงาน 3D: shader', gl.getProgramInfoLog(pr), gl.getShaderInfoLog(gl.getAttachedShaders(pr)[0]), gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1])); fx.gl = false; return; }
+      float f = clamp((vd - 26.0)/44.0, 0.0, 1.0), mi = floor(vm + 0.5);
+      if (dot(vn,vn) < 0.01){ gl_FragColor = vec4(mix(vc, fog, f*0.7), 1.0); return; }      // ผิวเปล่งแสง (หลอด/ไฟ/หน้าต่าง)
+      vec3 n = normalize(vn), V = normalize(eye - vp); if (dot(n,V) < 0.0) n = -n;
+      vec3 base = pow(vc, vec3(2.2)); float gs = vs, met = smoothstep(0.5, 0.9, vs);
+      if (mi == 1.0){                                   // พื้นคอนกรีตขัดมัน: ลายด่าง + รอยตัดทุก 3 m
+        vec2 w = vp.xz; float nz = vno(w*0.37)*0.5 + vno(w*1.9)*0.3 + vno(w*9.0)*0.2;
+        base *= 0.8 + 0.34*nz;
+        vec2 j = abs(fract(w/3.0 + 0.5) - 0.5)*3.0; float jd = min(j.x, j.y), a = aaw(jd);
+        base *= 1.0 - 0.5*(1.0 - smoothstep(0.006, 0.006 + a*1.5, jd));
+        gs = 0.32; met = 0.0;
+      } else if (mi == 3.0){                            // ผนังเมทัลชีทลอนตั้ง
+        vec3 t = normalize(vec3(-n.z, 0.0, n.x) + 1e-4); n = normalize(n + t*0.42*sin(dot(vp, t)*25.13));
+      } else if (mi == 4.0){                            // แถบเตือนเหลือง-ดำ
+        float x = fract((vp.x + vp.y + vp.z)*2.4), a = aaw((vp.x + vp.y + vp.z)*2.4);
+        base = mix(vec3(0.012), pow(vec3(0.96,0.74,0.08), vec3(2.2)), smoothstep(0.5 - a, 0.5 + a, x)*(1.0 - smoothstep(1.0 - a, 1.0, x)));
+      } else if (mi == 5.0){                            // ประตูม้วนลอนนอน
+        n = normalize(n + vec3(0.0, 0.45*sin(vp.y*62.8), 0.0));
+      }
+      float sun = max(dot(n, L), 0.0); if (smOn > 0.5 && sun > 0.0) sun *= shF();
+      float ao = smOn > 0.5 ? aoF() : 1.0;
+      vec3 sky = vec3(0.56, 0.6, 0.66), grd = vec3(0.27, 0.26, 0.24), sunC = vec3(1.0, 0.96, 0.88)*1.5;
+      vec3 amb = mix(grd, sky, n.y*0.5 + 0.5)*ao;
+      vec3 col = base*(1.0 - 0.75*met)*(amb + sunC*sun);
+      vec3 R = reflect(-V, n), env = (R.y > 0.0 ? mix(vec3(0.5,0.53,0.58), vec3(0.78,0.86,1.0), sqrt(R.y)) : vec3(0.2,0.2,0.21))*mix(0.55, 1.0, ao);
+      float fr = 0.04 + 0.96*pow(1.0 - max(dot(n, V), 0.0), 5.0);
+      col += env*(met*base*0.95 + vec3(fr*gs*(0.55 - 0.3*met)));                                    // สะท้อนท้องฟ้า/พื้น
+      vec3 H = normalize(L + V); float pw = mix(10.0, 180.0, gs*gs);
+      col += sunC*sun*pow(max(dot(n, H), 0.0), pw)*(pw + 8.0)/25.0*mix(0.03, 0.85, met)*gs;        // จุดสะท้อนแสงอาทิตย์
+      col = pow(aces(col*0.62*dk), vec3(1.0/2.2));
+      gl_FragColor = vec4(mix(col, fog, f), 1.0); }`);
+  if (!pr){ fx.gl = false; return; }
+  // ── โปรแกรมความลึก (แผนที่เงา/แผนที่ความสูงจากด้านบน): ข้ามผิวเปล่งแสง (ลำแสง ไฟ) ไม่ให้เกิดเงา
+  fx.dprog = hp ? prog(`attribute vec3 p,n; uniform mat4 lm; varying float z;
+    void main(){ gl_Position = lm*vec4(p,1.0); if (dot(n,n) < 0.01) gl_Position = vec4(0.0, 0.0, -3.0, 1.0); z = clamp(gl_Position.z*0.5 + 0.5, 0.0, 0.99998); }`,
+    `precision highp float; varying float z;
+    void main(){ vec4 r = fract(z*vec4(1.0, 255.0, 65025.0, 16581375.0)); r -= r.yzww*vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0); gl_FragColor = r; }`) : null;
+  if (fx.dprog){ const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, sz = Math.min(mx, fx.q ? 2048 : 1024);
+    fx.smap = fxTarget(gl, sz); fx.tmap = fxTarget(gl, Math.min(mx, fx.q ? 1024 : 512)); if (!fx.smap || !fx.tmap) fx.dprog = null; }
   gl.useProgram(pr);
-  fx.gl = gl; fx.prog = pr; fx.buf = gl.createBuffer();
+  fx.gl = gl; fx.prog = pr; fx.buf = gl.createBuffer(); fx.U = {}; fx.DU = {};
   gl.bindBuffer(gl.ARRAY_BUFFER, fx.buf);
-  [['p',3,0],['n',3,12],['c',3,24],['s',1,36]].forEach(([a, n, off]) => { const l = gl.getAttribLocation(pr, a); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 40, off); });
+  [['p',3,0],['n',3,12],['c',3,24],['s',1,36],['mt',1,40]].forEach(([a, n, off], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, VSTR*4, off); });
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 }
-// บัฟเฟอร์จุดยอด: ตำแหน่ง 3 + นอร์มัล 3 + สี 3 + ความมันวาว 1
-let VB = new Float32Array(1 << 19), VN = 0;
-function vput(p, n, c, s){ if (VN + 10 > VB.length){ const nb = new Float32Array(VB.length*2); nb.set(VB); VB = nb; }
-  VB[VN++] = p[0]; VB[VN++] = p[1]; VB[VN++] = p[2]; VB[VN++] = n[0]; VB[VN++] = n[1]; VB[VN++] = n[2]; VB[VN++] = c[0]; VB[VN++] = c[1]; VB[VN++] = c[2]; VB[VN++] = s; }
+// บัฟเฟอร์จุดยอด: ตำแหน่ง 3 + นอร์มัล 3 + สี 3 + ความมันวาว 1 + วัสดุ 1 (VM: 0 ทั่วไป, 1 พื้นคอนกรีต, 3 ผนังลอนตั้ง, 4 แถบเตือน, 5 ประตูม้วน)
+const VSTR = 11;
+let VB = new Float32Array(1 << 19), VN = 0, VM = 0;
+function vput(p, n, c, s){ if (VN + VSTR > VB.length){ const nb = new Float32Array(VB.length*2); nb.set(VB); VB = nb; }
+  VB[VN++] = p[0]; VB[VN++] = p[1]; VB[VN++] = p[2]; VB[VN++] = n[0]; VB[VN++] = n[1]; VB[VN++] = n[2]; VB[VN++] = c[0]; VB[VN++] = c[1]; VB[VN++] = c[2]; VB[VN++] = s; VB[VN++] = VM; }
 const Z3 = [0,0,0];
 // กล่องเอียงได้: c จุดกึ่งกลาง, ax/ay/az เวกเตอร์ครึ่งความยาวแต่ละแกน
 function obox(c, ax, ay, az, col, s, em){
@@ -7131,14 +7244,67 @@ function fcyl(c, ax, r, col, s, o){
       vput(cc,nn,col,s); vput(pt(d0,sg),nn,col,s); vput(pt(d1,sg),nn,col,s); } }
   }
 }
-function facScene(labs){
-  VN = 0; fx.btns = [];
+// อาคารโรงงาน: ผนังเฉพาะด้านไกลกล้อง (ด้านใกล้ตัดออกให้มองเห็นข้างใน) + เสาเหล็ก หน้าต่างแถบบน ประตูม้วน เส้นทางเดินบนพื้น
+function facHall(fb, cam, dark){
+  const B = fbox, cx = (fb.x0 + fb.x1)/2, cz = (fb.z0 + fb.z1)/2, hw = Math.max(8, (fb.x1 - fb.x0)/2 + 4.5), hd = Math.max(7, (fb.z1 - fb.z0)/2 + 4.5);
+  const X0 = cx - hw, X1 = cx + hw, Z0 = cz - hd, Z1 = cz + hd, Hh = Math.max(7, fb.hm + 3.5), e = cam ? cam.e : [cx, 6, Z1 + 20];
+  const conc = dark ? [0.36,0.36,0.37] : [0.6,0.6,0.58], clad = dark ? [0.34,0.37,0.41] : [0.74,0.77,0.8], colm = [0.22,0.32,0.46], dkc = [0.16,0.17,0.19];
+  const glass = dark ? [0.1,0.13,0.2] : [0.84,0.9,0.97], yel = [0.95,0.74,0.1];
+  // ผนัง: [แนว ('x' = ยาวตามแกน x), ตำแหน่ง, ทิศเข้าห้อง, ช่วงจาก, ถึง]
+  const walls = [], out = S.fac.items.some(i => i.k === 'gate' || i.k === 'traffic');   // ฉากกลางแจ้ง: ไม่มีอาคาร
+  if (out){ const y = 0.002; B(cx, y, fb.z1 + 1.4, fb.x1 - fb.x0 + 4, 0.004, 0.12, [0.93,0.93,0.9], false, 0.3); return; }
+  if (e[2] > Z0 + 0.3) walls.push(['x', Z0, 1, X0, X1]);
+  if (e[2] < Z1 - 0.3) walls.push(['x', Z1, -1, X0, X1]);
+  if (e[0] > X0 + 0.3) walls.push(['z', X0, 1, Z0, Z1]);
+  if (e[0] < X1 - 0.3) walls.push(['z', X1, -1, Z0, Z1]);
+  let door = false;
+  for (const [ax, pos, sg, a0, a1] of walls){
+    const L = a1 - a0 + 0.5, mid = (a0 + a1)/2;
+    // W(ตามแนวผนัง, y, ระยะเข้าห้องจากผิวผนัง, ยาว, สูง, หนา)
+    const W = (a, y, o, la, h, th, col, em, sh) => ax === 'x' ? B(a, y, pos + sg*o, la, h, th, col, em, sh) : B(pos + sg*o, y, a, th, h, la, col, em, sh);
+    W(mid, 0.6, -0.12, L, 1.2, 0.24, conc, false, 0.08);                                   // ผนังคอนกรีตช่วงล่าง
+    VM = 3; W(mid, (1.2 + Hh)/2, -0.1, L, Hh - 1.2, 0.12, clad, false, 0.4); VM = 0;        // เมทัลชีทลอน
+    const nb = Math.max(1, Math.round(L/1.6));
+    W(mid, 4.6, -0.035, L, 1.2, 0.02, glass, true);                                         // หน้าต่างแถบบน
+    for (const yy of [3.98, 5.22]) W(mid, yy, 0.0, L, 0.06, 0.08, dkc, false, 0.3);
+    for (let k = 0; k <= nb; k++) W(a0 - 0.25 + k*L/nb, 4.6, 0.0, 0.05, 1.2, 0.06, dkc, false, 0.3);
+    W(mid, Hh - 0.2, 0.2, L, 0.4, 0.3, colm, false, 0.3);                                   // คานรับหลังคา
+    const nc = Math.max(1, Math.round((a1 - a0)/6)), sp = (a1 - a0)/nc;
+    for (let k = 0; k <= nc; k++){ const a = a0 + k*sp;                                       // เสา I-beam + ทาสีเตือนที่โคน
+      W(a, Hh/2, 0.04, 0.32, Hh, 0.03, colm, false, 0.35); W(a, Hh/2, 0.31, 0.32, Hh, 0.03, colm, false, 0.35); W(a, Hh/2, 0.175, 0.025, Hh, 0.26, colm, false, 0.35);
+      VM = 4; W(a, 0.55, 0.175, 0.36, 1.1, 0.3, yel, false, 0.25); VM = 0; W(a, 0.01, 0.175, 0.5, 0.02, 0.46, dkc); }
+    if (!door && L > 9){ door = true; const dc = a0 + sp*(nc > 1 ? 0.5 : 0.3), dw = Math.min(4.2, sp - 1.2);   // ประตูม้วน
+      VM = 5; W(dc, 2.25, 0.03, dw, 4.5, 0.06, [0.6,0.64,0.68], false, 0.45); VM = 0;
+      W(dc, 4.75, 0.2, dw + 0.4, 0.5, 0.4, [0.5,0.53,0.57], false, 0.3);
+      VM = 4; for (const sd of [-1, 1]) W(dc + sd*(dw/2 + 0.09), 2.3, 0.05, 0.18, 4.6, 0.1, yel, false, 0.25); VM = 0;
+      W(dc + dw/2 + 0.5, 1.4, 0.06, 0.14, 0.24, 0.06, [0.85,0.85,0.86], false, 0.3); W(dc + dw/2 + 0.5, 1.44, 0.1, 0.04, 0.04, 0.02, [0.15,0.8,0.3], true);
+      W(dc + dw/2 + 0.5, 1.36, 0.1, 0.04, 0.04, 0.02, [0.85,0.15,0.1], true); }
+  }
+  // เส้นทางเดินบนพื้น: เส้นเหลืองล้อมพื้นที่ทำงาน + ทางเดินคนสีเขียวด้านหน้า
+  const m = 1.1, y = 0.002, lw = 0.09, ax0 = fb.x0 - m, ax1 = fb.x1 + m, az0 = fb.z0 - m, az1 = fb.z1 + m;
+  B((ax0 + ax1)/2, y, az0, ax1 - ax0 + lw, 0.004, lw, yel, false, 0.3); B((ax0 + ax1)/2, y, az1, ax1 - ax0 + lw, 0.004, lw, yel, false, 0.3);
+  B(ax0, y, (az0 + az1)/2, lw, 0.004, az1 - az0, yel, false, 0.3); B(ax1, y, (az0 + az1)/2, lw, 0.004, az1 - az0, yel, false, 0.3);
+  const wz = Math.min(Z1 - 1.2, az1 + 1.6);
+  B(cx, y*0.5, wz, X1 - X0, 0.003, 1.3, dark ? [0.16,0.28,0.21] : [0.34,0.52,0.4], false, 0.25);
+  for (const sd of [-1, 1]) B(cx, y, wz + sd*0.68, X1 - X0, 0.004, 0.06, [0.92,0.92,0.9], false, 0.3);
+  // พื้นที่อันตรายรอบเครื่องจักรเคลื่อนที่: กรอบแถบเหลือง-ดำ
+  VM = 4;
+  for (const i of S.fac.items) if (['robot','lift','elev','push'].includes(i.k)){ const q = FKIND[i.k].fp(i), c = [fWorld(i, q[0], q[2]), fWorld(i, q[1], q[3])];
+    const x0 = Math.min(c[0][0], c[1][0]) - 0.15, x1 = Math.max(c[0][0], c[1][0]) + 0.15, z0 = Math.min(c[0][1], c[1][1]) - 0.15, z1 = Math.max(c[0][1], c[1][1]) + 0.15, w = 0.12;
+    B((x0 + x1)/2, y*1.5, z0, x1 - x0, 0.004, w, yel, false, 0.25); B((x0 + x1)/2, y*1.5, z1, x1 - x0, 0.004, w, yel, false, 0.25);
+    B(x0, y*1.5, (z0 + z1)/2, w, 0.004, z1 - z0 - w, yel, false, 0.25); B(x1, y*1.5, (z0 + z1)/2, w, 0.004, z1 - z0 - w, yel, false, 0.25); }
+  VM = 0;
+}
+let FX_TINT = 12345;
+function facScene(labs, cam){
+  VN = 0; VM = 0; fx.btns = [];
   const st = FXS, dark = fx.dark, H = FAC.H, B = fbox;
   const alu = [0.72,0.75,0.8], steel = [0.5,0.54,0.6], dk = [0.13,0.14,0.16], yel = [0.96,0.75,0.1], blu = [0.13,0.3,0.62], grey = [0.42,0.45,0.5], chrome = [0.85,0.87,0.9], red = [0.8,0.15,0.12];
-  const floor = dark ? [0.25,0.27,0.31] : [0.66,0.68,0.71], line = dark ? [0.2,0.22,0.26] : [0.58,0.6,0.64];
-  B(3, -0.05, 0.4, 90, 0.1, 90, floor, false, 0.06);
-  for (let i = -9; i <= 15; i++) B(i, 0.001, 0.4, 0.015, 0.002, 18, line);
-  for (let k = -8; k <= 9; k++) B(3, 0.001, k, 24, 0.002, 0.015, line);
+  const floor = dark ? [0.3,0.31,0.33] : [0.66,0.66,0.64], line = dark ? [0.2,0.22,0.26] : [0.5,0.52,0.55], fb = facBounds();
+  const fcx = fb ? Math.round((fb.x0 + fb.x1)/2) : 3, fcz = fb ? Math.round((fb.z0 + fb.z1)/2) : 0;
+  VM = 1; B(fcx, -0.05, fcz, 140, 0.1, 140, floor, false, 0.3); VM = 0;                 // พื้นคอนกรีต (ลาย/รอยตัดสร้างใน shader)
+  if (fx.edit){ for (let i = -12; i <= 12; i++) B(fcx + i, 0.001, fcz, 0.015, 0.002, 24, line); for (let k = -12; k <= 12; k++) B(fcx, 0.001, fcz + k, 24, 0.002, 0.015, line); }
+  if (fb) facHall(fb, cam, dark);
   fx.nFloor = VN;
   for (const i of (S.fac ? S.fac.items : [])){
     const rt = frt(i), odd = i.r & 1, d = FDIR[i.r & 3];
@@ -7342,33 +7508,57 @@ function facScene(labs){
   }
   // กล่องชิ้นงาน: หันเอียงเล็กน้อย และหมุนคว้างตอนตก
   for (const b of st.boxes){ const h = FAC.bs/2, cy = Math.cos(b.yaw), sy = Math.sin(b.yaw), ct = Math.cos(b.tilt), s3 = Math.sin(b.tilt);
+    if (b._t == null){ FX_TINT = (FX_TINT*16807) % 2147483647; b._t = FX_TINT/2147483647 - 0.5; }
+    const tn = 1 + 0.16*b._t, cb = [0.72*tn, 0.53*tn, 0.32*(1 + 0.3*b._t)];
     const ax = [cy*h, 0, -sy*h], ay = [sy*s3*h, ct*h, cy*s3*h], az = [sy*ct*h, -s3*h, cy*ct*h], c = [b.x, b.y, b.z];
     const sc = (v, k) => [v[0]*k, v[1]*k, v[2]*k], add = (...vs) => vs.reduce((p, v) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]]);
     if (b.metal){ obox(c, ax, ay, az, [0.62,0.66,0.72], 0.75); obox(c, sc(ax, 1.02), sc(ay, 0.12), sc(az, 1.02), [0.42,0.45,0.5], 0.5); obox(add(c, sc(ay, 1.005)), sc(ax, 0.6), sc(ay, 0.01), sc(az, 0.6), [0.8,0.83,0.88], 0.9); }
-    else { obox(c, ax, ay, az, [0.72,0.53,0.32], 0.02); obox(add(c, sc(ay, 1.004)), sc(ax, 1.0), sc(ay, 0.006), sc(az, 0.16), [0.86,0.76,0.56], 0.2);
+    else { obox(c, ax, ay, az, cb, 0.04); obox(add(c, sc(ay, 0.9)), sc(ax, 1.004), sc(ay, 0.004), sc(az, 1.004), [cb[0]*0.8, cb[1]*0.8, cb[2]*0.8], 0.02); obox(add(c, sc(ay, 1.004)), sc(ax, 1.0), sc(ay, 0.006), sc(az, 0.16), [0.86,0.76,0.56], 0.2);
       obox(add(c, sc(az, 1.004), sc(ax, 0.3), sc(ay, 0.2)), sc(ax, 0.45), sc(ay, 0.35), sc(az, 0.006), [0.95,0.95,0.93], 0); }
   }
 }
 function fxDraw(){
   if (fx.mode === 'off' || fx.gl === false) return;
   if (!fx.gl) fxInit(); const gl = fx.gl; if (!gl) return;
-  const cvs = $('#fx'), r = cvs.getBoundingClientRect(), w = Math.max(1, Math.round(r.width*dpr)), h = Math.max(1, Math.round(r.height*dpr));
+  const cvs = $('#fx'), r = cvs.getBoundingClientRect(), pxr = Math.min(window.devicePixelRatio || 1, fx.q ? 2 : 1.75);
+  const w = Math.max(1, Math.round(r.width*pxr)), h = Math.max(1, Math.round(r.height*pxr));
   if (cvs.width !== w || cvs.height !== h){ cvs.width = w; cvs.height = h; }
   const hex = c => (c.match(/[0-9a-f]{2}/gi) || ['e8','ec','f1']).slice(0, 3).map(x => parseInt(x, 16)/255), fog = hex(K.sky2 || K.board);
   fx.dark = fog[0] + fog[1] + fog[2] < 1.2;
-  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  const cam = fxCam(); fx.M = m4mul(m4persp(0.75, w/h, 0.1, 120), m4look(cam));
-  const U = n => gl.getUniformLocation(fx.prog, n);
-  gl.uniformMatrix4fv(U('m'), false, fx.M); gl.uniform3fv(U('fog'), fog); gl.uniform3fv(U('eye'), cam.e); gl.uniform1f(U('dk'), fx.dark ? 0.82 : 1);
-  const labs = []; facScene(labs);
+  const cam = fxCam(); fx.M = m4mul(m4persp(0.75, w/h, 0.1, 160), m4look(cam));
+  const labs = []; facScene(labs, cam);
   gl.bindBuffer(gl.ARRAY_BUFFER, fx.buf); gl.bufferData(gl.ARRAY_BUFFER, VB.subarray(0, VN), gl.DYNAMIC_DRAW);
-  gl.uniform1f(U('sh'), 0); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.STENCIL_TEST);
-  gl.drawArrays(gl.TRIANGLES, 0, VN/10);
-  // เงาตกพื้น: ฉายทุกชิ้น (ยกเว้นพื้น) ลงระนาบพื้นตามทิศแสง, stencil กันเงาซ้อนเข้มเกิน
-  gl.uniform1f(U('sh'), 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
-  gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-  gl.drawArrays(gl.TRIANGLES, fx.nFloor/10, (VN - fx.nFloor)/10);
-  gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+  const nv = VN/VSTR, nf = fx.nFloor/VSTR, fb = facBounds(), useSm = !!(fx.dprog && fb);
+  const U = n => n in fx.U ? fx.U[n] : (fx.U[n] = gl.getUniformLocation(fx.prog, n));
+  let SM = null, TM = null;
+  gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
+  if (useSm){
+    // แผนที่เงา (มองจากดวงอาทิตย์) + แผนที่ความสูงจากด้านบน (ใช้ประมาณการบดบังแสงรอบข้าง) — ไม่รวมพื้นและอาคาร
+    const pad = 1 + 0.7*fb.hm, bb = [fb.x0 - pad, fb.x1 + pad, -0.05, fb.hm + 0.8, fb.z0 - pad, fb.z1 + pad];
+    SM = fxLightM(FX_LD, bb, fx.smap.size); TM = fxLightM([0, 1, 0], bb, fx.tmap.size);
+    gl.useProgram(fx.dprog); gl.clearColor(1, 1, 1, 1);
+    const lm = fx.DU.lm || (fx.DU.lm = gl.getUniformLocation(fx.dprog, 'lm'));
+    for (const [tg, L] of [[fx.smap, SM], [fx.tmap, TM]]){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tg.fb); gl.viewport(0, 0, tg.size, tg.size); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(lm, false, L.M); if (nv > nf) gl.drawArrays(gl.TRIANGLES, nf, nv - nf); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(fx.prog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fx.smap.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fx.tmap.t);
+    gl.uniform1i(U('sm'), 0); gl.uniform1i(U('tm'), 1);
+    gl.uniformMatrix4fv(U('ls'), false, SM.M); gl.uniformMatrix4fv(U('lt'), false, TM.M);
+    gl.uniform1f(U('no'), SM.tex*1.6); gl.uniform1f(U('sb'), SM.tex*0.8/SM.range); gl.uniform2f(U('smT'), 1/fx.smap.size, 1/fx.smap.size);
+    gl.uniform1f(U('tmR'), TM.range); gl.uniform1f(U('aoR'), 0.3/(TM.tex*fx.tmap.size));
+  }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.uniformMatrix4fv(U('m'), false, fx.M); gl.uniform3fv(U('fog'), fog); gl.uniform3fv(U('eye'), cam.e); gl.uniform1f(U('dk'), fx.dark ? 0.8 : 1);
+  gl.uniform1f(U('smOn'), useSm ? 1 : 0); gl.uniform1f(U('sh'), 0);
+  gl.drawArrays(gl.TRIANGLES, 0, nv);
+  if (!useSm){
+    // สำรอง (ไม่มีแผนที่เงา): เงาตกพื้นแบบฉายระนาบ, stencil กันเงาซ้อนเข้มเกิน
+    gl.uniform1f(U('sh'), 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    gl.drawArrays(gl.TRIANGLES, nf, nv - nf);
+    gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+  }
   $('#flab').innerHTML = labs.map(([t, x, y, z]) => { const p = fxProj(x, y, z, r); return p ? `<span style="left:${p[0].toFixed(0)}px;top:${p[1].toFixed(0)}px">${esc(t)}</span>` : ''; }).join('');
 }
 const fxSel = () => S.fac && S.fac.items.find(i => i.id === fx.sel);
@@ -7418,12 +7608,17 @@ function fxHud(force){
   $('#fcnt').textContent = hasEmit ? `ลงถังถูก: โลหะ ${c.metal} · อื่น ๆ ${c.other} · โลหะหลุด ${c.miss} · คัดผิด ${c.wrong} · ตกพื้น ${c.floor}` : '';
 }
 function facEdited(){ fx.hv++; commit(); fxHud(true); }
-function fxFrame(){
-  const it = S.fac && S.fac.items; if (!it || !it.length) return;
+// ขอบเขตของเครื่องจักรทั้งฉาก (พื้นราบ) + ความสูงสูงสุดโดยประมาณ
+function facBounds(){
+  const it = S.fac && S.fac.items; if (!it || !it.length) return null;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (const i of it){ const q = FKIND[i.k].fp(i); for (const a of [q[0], q[1]]) for (const b of [q[2], q[3]]){ const w = fWorld(i, a, b);
     x0 = Math.min(x0, w[0]); x1 = Math.max(x1, w[0]); z0 = Math.min(z0, w[1]); z1 = Math.max(z1, w[1]); } }
   const hm = Math.max(1.2, ...it.map(i => Math.max(i.h || 0, (i.h2 || 0) + (i.k === 'lift' ? 0.8 : 0), (i.k === 'elev' ? (Math.round(i.fl || 3) - 1)*(i.fh || 1.5) + 2 : 0), ({traffic:3.1, robot:2.3, tank:2.5, light:2.2, beacon:2.2, fan:1.7, gate:1.9, emit:1.9, prox:1.8})[i.k] || 1.2)));
+  return {x0, x1, z0, z1, hm};
+}
+function fxFrame(){
+  const fb = facBounds(); if (!fb) return; const {x0, x1, z0, z1, hm} = fb;
   fx.tgt = [(x0 + x1)/2, hm*0.42, (z0 + z1)/2]; fx.dist = Math.max(5, hm*2.7, Math.min(20, Math.max(x1 - x0, z1 - z0)*1.2 + 2.5));
 }
 function facSetScene(name){ const p = facPreset(name); S.fac = {items:p.items, btn:p.btn}; fx.sel = null; facReset(); fxFrame(); facEdited(); }
