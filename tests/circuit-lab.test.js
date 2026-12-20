@@ -109,6 +109,12 @@ const path = require('path');
     o.earth.ohmPE = s.probe({x:16, y:12}, {x:17, y:16}, 'ohm').ohm; s.find('EQ2 TT').flt = 'L'; s.poke(); o.earth.insF = s.probe({x:14, y:12}, {x:16, y:12}, 'ins').ohm;
     s.load('series'); s.run(0.1); o.ohmSer = s.probe({x:4, y:2}, {x:4, y:2}, 'ohm').ohm;
 
+    // เครื่องกำเนิด + ATS, ซอฟต์สตาร์ทเตอร์
+    { s.load('genats'); s.run(1); const A = s.find('ATS1'), Gn = s.find('GEN1'), ga = {}; ga.t0 = [A._pos, Gn._eng, RC('H1').Vr];
+      s.find('การไฟฟ้า').out = true; s.poke(); s.run(2.5); ga.wait = [A._pos, Gn._eng, RC('H1').Vr]; s.run(8); ga.emer = [A._pos, A._ph, Gn._eng, RC('H1').Vr, Math.max(...RC('M1').ph)];
+      s.find('การไฟฟ้า').out = false; s.poke(); s.run(9); ga.hold = A._pos; s.run(2); ga.back = [A._pos, A._ph, Gn._eng]; s.run(6); ga.stop = [A._ph, Gn._eng, RC('H1').Vr];
+      s.load('softstart'); s.run(0.3); const ss = s.find('SS1'); ss.on = true; s.poke(); s.run(0.5); const R0 = RC('SS1'); ga.ss0 = [ss._a, R0.ratio, R0.I];
+      let mx = 0, lim = false; for (let t = 0; t < 14; t += 0.5){ s.run(0.5); mx = Math.max(mx, RC('SS1').I); lim = lim || !!ss._lim; } ga.ss1 = [ss._ss, mx, lim, RC('SS1').I, s.find('M1')._sp]; o.gen = ga; }
     // โซลาร์ออนกริด
     { s.load('solar'); s.run(10.2); const inv = s.find('INV1'), RI = () => RC('INV1'), so = {};
       so.clip = [inv._st, inv._pac, RI().pdc, RC('มิเตอร์').P];
@@ -410,6 +416,11 @@ const path = require('path');
     e.tn[2] === false && e.tt[2] === true && Math.abs(e.tt[0] - 204) < 3 && Math.abs(e.tt[1] - 0.204) < 0.01 && e.rcd[2] === 'rcd' && e.rcd[0] < 1 && e.ok.every(Boolean), JSON.stringify(e).slice(0, 300)]);
     checks.push(['มิเตอร์ Ω/ฉนวน: มีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω', e.live > 200 && e.ins > 1e8 && e.ohmPE < 0.01 && e.insF < 1.5 && r.ohmSer === 0,
       [e.live, e.ins, e.ohmPE, e.insF, r.ohmSer].map(x => +(+x).toPrecision(3)).join(' ')]); }
+  { const g = r.gen; checks.push(['ไฟสำรอง: ไฟดับ → ATS ยืนยัน 3 s สั่งเครื่องกำเนิด → สลับไป B (หลอด > 190 V มอเตอร์กลับมาหมุน) · ไฟกลับ → รอ 10 s คืน A → ระบายความร้อน 5 s แล้วเครื่องดับ',
+      g.t0[0] === 'A' && g.t0[1] === 'stop' && g.wait[0] === 'A' && g.wait[2] < 1 && g.emer[0] === 'B' && g.emer[2] === 'run' && g.emer[3] > 190 && g.emer[4] > 3
+      && g.hold === 'B' && g.back[0] === 'A' && g.back[1] === 'cool' && g.back[2] === 'run' && g.stop[0] === 'norm' && g.stop[1] === 'stop' && g.stop[2] > 225, JSON.stringify(g).slice(0, 300)]);
+    checks.push(['ซอฟต์สตาร์ท: แรงดันมอเตอร์ = α (35% → 0.38), กระแสเริ่ม < 40% ของสตาร์ทตรง, จำกัด ≤ 3.6 × In, บายพาสแล้วกระแส ≈ 15 A ความเร็วเต็ม',
+      Math.abs(g.ss0[1] - g.ss0[0]) < 0.01 && g.ss0[2] < 0.4*7*27.7 && g.ss1[0] === 'byp' && g.ss1[1] < 3.6*28 && g.ss1[2] && Math.abs(g.ss1[3] - 15) < 2 && g.ss1[4] > 0.97, JSON.stringify(g.ss0) + ' ' + JSON.stringify(g.ss1)]); }
   { const v = r.solar; checks.push(['โซลาร์: แดด 1000 W/m² → จำกัดกำลัง 5 kW ขายไฟคืน, 600 W/m² MPPT ≈ 3.2 kW, ตัดไฟการไฟฟ้า → หยุดจ่ายทันที (กันไฟย้อน) แล้วรอ 5 s เชื่อมใหม่, กลางคืน → ซื้อไฟ ≈ 2.98 kW',
     v.clip[0] === 'run' && Math.abs(v.clip[1] - 5000) < 30 && v.clip[2] < 5250 && v.clip[3] < -1500 && v.g600[1] > 3150 && v.g600[1] < 3300 && Math.abs(v.g600[0] - 0.975*v.g600[1]) < 40
       && v.g600[2] < 0 && Math.abs(v.g600[3] - 230) < 3 && v.isl[0] === 'isl' && v.isl[1] < 1 && v.wait === 'wait' && v.back[0] === 'run' && v.back[1] > 3000 && v.night[0] === 'wait' && Math.abs(v.night[1] - 2980) < 60,
