@@ -149,6 +149,13 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      IP จาก DHCP = 3 ชุดแรกของ AP + (100 + id); `wifiUpkeep` ทุกสเต็ป: หลุดเมื่อไกล/AP ดับ แล้วต่อใหม่เองทุก ~3 s · `ethLan` รวมไคลเอนต์ Wi-Fi เข้า LAN ของ AP
      `ModbusTCPClient` (แบบ ArduinoModbus: begin(ip, 502), connected, coilRead/discreteInputRead/holdingRegisterRead/inputRegisterRead, coilWrite/holdingRegisterWrite, lastError)
      เรียก `tcpCall` → `mbServe` ของ PLC ทันที (สถิติ `vm.mbtcp`) · `IPAddress`, `WiFiClient`, `const char*` รองรับใน `cToJs`
+   - **MQTT**: โบรกเกอร์ `mqtt` (24V 0V ETH; `ip`, `port` 1883, `user`/`pass`, `dash`) เป็นสมาชิก LAN (`ethIdx` = 2, `SENS`) · สถานะ `c._mq = {top ค่าล่าสุด, ret ข้อความ retain, cl ไคลเอนต์ตาม Client ID, log}`
+     `mqConnect(src, ip, port, cl, id, user, pass)` (ethFind, พอร์ต, รหัสผ่าน → state 4, ID ซ้ำ → ตัวเก่าถูกตัด, clean session), `mqAlive` (Wi-Fi/ไฟ/ลิงก์ ตรวจเครือข่ายครั้งละสเต็ป), `mqSub` (ส่ง retain ที่ตรง), `mqPub` (ส่งต่อหน่วง 5 ms, payload ว่าง + retain = ลบ), `mqMatch` (+ #)
+     ESP32: ไลบรารี `PubSubClient client(espClient)` (setServer/setCallback/connect/connected/state/publish/subscribe/unsubscribe/loop/disconnect, สถานะ `vm.mqtt`, รหัส `MQ_ST`) — `cToJs` แปลง `client.loop()` เป็น `(yield* client.loop())`
+     เพื่อเรียก callback (ฟังก์ชันผู้ใช้ = generator) · payload เป็นสตริง (`(char)payload[i]` ใช้ได้) · `String(ค่า, ทศนิยม)` แบบ Arduino, `strcmp`/`strlen`/`atoi`/`atof`/`dtostrf` อยู่ใน `mcuApi`
+     PLC: `mqOn`, `mqIp`, `mqList` (`PUB ตัวแปร topic [ตัวหาร]` ส่งเมื่อเปลี่ยน + retain / `SUB topic ตัวแปร [ตัวคูณ]`; `mqParse`, `plcMqtt` ท้ายสแกน, ต่อใหม่ทุก 2 s, สถานะ `p._mqc`)
+     แดชบอร์ด (แผงขวาของโบรกเกอร์ = แอปบนโทรศัพท์ที่ subscribe #): `dash` บรรทัดละ `ป้าย | topic | ชนิด | เพิ่มเติม` (val หน่วย / led / sw ON/OFF retain / btn / num; `mqDash`, `mqDashAct`, `mqDashLive` ใน `liveUI`) + ช่อง publish อิสระ
+     · เทรนด์ `MQ1.farm/temp` · `__sim.mqtt = {broker, act, pub, match}` · ตัวอย่าง `mqtt` (ESP32 + DHT22, PLC SUB farm/temp D0 10 → Q0 พัดลม → PUB farm/fan, แดชบอร์ดสั่ง farm/pump)
    - **มาสเตอร์**: `mbList` (บรรทัดละ `สเลฟ ฟังก์ชัน แอดเดรส จำนวน รีจิสเตอร์PLC`, ฟังก์ชัน 1 2 3 4 5 6 15 16; บิต ↔ M/Q, รีจิสเตอร์ ↔ D; `mbParse`)
      **สเลฟ** (`mbMode = 'slave'`, `mbId`): `plcSlave` ตอบคำขอใน `p._mbrx` ผ่าน `mbServe` + `plcMbTables` — คอยล์ 0–31 = M, 100–103 = Q · อินพุต 0–7 = I · holding 0–31 = D · input reg 0–1 = AI×10; สถิติ `p._mbs`
      บัส RS-485 รวมที่ `busDeliver(src, A, B, data, baud, at)` (MAX485 → RO, PLC/HMI ที่เปิด Modbus → `_mbrx`) · `mbCheck` ตรวจคำตอบ (CRC, ID, ข้อยกเว้น)
@@ -200,14 +207,14 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
 10. **ตัวเขียนโปรแกรม** — ลิ้นชักด้านล่าง `#lad` ใช้ร่วมกันระหว่าง PLC และไมโครคอนโทรลเลอร์ (`drawerTarget()` เลือกเป้าหมาย):
     PLC ใช้ `ladStruct()` สร้างโครง, `rungSVG()` วาดรัง, `ladMon()` อัปเดตสด; ไมโครคอนโทรลเลอร์ใช้ `mcuStruct()` (โค้ด + Serial Monitor) และ `mcuMon()`
     **เติมคำสั่งอัตโนมัติ** (`acAttach` บน `#mcode`, ป๊อปอัป `#acpop` ใน body): พิมพ์ตัวอักษร/`#` → `AC_CORE` (ฟังก์ชัน Arduino, ค่าคงที่, ชนิดข้อมูล, โครง if/for/setup/blink, ไลบรารี; ตัวที่มี `'esp32'` แสดงเฉพาะ ESP32)
-    + ตัวแปร/ฟังก์ชัน/ออบเจ็กต์ที่ผู้ใช้ประกาศ (`acUser`); "ชื่อ." → เมธอดตามชนิด (`AC_MEM`: Serial, Servo, DHT, LiquidCrystal_I2C, Wire, WiFi, ModbusTCPClient, ModbusRTUSlave, String, SoftwareSerial)
+    + ตัวแปร/ฟังก์ชัน/ออบเจ็กต์ที่ผู้ใช้ประกาศ (`acUser`); "ชื่อ." → เมธอดตามชนิด (`AC_MEM`: Serial, Servo, DHT, LiquidCrystal_I2C, Wire, WiFi, ModbusTCPClient, PubSubClient, ModbusRTUSlave, String, SoftwareSerial)
     ไม่เด้งในคอมเมนต์/สตริง (`acCtx`) · ↑↓ Enter/Tab Esc Ctrl+Space (`acKey`) · ใส่ฟังก์ชันแล้วเลือกอาร์กิวเมนต์แรก, Tab ในวงเล็บ → อาร์กิวเมนต์ถัดไป (`acNextArg`) · ตำแหน่งเคอร์เซอร์ `acCaret` (div จำลอง)
     เพิ่มฟังก์ชันใหม่ใน `mcuApi` แล้วควรเพิ่มใน `AC_CORE`/`AC_MEM` ด้วย
     **ระบายสี + ตรวจโค้ด**: `.cedit` = เลขบรรทัด `#cgut` + `<pre id="chl">` ใต้ textarea โปร่งใส (ฟอนต์/padding/การตัดบรรทัดเดียวกัน, `edScroll` เลื่อนตาม, padding ขวาชดเชยสกรอลบาร์)
@@ -392,6 +399,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - plc2port (แลดเดอร์/ข้อความ): #1 มาสเตอร์อ่าน Arduino (D0 = 767) + #2 สเลฟ ID 2 19200 ให้ HMI พร้อมกัน, ปุ่ม HMI (M20) → M17 → LED ขา 12 ของ Arduino, บอดพอร์ต #2 ผิด → HMI timeout แต่ #1 ปกติ
 - modbustcp (แลดเดอร์/ข้อความ): S1 ที่ PLC2 → H1 ที่ PLC1, ตัวนับ D0 ของ PLC2 → PLC1 → HMI, ปุ่ม HMI → PLC1 M5 → PLC2 → H2; HMI ต่างซับเน็ต → แจ้ง, IP ซ้ำ → เตือน, ถอดสวิตช์ → ไม่มีลิงก์ · MBAP ของ TID 7 = 00 07 00 00 00 06 01 03 …
 - esp32wifi (PLC แบบข้อความ/แลดเดอร์): ได้ IP + RSSI −55, pot 30% → D10 ≈ 1228, 90% → H1 + LED บนบอร์ด (Q0), ปุ่ม → M5, ไกล 500 m → หลุด, กลับ 15 m → ต่อใหม่เอง, รหัสผิด → WL_CONNECT_FAILED
+- mqtt: farm/temp 25.0 hum 60 → PLC D0 = 250, DHT 35 °C → Q0 + farm/fan = 1, แดชบอร์ด sw → LED_BUILTIN, Wi-Fi หลุด → state −2 แล้วต่อใหม่ได้ retain OFF, รหัสผ่านโบรกเกอร์ผิด → state 4
 - rectifier (ตามเวลา): C 1000 µF → V1 ≈ 14.36 V DC, ริปเปิล ≈ 1.27 Vpp 100 Hz; ปลด S1 → เฉลี่ย ≈ 9.0 V กระเพื่อม 0–15.1 V
   · halfwave: 0–16.27 V เฉลี่ย ≈ 5.06 V, ใส่ C → 15.63–16.27 V · rccharge (τ 4.7 s): ชาร์จ τ → 5.66 V, คายประจุ τ → 3.22 V
 - logic: AND/OR/XOR/NOT ตามตารางความจริง (0001/0111/0110/1100) · flipflop: Q สลับทุกขอบขึ้นของ CLK (74HC14 RC ≈ 1 Hz)

@@ -608,6 +608,21 @@ const path = require('path');
     thy.trans && thy.sw.slice(0, 4).every((r, i) => r[5] && Math.abs(r[1] - [25, 72, 104, 144][i]) < 10 && Math.abs(r[3] - r[4]) < 0.03*230) && thy.sw[0][2] > 95 && thy.sw[3][2] < 10
     && thy.sw[1][1] < thy.sw[2][1] && thy.sw[4][2] < 0.1 && !thy.sw[4][5]
     && thy.l[0] < 1e-6 && Math.abs(thy.l[1] - 0.229) < 0.005 && Math.abs(thy.l[2] - 0.229) < 0.005 && thy.l[3] < 1e-6 && thy.l[4] < 1e-6, JSON.stringify(thy)]);
+  const mq = await page.evaluate(() => { const s = __sim, o = {}, B = () => s.mqtt.broker('MQ1'), U = () => s.find('U1'), P = () => s.find('PLC1');
+    s.load('mqtt'); s.solveNow(); s.run(5);
+    o.top = Object.fromEntries(Object.entries(B().top).map(([k, e]) => [k, e.p])); o.cl = Object.keys(B().cl).sort(); o.D0 = P()._img.D[0]; o.Q0 = P()._img.Q[0];
+    o.lint = s.codeLint(U().code, U()).length;
+    s.find('DHT1').temp = 35; s.run(3); o.hot = [P()._img.D[0], P()._img.Q[0], B().top['farm/fan'].p, s.RES.comp[s.find('H1').id].P > 1];
+    s.mqtt.act('MQ1', 'sw', 3); s.run(0.3); o.led = [U()._vm.pins[2].v];
+    U().wdist = 500; s.run(4); o.lost = U()._vm.mqtt.st; s.mqtt.act('MQ1', 'sw', 3); o.ret = B().ret['farm/pump'];
+    U().wdist = 15; s.run(10); o.back = [U()._vm.mqtt.st, U()._vm.pins[2].v];
+    o.match = [s.mqtt.match('farm/+', 'farm/temp'), s.mqtt.match('farm/+', 'farm/a/b'), s.mqtt.match('farm/#', 'farm/a/b'), s.mqtt.match('+/temp', 'farm/hum')].map(Number).join('');
+    s.find('MQ1').user = 'farm'; s.find('MQ1').pass = 'x'; delete U()._vm; s.run(8); o.auth = [U()._vm.mqtt.st, /state=4/.test(U()._vm.serial)];
+    return o; });
+  checks.push(['MQTT: ESP32 + DHT22 → โบรกเกอร์ (farm/temp 25.0, hum 60) → PLC D0 = 250, ร้อน 35 °C → Q0 + farm/fan = 1, แดชบอร์ดสั่งปั๊ม → LED, Wi-Fi หลุด → state −2 แล้ว retain OFF ได้หลังต่อใหม่, + / # ถูก, รหัสผ่านผิด → state 4, โค้ดไม่มีคำเตือน',
+    mq.top['farm/temp'] === '25.0' && mq.top['farm/hum'] === '60' && mq.cl.join() === 'PLC-PLC1,esp32-farm' && mq.D0 === 250 && mq.Q0 === 0 && mq.lint === 0
+    && mq.hot[0] === 350 && mq.hot[1] === 1 && mq.hot[2] === '1' && mq.hot[3] && mq.led[0] === 1 && mq.lost < 0 && mq.ret === 'OFF' && mq.back[0] === 0 && mq.back[1] === 0
+    && mq.match === '1010' && mq.auth[0] === 4 && mq.auth[1], JSON.stringify(mq)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];
