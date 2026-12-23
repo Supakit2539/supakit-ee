@@ -106,6 +106,18 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      `pvinv` อินเวอร์เตอร์ออนกริด (PV+ PV− / L N, NV 1, `nolab`): DC = แหล่งแรงดัน `c._vd` ขณะ `_st = 'run'`, AC = แหล่งกระแสเฟเซอร์ `c._ia` ตามเฟสแรงดันกริด (P = `_pac`)
      `pvinvTick` (discrete): wait → (กริดปกติ 196–253 V + Vpv ≥ vstart ต่อเนื่อง `rcn` s) → run → MPPT P&O ทุก 0.1 s, จำกัดกำลัง `Pac`/`lim` (เลื่อนแรงดันขึ้น), ไม่มีกริด → `isl` ทันที (`gridLinked`: union-find ผ่านสาย/อุปกรณ์ที่ปิดวงจรถึง src1/src3/acs)
      · `pmeter` ฟิลด์ `tar`/`fit` ฿/kWh, `hpd` → ซื้อ `_ei` / ขาย `_ee`, ค่าไฟ, ประมาณรายเดือน · ตัวอย่าง `solar` (10 × 550 W, อินเวอร์เตอร์ 5 kW, CB หลัก, มิเตอร์)
+   - **นาฬิกาจำลอง (เวลาย่อ)** `S.day = {on, h0, spd}` (บันทึกในวงจร, แผงขวาภาพรวม `data-day`): `clockH()` = h0 + simT·spd/3600 (ปิด = คงที่ที่ h0), `dayDt(dt)` = dt·spd เมื่อเปิด — พลังงาน kWh, SoC, ค่าไฟคิดตามเวลานาฬิกา
+     (มอเตอร์/ความร้อน/ฟิสิกส์ยังเป็นเวลาจำลองจริง → ช่วงสตาร์ทมอเตอร์ถูกยืดในบัญชีพลังงาน) · `isPeak` 09:00–22:00 · ป้ายนาฬิกามุมล่างซ้ายของแผง · `__sim.clock()`
+     · `pv.prof` = fix / day (G × sin(π(h−6)/12)^1.2) / cloud (+ เมฆผ่าน) ผ่าน `pvGv(c)` (ใช้ใน `pvP` และการวาด)
+   - **แบตเตอรี่ LFP**: `bat.Ah` > 0 → `batV(c)` = V ระบุ × `LFP_OCV`(SoC) แทน `c.V` ทุก solver, `batTick` อินทิเกรต SoC จาก −P (ชาร์จ η 0.98) ด้วย `dayDt`, SoC 0 → `_bms` เปิดวงจร
+   - **ค่าไฟ TOU** (`pmeter.tou`, `ton`/`toff` ฿/kWh, `dem` ฿/kW): `_eon`/`_eoff`, ความต้องการพลังไฟฟ้า = ค่าเฉลี่ยทุก 15 นาทีนาฬิกาสูงสุดช่วง On-Peak (`_dq`/`_de`/`_dmax`)
+   - **อินเวอร์เตอร์ไฮบริด** `hyb` (PV+ PV− B+ B− / L N Lo No, NV 2): PV = แหล่งแรงดัน MPPT (`_vd`, ลดกำลังด้วย `_plim`), แบต = แหล่งกระแส `_ib` = Pb/Vb (`hybBat` หาแบตที่มี Ah ผ่าน union-find),
+     มีกริด: รีเลย์ L→Lo/N→No (GW) + ฉีดกระแสเฟเซอร์ `_ia` ตาม Pac · กริดหาย (`gridLinked(c, 4)` + 196–253 V) → `_isl` เปิดรีเลย์ + แหล่ง 230 V ที่ Lo/No (`_bk`), ไฟกลับรอ `rcn` s
+     `hybTick` โหมด self (อ่านมิเตอร์ `meas`: Pac += 0.6·P_ซื้อ ให้ซื้อไฟ ≈ 0, ส่วนเกินชาร์จ → ขายคืนถ้า `exp`) / tou (Off-Peak ชาร์จจากกริด Pbat, On-Peak คาย) / backup (`gchg`) · `socmin`, โหลดเกิน → `_fl` ol/low
+     ผล `R.pdc`/`R.vb`/`R.Pbk`/`R.Vo`, สะสม `_epv`/`_ec`/`_ed` kWh · sigVal `HY1.ppv`/`HY1.pb`/`HY1.pac`/`BAT1.soc` · `gridLinked` ถือว่า hyb ที่ไม่ islanded เป็นทางผ่าน
+   - **ความร้อน**: มอเตอร์ (`MOT_T`, ฟิลด์ `MOTH`: `ins` B/F/H `INS_T`, `amb`, `tth` นาที (0 = 8 + 6·log10(1 + 10·kW)), `ptc`) `motHeat` อันดับหนึ่ง ΔT = 80·(0.35 + 0.65·(I/In)²) ที่ขดลวด (`motIw`),
+     I > 1.5 In ใช้ τ อัตโนมัติ/4 (อะเดียแบติก ไม่ย่อตาม tth), หยุดหมุน τ × 3 · PTC: `_ptc` → `motY` คืน ≈ 0 จนเย็นกว่าคลาส − 25 K · สาย `cabHeat`: θ = amb + (70 − amb)(I/Iz)², τ = 120·A^0.6 s
+     → แผงขวา/`warnList` (เกินคลาส, PTC ตัด, สาย > 70/160 °C) · sigVal `M1.th`, `W1.th` · ตัวอย่าง `hybrid` (5 kW + LFP 51.2 V 200 Ah + PM1 TOU, นาฬิกา 06:00 ×1200), `thermal` (7.5 kW ภาระ 130% คลาส B tth 1, สาย 1.5 mm²)
    - **ระบบสายดิน**: `erod` หลักดิน (1 ขั้ว, `R` Ω ลงโหนด 0) · `appl` เครื่องใช้ไฟฟ้าโครงโลหะ Class I (L N PE; `P`, `pf`, `flt` none/L/N = ฉนวนเสียลัดโครงผ่าน `rf` Ω, `riso` MΩ, `touch` + `Rb` = คนยืนบนพื้นแตะโครง;
      `applY`/`applGf`/`applGi`; ผล `R.Vt` แรงดันสัมผัสเทียบดิน, `R.Ib`, `R.If`; แตะตัวเครื่อง = สลับ touch) · `src1`/`src3` ฟิลด์ `rb` = หลักดินที่นิวทรัลหม้อแปลง (`srcGN`, 0/ว่าง = ต่อตรง)
      ทุก solver (สด, `trRun`, `harmSolve`, `spBuild`, `scopeFloat`, `vRefNode`) · ตัวอย่าง `earthing`: TN-S (PE กลับนิวทรัล) / TT ไม่มี RCD (RA 50 Ω) / TT + RCD
@@ -215,7 +227,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -463,6 +475,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - genats: ไฟดับ → ATS ยืนยัน 3 s สั่งเครื่องกำเนิด → สลับไป B (หลอด > 190 V มอเตอร์หมุน) · ไฟกลับ → รอ 10 s คืน A → ระบายความร้อน 5 s แล้วเครื่องดับ
 - softstart: แรงดันมอเตอร์ = α (35% → 0.38), กระแสเริ่ม < 40% ของสตาร์ทตรง, จำกัด ≤ 3.6 × In, บายพาสแล้ว ≈ 15 A ความเร็วเต็ม
 - solar: แดด 1000 W/m² → จำกัดกำลัง 5 kW ขายไฟคืน, 600 W/m² MPPT ≈ 3.2 kW (AC = 97.5%), ปลด CB หลัก → หยุดจ่ายทันที (กันไฟย้อน) แล้วรอ 5 s เชื่อมใหม่, G = 0 → ซื้อไฟ ≈ 2.98 kW
+- hybrid: เช้ามืดใช้แบตจน 20% → กลางวันซื้อไฟ ≈ 0 ชาร์จแบต → 14:00 เต็มแล้วขายคืน · ไฟดับ → ไฟสำรอง (ตู้เย็น 230 V แอร์ดับ) ไฟกลับรอ 5 s · TOU 23:00 ชาร์จจากกริด 5 kW, 19:00 คาย · แบตหมด + ไฟดับ → หยุดจ่าย
+  · มิเตอร์ TOU 06–18 น. โหลด 1.85 kW → On-Peak 16.68 kWh ดีมานด์ 1.85 kW · thermal: 60 s ≈ 114 °C, PTC ตัดที่ 130 °C แล้วต่อใหม่เมื่อเย็น, สาย 1.5 mm² > 70 °C
 - earthing (ฉนวนเสีย L ลัดโครงทีละเครื่อง): TN-S → F1 ตัด · TT ไม่มี RCD → โครง ≈ 204 V คนถูกดูด 0.2 A F2 ไม่ตัด · TT + RCD → RCD ตัด · ปกติโครง < 1 V
   · มิเตอร์: วัด Ω ขณะมีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω
 - หาจุดเสีย: series หลอดขาด → 0 A คร่อมหลอด 12 V, ซ่อม → 0.25 A, จุดต่อหลวม ≈ 0.12 A · dol คอนแทกเตอร์เชื่อมติด → มอเตอร์หมุนเอง, คอยล์ขาด → กด START ไม่ติด · สุ่ม 2 จุด ชี้ผิด 1 → คะแนน 90 · ครูวางเอง → แชร์ → เปิดแล้วเข้าโหมดเอง
@@ -493,7 +507,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้
-- โซลาร์: อินเวอร์เตอร์ไฮบริด + แบตเตอรี่ (BMS, SoC), โปรไฟล์แดดรายวัน (เวลาย่อ), เงาบังบางแผง + บายพาสไดโอด, อินเวอร์เตอร์ 3 เฟส, ชาร์จเจอร์ PWM/MPPT 12 V
+- โซลาร์: เงาบังบางแผง + บายพาสไดโอด, อินเวอร์เตอร์ 3 เฟส, ชาร์จเจอร์ PWM/MPPT 12 V
 - กราวด์ระบบ TN-C / IT, ความต้านทานสาย PE จริง (แรงดันสัมผัสใน TN), เครื่องวัดค่าดิน 3 ขั้ว
 - ภาระทางกลแบบเส้นโค้ง (ปั๊ม/พัดลม/สายพาน) + ความเฉื่อย, VFD แบบเวกเตอร์/แรงบิด + เบรกต้านทาน, มอเตอร์สเต็ปเปอร์, ขนานเครื่องกำเนิด (ซิงโครไนซ์)/การไฟฟ้า, หม้อแปลง 3 เฟส
 - บล็อกหมุนได้ (ตอนนี้หมุนได้เฉพาะอุปกรณ์ 2 ขั้ว), หมุนชุดที่เลือกหลายชิ้น

@@ -685,6 +685,37 @@ const path = require('path');
   checks.push(['แบบฝึกหัดใหม่ 8 ข้อ (แก้ PF, สาย วสท., PLC สตาร์ท-สต็อป/TON/CTU, Arduino กะพริบ/ปุ่มสลับ/pot→PWM): วงจรเริ่มต้นไม่ผ่าน เฉลยผ่าน ตรวจบนสำเนาแล้วคืนวงจรเดิม · บทเรียนทีละขั้น 4 เรื่อง (โอห์ม, PF, สตาร์-เดลต้า, สายดิน) เดินครบทุกขั้น คำตอบผิดไม่ผ่าน',
     Object.values(ls.ex).every(r => r[0] === false && r[1] === true && r[2]) && Object.keys(ls.ex).length === 8
     && Object.values(ls.ls).every(r => r[0] && !r[2]) && Object.values(ls.ls).every(r => r[1] > 0) && Object.keys(ls.ls).length === 4, JSON.stringify(ls)]);
+  const lt = await page.evaluate(() => { const s = __sim, o = {}, f = n => s.find(n), R = n => s.RES.comp[f(n).id] || {};
+    const sn = () => { const h = f('HY1'), b = f('BAT1'); return {h:+s.clock().toFixed(2), st:h._st, fl:h._fl || '', ppv:Math.round(h._ppv || 0), pb:Math.round(h._pb || 0), soc:+(+b.soc).toFixed(1), pm:Math.round(R('PM1').P || 0),
+      fr:Math.round(R('ตู้เย็น').Vr || 0), air:Math.round(R('แอร์').Vr || 0)}; };
+    // ใช้เองก่อน: เช้ามืดใช้แบตจนเหลือ 20%, กลางวันซื้อไฟ ≈ 0 + ชาร์จ, แบตเต็มแล้วขายคืน
+    s.load('hybrid'); s.run(4); o.dawn = sn(); s.run(8); o.noon = sn(); s.run(12); o.aft = sn();
+    // ไฟดับตอนกลางวัน → ไฟสำรอง, ไฟกลับ → รอ 5 s แล้วต่อกริด
+    s.load('hybrid'); s.S.day.h0 = 11; s.run(3); f('การไฟฟ้า').out = true; s.run(0.3); o.out = sn(); s.run(2); o.out2 = sn();
+    f('การไฟฟ้า').out = false; s.run(2); o.back2 = sn(); s.run(5); o.back7 = sn();
+    // TOU: ชาร์จจากกริดช่วง Off-Peak, คายช่วง On-Peak
+    s.load('hybrid'); s.S.day.on = false; s.S.day.h0 = 23; f('HY1').mode = 'tou'; s.solveNow(); s.run(2); o.night = sn(); s.S.day.h0 = 19; s.run(2); o.peak = sn();
+    // ไฟดับ + แบตหมด → หยุดจ่ายไฟสำรอง
+    s.load('hybrid'); s.S.day.on = false; s.S.day.h0 = 22; f('BAT1').soc = 3; s.solveNow(); s.run(1); f('การไฟฟ้า').out = true; s.run(3); o.low = sn();
+    // มิเตอร์ TOU (ปิดอินเวอร์เตอร์ 06:00–18:00)
+    s.load('hybrid'); f('HY1').on = false; s.solveNow(); s.run(36); const m = f('PM1'); o.tou = [+s.clock().toFixed(2), +(m._eon || 0).toFixed(2), +(m._eoff || 0).toFixed(2), +(m._dmax || 0).toFixed(2)];
+    // ความร้อนมอเตอร์: ภาระ 130% คลาส B → PTC ตัด แล้วต่อใหม่เมื่อเย็นลง; สาย 1.5 mm² ร้อนเกิน 70 °C
+    s.load('thermal'); const st = f('START'); st._pr = true; s.poke(); s.run(0.3); st._pr = false; s.poke();
+    const th = () => { const mm = f('M1'); return [+(mm._th || 0).toFixed(1), !!mm._ptc, +Math.max(...(R('M1').ph || [0])).toFixed(1)]; };
+    s.run(60); o.th60 = th(); s.run(45); o.th105 = th(); let rs = false; for (let k = 0; k < 120 && !rs; k++){ s.run(1); rs = !f('M1')._ptc; } o.reset = [rs, th()];
+    let cm = 0; for (let k = 0; k < 240; k++){ s.run(1); cm = Math.max(cm, f('W1')._th || 0); } o.cab = +cm.toFixed(1);
+    return o; });
+  checks.push(['ไฮบริด ใช้เองก่อน: เช้ามืดแบตลงเหลือ 20%, กลางวันซื้อไฟ ≈ 0 + ชาร์จ, แบตเต็มแล้วขายคืน',
+    lt.dawn.soc >= 19.5 && lt.dawn.soc <= 21 && Math.abs(lt.noon.pm) < 60 && lt.noon.pb < -1000 && lt.noon.ppv > 3500 && lt.aft.soc > 99 && lt.aft.pm < -500, JSON.stringify([lt.dawn, lt.noon, lt.aft])]);
+  checks.push(['ไฮบริด ไฟดับ: ไฟสำรอง ตู้เย็น 230 V แอร์ดับ, ไฟกลับรอ 5 s แล้วต่อกริด',
+    lt.out.st === 'bk' && lt.out.fr >= 225 && lt.out.air === 0 && lt.out2.st === 'bk' && lt.back2.st === 'bk' && lt.back2.air >= 225 && lt.back7.st === 'grid', JSON.stringify([lt.out, lt.back2, lt.back7])]);
+  checks.push(['ไฮบริด TOU: 23:00 ชาร์จจากกริด 5 kW, 19:00 คายแบต ซื้อไฟ ≈ 0 · ไฟดับแบตหมด → หยุดจ่าย',
+    lt.night.pb <= -4900 && lt.night.pm > 6000 && lt.peak.pb > 1500 && Math.abs(lt.peak.pm) < 60 && lt.low.st === 'bkoff' && lt.low.fl === 'low' && lt.low.fr === 0, JSON.stringify([lt.night, lt.peak, lt.low])]);
+  checks.push(['มิเตอร์ TOU 06:00–18:00 โหลด 1.85 kW → On-Peak ≈ 16.7 kWh, ดีมานด์ 1.85 kW',
+    Math.abs(lt.tou[0] - 18) < 0.01 && Math.abs(lt.tou[1] - 16.68) < 0.3 && lt.tou[2] > 5.4 && Math.abs(lt.tou[3] - 1.85) < 0.05, JSON.stringify(lt.tou)]);
+  checks.push(['ความร้อนมอเตอร์: 130% คลาส B → PTC ตัด แล้วต่อใหม่เมื่อเย็น · สาย 1.5 mm² > 70 °C',
+    lt.th60[0] > 95 && lt.th60[0] < 125 && !lt.th60[1] && lt.th105[1] && lt.th105[2] === 0 && lt.reset[0] && lt.reset[1][0] < 115 && lt.cab > 70, JSON.stringify([lt.th60, lt.th105, lt.reset, lt.cab])]);
+
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];
