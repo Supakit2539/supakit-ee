@@ -623,6 +623,31 @@ const path = require('path');
     mq.top['farm/temp'] === '25.0' && mq.top['farm/hum'] === '60' && mq.cl.join() === 'PLC-PLC1,esp32-farm' && mq.D0 === 250 && mq.Q0 === 0 && mq.lint === 0
     && mq.hot[0] === 350 && mq.hot[1] === 1 && mq.hot[2] === '1' && mq.hot[3] && mq.led[0] === 1 && mq.lost < 0 && mq.ret === 'OFF' && mq.back[0] === 0 && mq.back[1] === 0
     && mq.match === '1010' && mq.auth[0] === 4 && mq.auth[1], JSON.stringify(mq)]);
+  const pw = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id], f = x => +(+x).toPrecision(4), W = re => warnList().filter(w => re.test(w[1])).length;
+    const start = () => { s.find('START')._pr = true; s.poke(); s.run(0.3); s.find('START')._pr = false; s.poke(); };
+    s.load('mpanel'); s.solveNow(); s.run(1); o.r1 = [s.find('R1')._st, !!s.find('R1')._ok, warnList().length]; start(); s.run(4);
+    o.run = [!!s.find('M1')._run, f(R('Q1').I), f(R('CT1').Is), f(R('A1').Ir*s.find('A1').k)];
+    s.find('F2').on = false; s.poke(); s.run(1); o.loss = [s.find('R1')._st, !!s.find('R1')._ok, f(R('Q1').I), R('H2').P > 1, W(/เฟสขาด/)];
+    s.find('F2').on = true; s.poke(); s.run(1); start(); s.run(3); o.re = f(R('Q1').I);
+    s.find('S9').on = false; s.poke(); s.run(0.2); o.open = [f(R('CT1').Vs), W(/ขั้วทุติยภูมิเปิดวงจร/)]; s.find('S9').on = true; s.poke(); s.run(0.2);
+    s.find('Q1').Ir = 2; s.run(12); o.trip = [!!s.find('Q1')._trip, f(R('Q1').I), !!s.find('K1') ? 0 : 0];
+    o.pt = [f(protTime({t:'mpcb', In:18, Ir:14.3, im:13, cls:10}, 7.2*14.3)), f(protTime({t:'mpcb', In:18, Ir:14.3, im:13, cls:10}, 240))];
+    s.load('mpanel'); s.find('การไฟฟ้า').seq = -1; s.solveNow(); s.run(1); start(); s.run(1); o.seq = [s.find('R1')._st, !!s.find('R1')._ok, f(R('Q1').I)];
+    s.load('tr3'); s.solveNow(); s.run(3); const T = R('TR1'); o.tr = [f(T.sh), f(Math.hypot(T.vw[0].r, T.vw[0].i)), W(/./)];
+    for (const k of [1, 2, 3]) s.find('F' + k).on = false; s.poke(); s.run(0.2); o.un = [R('TR1').I1.map(f), f(R('TR1').I2[0]), f(R('TR1').In)];
+    s.find('TR1').vg = 'Dyn1'; s.poke(); s.run(0.1); o.vg = [f(R('TR1').sh)]; s.find('TR1').vg = 'Yyn0'; s.poke(); s.run(0.1); o.vg.push(f(R('TR1').sh));
+    s.load('cablecalc'); s.solveNow(); s.run(0.5); o.cab = ['W1', 'W2'].map(n => { const K = cableCheck(s.find(n)); return [f(K.Ib), f(K.vd), K.In, K.recA]; });
+    o.cw = [W(/W2.*เกินพิกัดสาย/), W(/W2.*ไม่ได้รับการป้องกัน/), W(/W2: แรงดันตก/), W(/W1/)];
+    return o; });
+  checks.push(['ตู้ควบคุม: รีเลย์ป้องกันเฟสปกติ → START มอเตอร์ 14.2 A, CT 20/5 → 3.55 A (หน้าปัด ×4 = 14.2 A) · ปลด F2 → เฟสขาด K1 หลุด ไฟเตือนติด · ลำดับเฟสกลับ → สตาร์ทไม่ได้ · เปิดวงจร CT → ≈ 1.4 kV + เตือน · MPCB Ir 2 A → ทริป, 7.2 × Ir ≈ 10 s, 13 × In = 5 ms',
+    pw.r1[0] === 'ok' && pw.r1[1] && pw.r1[2] === 0 && pw.run[0] && Math.abs(pw.run[1] - 14.2) < 0.3 && Math.abs(pw.run[2] - pw.run[1]/4) < 0.05 && Math.abs(pw.run[3] - pw.run[1]) < 0.2
+    && pw.loss[0] === 'loss' && !pw.loss[1] && pw.loss[2] < 1e-3 && pw.loss[3] && pw.loss[4] > 0 && Math.abs(pw.re - 14.2) < 0.3
+    && pw.open[0] > 1000 && pw.open[1] > 0 && pw.trip[0] && pw.trip[1] < 1e-3 && Math.abs(pw.pt[0] - 10) < 0.5 && pw.pt[1] <= 0.005
+    && pw.seq[0] === 'seq' && !pw.seq[1] && pw.seq[2] < 1e-3, JSON.stringify(pw)]);
+  checks.push(['หม้อแปลง Dyn11 22 kV/416 V: VX1 นำ VH1 30°, เฟส ≈ 239 V, โหลด 1 เฟส X1–X0 → กระแสปฐมภูมิไหลเฉพาะ H1/H2 (H3 ≈ 0), นิวทรัล = กระแสโหลด · Dyn1 −30°, Yyn0 ≈ 0° · สาย วสท.: W1 ผ่าน, W2 เตือนกระแสเกิน/ไม่ได้รับการป้องกัน/แรงดันตก → แนะนำ 6 mm²',
+    Math.abs(pw.tr[0] - 30) < 2 && Math.abs(pw.tr[1] - 239) < 3 && pw.tr[2] === 0 && Math.abs(pw.un[0][0] - pw.un[0][1]) < 0.01 && pw.un[0][2] < 1e-3 && pw.un[0][0] > 0.2
+    && Math.abs(pw.un[2] - pw.un[1]) < 0.1 && Math.abs(pw.vg[0] + 30) < 2 && Math.abs(pw.vg[1]) < 3
+    && pw.cab[0][3] === 2.5 && pw.cab[0][1] < 3 && pw.cab[1][2] === 32 && pw.cab[1][3] === 6 && pw.cab[1][1] > 6 && pw.cw.slice(0, 3).every(x => x === 1) && pw.cw[3] === 0, JSON.stringify(pw)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];

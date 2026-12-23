@@ -38,6 +38,14 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      หน้าต่าง TCC (`#tccwin`, ปุ่ม `#bTcc`, `tccOpen`/`tccUI`/`tccPaint` log-log 1 ms–10⁴ s, ▲ กระแสที่ไหล, ✕ จุดตัดล่าสุด, เส้น Isc = `sysIsc()` หรือกรอกเอง `TCC.isc`)
      `protTree()` หาคู่ต้นทาง→ปลายทางที่ติดกัน (`protReach(ex)`: ถอดตัว ex แล้วขั้วปลายทางหลุดจากแหล่งจ่าย) · `protSel(a, b, Imax)` ไล่กระแสหาจุดแรกที่ต้นทางตัดก่อน/พร้อมกัน
      ตัวอย่าง `selectivity` (`tcc:true` → `loadEx` เปิดหน้าต่างเอง): ฟิวส์ NH gG 100 A + C16/C10, S1 ลัดวงจร 1.38 kA · รุ่น `mccb250s` (im 10, sd 0.1 s), `nh63`
+   - **ตู้ควบคุมไฟฟ้ากำลัง**: `mpcb` เบรกเกอร์มอเตอร์ (1 3 5 / 2 4 6 + ช่วย 13–14; `Ir` ตั้ง, `In` สูงสุดของช่วง, `im` 13, `cls`, `icu`) อยู่ใน `PROT_T` (ความร้อนแบบ ol, เฟสขาด ×2, แม่เหล็ก ≥ im × In → 5 ms), `mpcbOn`, แตะ = โยกขึ้น/ลง
+     `pfr` รีเลย์ป้องกันเฟส (L1 L2 L3 / 11 12 14, `nolab`): `pfrState` จากแรงดันระหว่างสาย → ลำดับบวก/ลบ → off / loss (< 60%, ตรวจก่อน) / seq (V2 > 1.05·V1) / asym / uv / ov (`PFR_ST`),
+     `pfrTick` ใน discrete: ปกติ 0.5 s → `_ok` (11–14 ปิด), ผิดปกติ ≥ `td` (เฟสขาด/ลำดับผิด ≤ 0.2 s) → เปิด, `_last` · `ct` หม้อแปลงกระแส (P1 P2 / S1 S2 ซ้าย, NV 1): ปฐมภูมิ = แหล่งแรงดัน 0 V,
+     AC ฉีดกระแส j/k ที่ S1→S2 (`ctK` = ip/is) + รีแอกแตนซ์แม่เหล็ก `ctXm` = 2000/is Ω (เปิดวงจร → Is·Xm ≈ 1.4 kV, `ctOpen` เตือน), DC ไม่ผ่าน · แอมมิเตอร์ `k` = อัตราส่วน CT (หน้าปัดคูณ)
+     `tr3` หม้อแปลง 3 เฟส (H1–H3 / X1–X3 X0, NV 3 + `_star`): `tr3W` ขดเฟส k คู่ขดปฐมภูมิ `pq[k]` (Dyn11 = Hk–Hk+1 → นำ 30°, Dyn1 = Hk–Hk+2, Yyn0 = Hk–สตาร์ + Y ลำดับศูนย์ 0.5 pu ลงดิน), `tr3Z` = Uk·V2²/S ต่อเฟส,
+     แม่เหล็ก 1.5% · ผล `R.sh` เฟส VX1 − VH1, `R.I1` กระแส H, `R.I2`/`R.vw`/`R.iw` (กราฟสด), `R.In`, `R.S2` · `sysIsc` รวม tr3 · `passPairs(o)` = คู่ขาที่ต่อกันของ k3/ol/mpcb/ct ใช้ทุก union-find
+     **ขนาดสาย วสท.** (`cable`: `meth` A–E `CABLE_METH`, `amb` °C `cableFt`, `grp` `CABLE_GRP`, `ph` 1/3, `vdl` %): `cableAmp` = ตาราง × ตัวคูณ, `cableCheck` → {Ib, Iz, vd % (×2 หรือ ×√3), P/In อุปกรณ์ป้องกันที่กระแสเท่ากัน (`cableProt`), recA, recIn (`STD_IN`)}
+     → แผงขวา + `warnList` (Ib > Iz, In > Iz = ไม่ได้รับการป้องกัน, แรงดันตกเกิน) · ตัวอย่าง `mpanel`, `tr3`, `cablecalc` · หมวดแถบซ้าย "ตู้ควบคุมไฟฟ้ากำลัง"
    - ไทเมอร์ `mode` = TON/TOF; คอยล์ `dc` = คอยล์ไฟตรง (R = V²/P)
    - MOSFET นำบางส่วนเมื่อ Vth < Vgs < `Vfull` (`c._mg` 0–1); BJT ใช้ `Vbe`; 78xx ใช้ `drop`; มีการเตือนเมื่อเกินพิกัด (`Pr`, `Vr`, `In`, `Imax`, `Pmax`, ขนาดสาย)
    - อุปกรณ์รุ่นหลังเพิ่มเข้า `T` ทีละตัวหลังประกาศหลัก (ไมโครคอนโทรลเลอร์, `pot`, เซนเซอร์)
@@ -207,7 +215,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -460,6 +468,9 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - selectivity (TCC): เลือกตัดได้ถึง Isc 1.79 kA, ลัดวงจร 1.38 kA → เฉพาะ F2 ตัด H1 ยังติด · เมน MCB C63 → ตัดพร้อมกัน ≈ 630 A · MCCB sd 0.1 s → เลือกตัดได้ · 2 × In → ตัด ≈ 10 s ตรงกราฟ
 - dimmer (ตามเวลา): RV1 5/30/50/70% → α ≈ 25/72/104/144° หลอด 97/70/35/5 W แรงดันหลอดตรงสูตร √(1 − α/π + sin2α/2π), 90% → ไม่จุดชนวน
   · scrlatch: กด S1 → 229 mA ค้างหลังปล่อย, S2 ตัด → ดับ, โหลด 10 mA < Ih → ไม่สลัก
+- mpanel: รีเลย์เฟสปกติ → START มอเตอร์ 7.5 kW 14.2 A, CT 20/5 → 3.55 A (หน้าปัด ×4), ปลด F2 → เฟสขาด K1 หลุด H2 ติด, ลำดับเฟสกลับ → สตาร์ทไม่ได้, เปิด S9 → CT ≈ 1.4 kV + เตือน, Q1 Ir 2 A → ทริป · MPCB 7.2 × Ir ≈ 10 s, 13 × In 5 ms
+- tr3 (Dyn11 22 kV/416 V 160 kVA): VX1 นำ VH1 30°, เฟส ≈ 239 V, เฉพาะฮีตเตอร์ X1–X0 → H1 = H2 ≈ 0.227 A, H3 ≈ 0, นิวทรัล 20.8 A · Dyn1 −30°, Yyn0 ≈ 0° (237–243 V)
+- cablecalc: W1 (C16 + 2.5 mm² 20 m, 12.8 A) ผ่าน 1.56% · W2 (C32 + 2.5 mm² 45 m, 24.9 A) → เกิน Iz 21 A, ไม่ได้รับการป้องกัน, แรงดันตก 6.8% → แนะนำ 6 mm²
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้
