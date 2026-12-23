@@ -141,6 +141,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 #task p{margin:8px 10px}
 #task .row,#task .tag,#task .anhint{margin-left:10px;margin-right:10px}
 #task .anhint{padding-bottom:8px}
+#task .tknav{position:sticky;bottom:0;background:var(--panel);margin:0;padding:6px 10px 8px;border-top:1px solid var(--line)}
 .exlist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .exlist .btn{text-align:left;padding:8px 12px}
 @media (max-width:600px){#task{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:45%}}
@@ -438,7 +439,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.23-5';
+const APP_VER = '2026.12.23-6';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -10440,8 +10441,9 @@ function lgDraw(){
   const el = $('#lgraph'), c = lgTarget(), pr = c && LG.on ? lgPairs(c) : null;
   $('#lglock').classList.toggle('on', !!LG.lock);
   $('#bLive').classList.toggle('on', LG.on);
-  if (!pr || $('#views').classList.contains('full')){ el.hidden = true; return; }
-  el.hidden = false; if (LG.id !== c.id){ LG.id = c.id; LG.ph = []; lgRec(); }
+  const tk = $('#task'), tkTop = v => { if (!phone()) tk.style.top = v; };   // การ์ดแบบฝึกหัด/บทเรียนเลื่อนลงใต้กราฟสด ไม่ให้ทับกัน
+  if (!pr || $('#views').classList.contains('full')){ el.hidden = true; tkTop(''); return; }
+  el.hidden = false; tkTop((el.offsetTop + el.offsetHeight + 8) + 'px'); if (LG.id !== c.id){ LG.id = c.id; LG.ph = []; lgRec(); }
   const R = RES.comp[c.id], f = RES.f || 50, w = 2*Math.PI*f, three = pr.length === 3;
   const ac = pr.some(([v, i]) => Math.hypot(v.r || 0, v.i || 0) > 1e-3 || Math.hypot(i.r || 0, i.i || 0) > 1e-6);
   // สัญญาณตามเวลา
@@ -11125,7 +11127,7 @@ function solveNow(){ needSolve = true; settle(); }
 const exR = c => RES.comp[c.id] || {};
 const exAll = t => S.comps.filter(c => c.t === t);
 const EXER = [
-  {id:'led', nm:'1. LED พอดีกระแส', lv:'ง่าย',
+  {id:'led', cat:'วงจรพื้นฐาน', nm:'1. LED พอดีกระแส', lv:'ง่าย',
    desc:'แบตเตอรี่ 9 V ขับ LED สีแดง (Vf ≈ 2 V) ให้ได้กระแส 15 mA (±2 mA) โดยเพิ่มตัวต้านทานจำกัดกระแสเพียง 1 ตัว และต้องไม่มีคำเตือนใด ๆ',
    hint:'R = (9 − 2) ÷ 0.015 ≈ 470 Ω · อย่าลืมเลือกพิกัดกำลังให้พอ (P = I²R)',
    start:() => build((C, W) => { C('bat', 2, 5, {r:1, n:'B1', V:9}); C('led', 8, 5, {r:1, n:'D1', col:'red'}); W([2,4],[2,2],[4,2]); W([8,6],[8,8],[2,8],[2,6]); }),
@@ -11197,20 +11199,216 @@ const EXER = [
        return Math.abs(fr - 0.632) <= 0.06 ? [true, `หลัง 1 s ตัวเก็บประจุได้ ${fmt(v, 'V')} = ${(fr*100).toFixed(0)}% ของ ${b.V} V → τ ≈ 1 s ✓`]
          : [false, `หลัง 1 s ได้ ${fmt(v, 'V')} = ${(fr*100).toFixed(0)}% (ควรเป็น ≈ 63%) → τ ${fr > 0.632 ? 'น้อย' : 'มาก'}เกินไป`]; }
      finally { s1.on = false; c._vc = c._vc2 = 0; needSolve = true; settle(); running = wasRun; } }},
+  {id:'pfcx', cat:'ไฟฟ้ากำลัง', nm:'7. แก้ PF มอเตอร์ให้ ≥ 0.95', lv:'ปานกลาง',
+   desc:'มอเตอร์ M1 0.75 kW (PF 0.65) มีตัวเก็บประจุ C1 ต่อผ่าน S1 แต่ค่าน้อยเกินไป — ปรับค่า C1 (µF) ให้ PF ที่ PM1 อยู่ระหว่าง 0.95–1.00 แบบล้าหลัง (ไม่ชดเชยเกินจนนำหน้า) โดย S1 ต้องสับอยู่',
+   hint:'Qc = P × (tan φ1 − tan φ2): P ≈ 1.07 kW, tan(acos 0.65) = 1.17, tan(acos 0.97) = 0.25 → Qc ≈ 0.98 kvar → C = Qc ÷ (2π·50·230²) ≈ 59 µF',
+   start:() => { const o = EX.pfc.f(); for (const c of o.comps){ if (c.n === 'C1') c.C = 5; if (c.n === 'S1') c.on = true; } return o; },
+   sol:() => { const o = EX.pfc.f(); for (const c of o.comps){ if (c.n === 'C1') c.C = 60; if (c.n === 'S1') c.on = true; } return o; },
+   check(){ return exSandbox(() => { const pm = exFind('PM1'), s1 = exFind('S1'), m1 = exFind('M1'); if (!pm || !m1) return [false, 'ต้องมี PM1 และมอเตอร์ M1'];
+     if (!s1 || !s1.on) return [false, 'ต้องสับ S1 ให้ C1 ต่ออยู่']; exRun(3); const r = exR(pm), S0 = Math.hypot(r.P || 0, r.Q || 0), pf = S0 > 1 ? (r.P || 0)/S0 : 0;
+     if (!m1._run) return [false, 'มอเตอร์ M1 ไม่หมุน'];
+     if ((r.Q || 0) < -5) return [false, `ชดเชยเกิน — PF ${pf.toFixed(3)} นำหน้า (Q = ${fmt(r.Q, 'var')}) ลดค่า C1`];
+     return pf >= 0.95 ? [true, `PF = ${pf.toFixed(3)} ล้าหลัง · กระแส PM1 ${fmt(r.I, 'A')} ✓`] : [false, `PF = ${pf.toFixed(3)} ยังต่ำกว่า 0.95 — เพิ่มค่า C1`]; }); }},
+  {id:'cablex', cat:'ไฟฟ้ากำลัง', nm:'8. เลือกสายและเบรกเกอร์ตาม วสท.', lv:'ปานกลาง',
+   desc:'วงจร 2 จ่ายเครื่องทำน้ำอุ่น HT2 6 kW ผ่าน F2 และสาย W2 ยาว 45 m — แก้ขนาดสาย/พิกัดเบรกเกอร์ให้ผ่าน วสท.: Ib ≤ In ≤ Iz และแรงดันตกทั้งวงจร ≤ 3% (ห้ามลดโหลดหรือความยาวสาย)',
+   hint:'Ib ≈ 26 A → เบรกเกอร์ 32 A → สายต้องมี Iz ≥ 32 A (≥ 6 mm²) และแรงดันตก 2 × I × ρL/A ≤ 6.9 V → A ≥ 5.8 mm²',
+   start:() => EX.cablecalc.f(),
+   sol:() => { const o = EX.cablecalc.f(); for (const c of o.comps) if (c.n === 'W2') c.A = 6; return o; },
+   check(){ needSolve = true; settle(); const w = exFind('W2'), h = exFind('HT2'); if (!w || !h) return [false, 'ต้องมีสาย W2 และ HT2'];
+     if (+w.len < 45) return [false, 'ห้ามลดความยาวสาย W2 (45 m)']; const P = exR(h).P || 0; if (P < 1000) return [false, 'HT2 ไม่ได้รับไฟ — ต้องจ่ายเครื่องทำน้ำอุ่น 6 kW'];
+     const K = cableCheck(w); if (!K.P) return [false, 'ไม่พบเบรกเกอร์ป้องกันสาย W2'];
+     if (K.In < K.Ib) return [false, `เบรกเกอร์ ${K.In} A เล็กกว่ากระแสใช้งาน ${fmt(K.Ib, 'A')}`];
+     if (K.In > K.Iz + 1e-6) return [false, `เบรกเกอร์ ${K.In} A > พิกัดสาย Iz ${fmt(K.Iz, 'A')} — สายไม่ได้รับการป้องกัน`];
+     if (K.vd > K.lim) return [false, `แรงดันตก ${K.vd.toFixed(2)}% เกิน ${K.lim}%`];
+     if (P < 5500) return [false, `HT2 ได้กำลัง ${fmt(P, 'W')} — ห้ามลดโหลด (ต้องจ่าย 6 kW)`];
+     return [true, `Ib ${fmt(K.Ib, 'A')} ≤ In ${K.In} A ≤ Iz ${fmt(K.Iz, 'A')} · แรงดันตก ${K.vd.toFixed(2)}% ✓`]; }},
+  {id:'plcss', cat:'PLC', nm:'9. PLC: สตาร์ท-สต็อปแบบค้างสถานะ', lv:'ง่าย',
+   desc:'เขียนโปรแกรม PLC (แลดเดอร์หรือข้อความ) ให้กด START (I0) แล้วหลอด H1 (Q0) ติดค้างแม้ปล่อยปุ่ม กด STOP (I1 — ปุ่ม NC: ปกติ I1 = 1) แล้วดับ และถ้ากดพร้อมกัน STOP ต้องชนะ',
+   hint:'วงจรค้างสถานะ (self-holding): Q0 := (I0 OR Q0) AND I1 · แลดเดอร์: [I0] ขนาน [Q0] ต่ออนุกรม [I1 แบบ NO] → (Q0)',
+   start:() => exPlcBase(), sol:() => exPlcBase({mode:'lad', txt:'Q0 := (I0 OR Q0) AND I1\n', lad:[{cmt:'สตาร์ท-สต็อป ค้างด้วย Q0', rows:[
+     {cells:[nc('NO','I0'), nc('NO','I1'), null, null, null, null, null], out:{k:'OUT', a:'Q0'}}, {cells:[nc('NO','Q0'), null, null, null, null, null, null], out:null}], links:[[false,true,false,false,false,false,false,false]]}]}),
+   check(){ return exSandbox(() => { const st = [], on = () => (exR(exFind('H1')).P || 0) > 1; exRun(0.5); st.push(on());
+     exPress('START', 0.3); exRun(0.6); st.push(on()); exPress('STOP', 0.3); exRun(0.4); st.push(on()); exRun(0.5); st.push(on());
+     exFind('START')._pr = exFind('STOP')._pr = true; needSolve = true; exRun(0.4); st.push(on()); exFind('START')._pr = exFind('STOP')._pr = false; needSolve = true; exRun(0.3);
+     const ok = !st[0] && st[1] && !st[2] && !st[3] && !st[4];
+     return ok ? [true, 'กด START → ติดค้าง, กด STOP → ดับ, กดพร้อมกัน STOP ชนะ ✓'] : [false, ['ตอนเริ่ม H1 ต้องดับ', 'กด START แล้วปล่อย H1 ต้องติดค้าง', 'กด STOP แล้ว H1 ต้องดับ', 'ปล่อย STOP แล้ว H1 ต้องยังดับ', 'กด START พร้อม STOP — STOP ต้องชนะ (H1 ดับ)'][[!st[0], st[1], !st[2], !st[3], !st[4]].indexOf(false)]]; }); }},
+  {id:'plctmr', cat:'PLC', nm:'10. PLC: หน่วงเวลา 3 วินาที (TON)', lv:'ง่าย',
+   desc:'กด START (I0) ค้างไว้ หลอด H1 (Q0) ต้องติดหลังจากกดค้างครบ 3 s (ก่อน 3 s ต้องดับ) และดับทันทีเมื่อปล่อยปุ่ม',
+   hint:'ไทเมอร์หน่วงติด: T0 := TON(I0, 3) แล้ว Q0 := T0 · แลดเดอร์ใช้คอยล์ TON ที่ T0 ค่าตั้ง 3 s แล้วใช้หน้าสัมผัส T0 สั่ง Q0',
+   start:() => exPlcBase(), sol:() => exPlcBase({mode:'txt', txt:'T0 := TON(I0, 3)\nQ0 := T0\n', lad:[emptyRung()]}),
+   check(){ return exSandbox(() => { const on = () => (exR(exFind('H1')).P || 0) > 1, st = []; exRun(0.3);
+     exFind('START')._pr = true; needSolve = true; exRun(2.5); st.push(on()); exRun(0.8); st.push(on()); exFind('START')._pr = false; needSolve = true; exRun(0.3); st.push(on());
+     const ok = !st[0] && st[1] && !st[2];
+     return ok ? [true, 'กดค้าง 2.5 s ยังดับ, 3.3 s ติด, ปล่อยแล้วดับ ✓'] : [false, ['กดค้าง 2.5 s แล้ว H1 ต้องยังดับ', 'กดค้างเกิน 3 s แล้ว H1 ต้องติด', 'ปล่อยปุ่มแล้ว H1 ต้องดับ'][[!st[0], st[1], !st[2]].indexOf(false)]]; }); }},
+  {id:'plccnt', cat:'PLC', nm:'11. PLC: นับครบ 3 ครั้ง (CTU)', lv:'ปานกลาง',
+   desc:'นับจำนวนครั้งที่กด START (I0) — ครบ 3 ครั้ง หลอด H1 (Q0) ติด · กด STOP (I1 แบบ NC) รีเซ็ตตัวนับ หลอดดับ',
+   hint:'ตัวนับขึ้น: C0 := CTU(I0, NOT I1, 3) แล้ว Q0 := C0 (STOP เป็น NC → กดแล้ว I1 = 0 จึงใช้ NOT I1 เป็นรีเซ็ต)',
+   start:() => exPlcBase(), sol:() => exPlcBase({mode:'txt', txt:'C0 := CTU(I0, NOT I1, 3)\nQ0 := C0\n', lad:[emptyRung()]}),
+   check(){ return exSandbox(() => { const on = () => (exR(exFind('H1')).P || 0) > 1, st = []; exRun(0.3);
+     exPress('START', 0.2); exRun(0.2); exPress('START', 0.2); exRun(0.2); st.push(on()); exPress('START', 0.2); exRun(0.3); st.push(on()); exPress('STOP', 0.2); exRun(0.3); st.push(on());
+     exPress('START', 0.2); exRun(0.3); st.push(on());
+     const ok = !st[0] && st[1] && !st[2] && !st[3];
+     return ok ? [true, 'กด 2 ครั้งยังดับ, ครั้งที่ 3 ติด, STOP รีเซ็ต ✓'] : [false, ['กด 2 ครั้ง H1 ต้องยังดับ', 'กดครบ 3 ครั้ง H1 ต้องติด', 'กด STOP แล้วต้องรีเซ็ต (H1 ดับ)', 'หลังรีเซ็ตกดครั้งเดียว H1 ต้องยังดับ'][[!st[0], st[1], !st[2], !st[3]].indexOf(false)]]; }); }},
+  {id:'ardblink', cat:'Arduino', nm:'12. Arduino: กะพริบ 1 Hz', lv:'ง่าย',
+   desc:'เขียนโค้ดให้ LED ที่ขา 13 กะพริบ ติด 0.5 s ดับ 0.5 s ต่อเนื่อง (คาบ 1 s) แล้วกด "อัปโหลด" ในตัวเขียนโปรแกรม',
+   hint:'setup(): pinMode(13, OUTPUT); · loop(): digitalWrite(13, HIGH); delay(500); digitalWrite(13, LOW); delay(500);',
+   start:() => exArdBase('blink'), sol:() => exArdBase('blink', 'void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}\n'),
+   check(){ return exSandbox(() => { const d = exFind('D1'), ed = [], dt = 0.02; let last = null, hi = 0, n = 0;
+     for (let k = 0; k < 250; k++){ step(dt); const on = Math.abs(((exR(d).i || {}).d) || 0) > 0.002; if (k > 25){ n++; if (on) hi++; } if (last !== null && on && !last) ed.push(simT); last = on; }
+     if (ed.length < 2) return [false, `LED ไม่กะพริบ (ขอบขาขึ้น ${ed.length} ครั้งใน 5 s) — ตรวจ pinMode และ delay`];
+     const T0 = (ed[ed.length - 1] - ed[0])/(ed.length - 1), du = hi/n;
+     if (Math.abs(T0 - 1) > 0.12) return [false, `คาบ ${T0.toFixed(2)} s — ต้องเป็น 1 s (ติด 0.5 + ดับ 0.5)`];
+     if (Math.abs(du - 0.5) > 0.12) return [false, `ติดอยู่ ${(du*100).toFixed(0)}% ของเวลา — ต้องติดครึ่งหนึ่ง`];
+     return [true, `คาบ ${T0.toFixed(2)} s · ติด ${(du*100).toFixed(0)}% ✓`]; }); }},
+  {id:'ardbtn', cat:'Arduino', nm:'13. Arduino: ปุ่มกดสลับไฟ (toggle)', lv:'ปานกลาง',
+   desc:'ปุ่ม S1 ต่อระหว่างขา 2 กับ GND (ใช้ INPUT_PULLUP: ไม่กด = HIGH, กด = LOW) — กดแล้วปล่อยหนึ่งครั้ง LED ขา 13 สลับติด/ดับ',
+   hint:'จำค่าเดิมของปุ่ม: ถ้าเดิม HIGH และตอนนี้ LOW (ขอบกด) → on = !on; digitalWrite(13, on);',
+   start:() => exArdBase('btn'), sol:() => exArdBase('btn', 'bool on = false;\nint last = HIGH;\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  int b = digitalRead(2);\n  if (last == HIGH && b == LOW) {\n    on = !on;\n    digitalWrite(13, on ? HIGH : LOW);\n  }\n  last = b;\n  delay(20);\n}\n'),
+   check(){ return exSandbox(() => { const on = () => Math.abs(((exR(exFind('D1')).i || {}).d) || 0) > 0.002, st = []; exRun(0.5); st.push(on());
+     exPress('S1', 0.3); exRun(0.4); st.push(on()); exPress('S1', 0.3); exRun(0.4); st.push(on()); exPress('S1', 0.3); exRun(0.4); st.push(on());
+     const ok = !st[0] && st[1] && !st[2] && st[3];
+     return ok ? [true, 'กดครั้งที่ 1 ติด, 2 ดับ, 3 ติด ✓'] : [false, ['ตอนเริ่ม LED ต้องดับ', 'กดครั้งแรก LED ต้องติด (ค้างไว้หลังปล่อย)', 'กดครั้งที่ 2 LED ต้องดับ', 'กดครั้งที่ 3 LED ต้องติดอีก'][[!st[0], st[1], !st[2], st[3]].indexOf(false)]]; }); }},
+  {id:'ardpot', cat:'Arduino', nm:'14. Arduino: หรี่ LED ด้วย pot', lv:'ปานกลาง',
+   desc:'อ่านค่า pot RV1 ที่ A0 (0–1023) แล้วสั่งความสว่าง LED ที่ขา 9 ด้วย PWM (0–255) ให้แปรตามกัน: หมุน 20% → PWM ≈ 20%, 80% → ≈ 80%',
+   hint:'int v = analogRead(A0); analogWrite(9, map(v, 0, 1023, 0, 255)); หรือ analogWrite(9, v / 4);',
+   start:() => exArdBase('pot'), sol:() => exArdBase('pot', 'void setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  int v = analogRead(A0);\n  analogWrite(9, map(v, 0, 1023, 0, 255));\n  delay(20);\n}\n'),
+   check(){ return exSandbox(() => { const rv = exFind('RV1'), u = exFind('U1'), du = []; if (!rv || !u) return [false, 'ต้องมี RV1 และบอร์ด U1'];
+     for (const p of [20, 80]){ rv.pos = p; needSolve = true; exRun(0.6); const st = u._vm && u._vm.pins && u._vm.pins[9]; du.push(st ? (st.pwm != null ? st.pwm : st.v ? 1 : 0) : 0); }
+     if (du.every(x => Math.abs(x - 0.2) < 0.06 || Math.abs(x - 0.8) < 0.06) && Math.abs(du[0] - 0.2) < 0.06 && Math.abs(du[1] - 0.8) < 0.06) return [true, `PWM 20% → ${(du[0]*100).toFixed(0)}%, 80% → ${(du[1]*100).toFixed(0)}% ✓`];
+     return [false, `pot 20% → PWM ${(du[0]*100).toFixed(0)}%, 80% → ${(du[1]*100).toFixed(0)}% — ต้องใกล้ 20% และ 80% (ใช้ analogWrite กับขา 9)`]; }); }},
 ];
+// ชุดทดสอบของแบบฝึกหัด: จำลองบนสำเนาวงจร แล้วคืนวงจร/เวลา/สถานะเดิมเสมอ
+const exFind = n => S.comps.find(c => c.n === n) || S.comps.find(c => c.t === 'k3' && c.ref === n);
+const exRun = sec => { for (let k = 0, N = Math.round(sec/0.05); k < N; k++) step(0.05); };
+const exPress = (n, sec) => { const c = exFind(n); if (!c) return; c._pr = true; needSolve = true; exRun(sec); c._pr = false; needSolve = true; };
+function exSandbox(fn){ const snap = ser(), keepT = simT, keepRun = running, keepTRD = {t:TRD.t, v:TRD.v, sig:TRD.sig, last:TRD.last}, keepSel = sel && sel.k === 'c' ? sel.c.id : null;
+  running = false;
+  try { load(snap); simT = 0; needSolve = true; settle(); return fn(); }
+  finally { load(snap); simT = keepT; Object.assign(TRD, keepTRD); running = keepRun; needSolve = true; settle();
+    if (keepSel != null){ const c = S.comps.find(o => o.id === keepSel); if (c) sel = {k:'c', c}; } } }
+// วงจรเริ่มต้นของโจทย์ PLC: ไฟ 230 V + PSU 24 V, START (I0, NO), STOP (I1, NC), หลอด H1 ที่ Q0
+function exPlcBase(prog){ return build((C, W) => {
+  C('src1', 2, 1, {n:'การไฟฟ้า'}); C('mcb', 2, 4, {r:1, n:'Q1', In:10}); W([2,2],[2,3]); W([2,5],[2,21]); W([3,2],[3,23]);
+  C('psu', 7, 8, {n:'PS1'}); W([2,7],[6,7]); W([3,6],[8,6],[8,7]); W([6,9],[6,10],[17,10]); W([8,9],[8,11],[15,11]);
+  const plc = C('plc', 18, 15, {n:'PLC1'}); W([13,13],[13,10]); W([14,13],[14,11]); W([15,13],[15,11]);
+  C('pb', 16, 12, {r:1, n:'START'}); C('pbnc', 17, 12, {r:1, n:'STOP'}); W([16,10],[16,11]); W([17,10],[17,11]);
+  W([13,17],[13,21],[2,21]); C('lamp', 14, 19, {r:1, n:'H1', V:230, P:5}); W([14,17],[14,18]); W([14,20],[14,23],[3,23]);
+  plc.prog = prog || {mode:'lad', lad:[emptyRung()], txt:'// เขียนโปรแกรมแบบข้อความ (หรือสลับไปใช้แลดเดอร์)\n'}; }); }
+// วงจรเริ่มต้นของโจทย์ Arduino: Uno + LED (ขา 13 หรือ 9) + ปุ่ม/pot ตามโจทย์
+function exArdBase(kind, code){ return build((C, W) => {
+  const sk = '// ' + {blink:'ให้ LED ขา 13 กะพริบ 1 Hz', btn:'กด S1 (ขา 2) แล้ว LED ขา 13 สลับติด/ดับ', pot:'หมุน RV1 (A0) แล้ว LED ขา 9 หรี่/สว่างตาม'}[kind] + '\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n';
+  C('uno', 10, 4, {n:'U1', code:code || sk});
+  const lp = kind === 'pot' ? 11 : 15;   // ขา LED
+  W([lp,2],[lp,0],[lp + 1,0]); C('res', lp + 2, 0, {n:'R1', R:220}); W([lp + 3,0],[lp + 4,0]); C('led', lp + 5, 0, {n:'D1'}); W([lp + 6,0],[lp + 7,0],[lp + 7,8],[6,8],[6,6]);
+  if (kind === 'btn'){ W([4,2],[4,1],[2,1],[2,2]); C('pb', 2, 3, {r:1, n:'S1'}); W([2,4],[2,8],[6,8]); }
+  if (kind === 'pot'){ C('pot', 9, 11, {n:'RV1', pos:50}); W([9,10],[9,6]); W([8,10],[8,8]); W([10,10],[10,9],[4,9],[4,6]); } }); }
 let EXCUR = null;
 function exOpen(){ modal(`<h3>แบบฝึกหัด</h3>
   <h4 style="margin:6px 0 2px">🔧 โหมดหาจุดเสีย</h4><p class="anhint">ซ่อนความผิดปกติ (สายขาด, ฟิวส์ขาด, คอยล์ขาด, หน้าสัมผัสไหม้/เชื่อมติด, จุดต่อหลวม…) ในวงจร แล้วหาเองด้วยมิเตอร์และสโคป</p>
   <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">จำนวนจุดเสีย <select id="tsn"><option>1</option><option>2</option><option>3</option></select>
     <button class="btn on" data-ts="go">สุ่มในวงจรที่เปิดอยู่</button><button class="btn" data-ts="teach">ครูวางจุดเสียเอง</button></div>
   <div class="row" style="flex-wrap:wrap;gap:6px">วงจรฝึก: ${[['dol','สตาร์ทตรง DOL'],['stair','ไฟบันได'],['home','ไฟบ้าน'],['stardelta','สตาร์-เดลต้า'],['mixed','วงจรผสม DC']].filter(([k]) => EX[k]).map(([k, t]) => `<button class="btn" data-tsx="${k}">${t}</button>`).join('')}</div>
-  <h4 style="margin:12px 0 2px">🎓 โจทย์ต่อวงจร</h4><p class="anhint">เลือกโจทย์ → แอปจะเปิดวงจรเริ่มต้นให้ ต่อวงจรให้ครบแล้วกด "ตรวจคำตอบ" (ตรวจจากผลจำลองจริง)</p>
-  <div class="exlist">${EXER.map(e => `<button class="btn" data-ex="${e.id}"><b>${esc(e.nm)}</b> <span class="anhint">${e.lv}${exDone(e.id) ? ' · ✓ ผ่านแล้ว' : ''}</span></button>`).join('')}</div>
+  <h4 style="margin:12px 0 2px">📘 บทเรียนทีละขั้น</h4><p class="anhint">อธิบายทีละขั้น ให้ลงมือทำบนวงจรจริง แล้วตอบคำถามจากค่าที่วัดได้ — ตรวจให้อัตโนมัติ</p>
+  <div class="exlist">${LESSONS.map(L => { const d = lsDone(L.id); return `<button class="btn" data-ls="${L.id}"><b>${esc(L.nm)}</b> <span class="anhint">${L.steps.length} ขั้น${d >= L.steps.length ? ' · ✓ จบแล้ว' : d ? ' · ทำถึงขั้น ' + d : ''}</span></button>`; }).join('')}</div>
+  <h4 style="margin:12px 0 2px">🎓 โจทย์</h4><p class="anhint">เลือกโจทย์ → แอปจะเปิดวงจรเริ่มต้นให้ ต่อวงจร/เขียนโปรแกรมให้ครบแล้วกด "ตรวจคำตอบ" (ตรวจจากผลจำลองจริง)</p>
+  ${[...new Set(EXER.map(e => e.cat || 'วงจรพื้นฐาน'))].map(cat => `<div class="anhint" style="margin-top:6px;font-weight:600">${esc(cat)}</div><div class="exlist">${EXER.filter(e => (e.cat || 'วงจรพื้นฐาน') === cat).map(e => `<button class="btn" data-ex="${e.id}"><b>${esc(e.nm)}</b> <span class="anhint">${e.lv}${exDone(e.id) ? ' · ✓ ผ่านแล้ว' : ''}</span></button>`).join('')}</div>`).join('')}
   <div class="row"><button class="btn" data-m="close">ปิด</button></div>`); }
+/* ---------- บทเรียนทีละขั้น ----------
+   ขั้น = {t ข้อความ (HTML), go() ทำเมื่อเข้าขั้น, ok() ตรวจอัตโนมัติ (ทุก 0.4 s), q คำถาม {mc:[ตัวเลือก], ans} | {num:true, ans:ค่า|() => ค่า, tol, u}, x คำอธิบายหลังผ่าน}
+   ขั้นที่ไม่มี ok/q = อ่านแล้วกดถัดไป */
+const lsC = n => S.comps.find(c => c.n === n) || S.comps.find(c => c.t === 'k3' && c.ref === n);
+const lsRv = n => RES.comp[(lsC(n) || {}).id] || {};
+const lsSel = n => { const c = lsC(n); if (c){ sel = {k:'c', c}; refreshUI(); } };
+const lsPF = n => { const r = lsRv(n), S0 = Math.hypot(r.P || 0, r.Q || 0); return S0 > 1 ? Math.abs(r.P || 0)/S0 : 0; };
+const LESSONS = [
+  {id:'ohm', nm:'กฎของโอห์มและกำลังไฟฟ้า (วงจรอนุกรม)', ex:'series', steps:[
+    {t:'วงจรนี้มีแบตเตอรี่ B1 12 V ต่ออนุกรมกับหลอด 6 V 1.5 W สองดวงและแอมมิเตอร์ A1 · กด <b>▶ รัน</b> เพื่อเริ่มจำลอง', ok:() => running && simT > 0.3},
+    {t:'หลอดแต่ละดวงมีความต้านทาน R = V²/P = 6²/1.5 = 24 Ω · <b>A1 อ่านกระแสได้เท่าไร?</b> (ดูตัวเลขข้าง A1)', q:{num:true, ans:() => lsRv('A1').Ir, tol:0.03, u:'A'},
+     x:'I = V/R<sub>รวม</sub> = 12 ÷ (24 + 24) = 0.25 A — กระแสเท่ากันทุกจุดในวงจรอนุกรม'},
+    {t:'แตะหลอด H1 แล้วดูแรงดันในแผงข้อมูล (หรือใช้ปุ่ม "มิเตอร์" จิ้มคร่อม H1) · <b>แรงดันคร่อม H1 กี่โวลต์?</b>', go:() => lsSel('H1'), q:{num:true, ans:() => lsRv('H1').Vr, tol:0.03, u:'V'},
+     x:'V = I × R = 0.25 × 24 = 6 V — แรงดันแบ่งตามสัดส่วนความต้านทาน รวมกันได้เท่าแหล่งจ่าย'},
+    {t:'แตะแบตเตอรี่ B1 แล้วเปลี่ยน <b>แรงดันเป็น 9 V</b> ในแผงข้อมูล', ok:() => Math.abs(+(lsC('B1') || {}).V - 9) < 0.01},
+    {t:'<b>กระแสใหม่ที่ A1 อ่านได้เท่าไร?</b>', q:{num:true, ans:() => lsRv('A1').Ir, tol:0.03, u:'A'}, x:'I = 9 ÷ 48 = 0.1875 A — กระแสแปรผันตรงกับแรงดันเมื่อความต้านทานคงที่ (กฎของโอห์ม)'},
+    {t:'<b>กำลังไฟฟ้ารวมที่แบตเตอรี่จ่ายเท่าไร?</b> (P = V × I)', q:{num:true, ans:() => 9*lsRv('A1').Ir, tol:0.04, u:'W'}, x:'P = 9 × 0.1875 ≈ 1.69 W = I²R รวม — หลอดแต่ละดวงได้ 0.84 W จึงหรี่กว่าพิกัด 1.5 W'},
+    {t:'🎉 จบบทเรียน: V = IR, วงจรอนุกรมกระแสเท่ากันทุกจุด แรงดันแบ่งตามความต้านทาน และ P = VI = I²R'}]},
+  {id:'pf', nm:'การแก้ค่าตัวประกอบกำลัง (PF) ด้วยตัวเก็บประจุ', ex:'pfc', steps:[
+    {t:'มอเตอร์ M1 (0.75 kW, PF 0.65) ต่อกับไฟบ้านผ่านพาวเวอร์มิเตอร์ PM1 · ตัวเก็บประจุ C1 รอสับด้วย S1 · กด <b>▶ รัน</b> แล้วรอมอเตอร์หมุน', ok:() => running && simT > 2},
+    {t:'แตะ PM1 แล้วดูค่าในแผงข้อมูล (หรือเปิด "กราฟสด") · <b>PF ที่ PM1 วัดได้ประมาณเท่าไร?</b>', go:() => lsSel('PM1'), q:{mc:['≈ 0.65 (ล้าหลัง)', '≈ 0.95', '1.00'], ans:0},
+     x:'มอเตอร์ต้องใช้กระแสสร้างสนามแม่เหล็ก (กำลังรีแอกทีฟ Q) ซึ่งล้าหลังแรงดัน 90° — กระแสส่วนนี้ไม่ทำงานแต่ไหลในสายด้วย'},
+    {t:'<b>กระแสที่ PM1 วัดได้กี่แอมป์?</b>', q:{num:true, ans:() => lsRv('PM1').I, tol:0.04, u:'A'}},
+    {t:'แตะ <b>S1</b> เพื่อสับตัวเก็บประจุ C1 เข้าขนานกับมอเตอร์', ok:() => !!(lsC('S1') || {}).on},
+    {t:'ดู PM1 อีกครั้ง · <b>กระแสในสายจ่าย (PM1) เปลี่ยนไปอย่างไร?</b>', go:() => lsSel('PM1'), q:{mc:['ลดลง', 'เพิ่มขึ้น', 'เท่าเดิม'], ans:0},
+     x:'ตัวเก็บประจุจ่ายกระแสรีแอกทีฟที่นำหน้า 90° หักล้างกับส่วนล้าหลังของมอเตอร์ → กระแสในสายลดลง PF ขึ้นเป็น ≈ 0.97'},
+    {t:'แตะมอเตอร์ M1 · <b>กระแสของมอเตอร์เองเปลี่ยนไปอย่างไร?</b>', go:() => lsSel('M1'), q:{mc:['ลดลง', 'เพิ่มขึ้น', 'เท่าเดิม'], ans:2},
+     x:'C1 ต่อขนาน มอเตอร์ยังได้แรงดันเท่าเดิม จึงกินกระแสเท่าเดิม — ที่ลดคือกระแสในสายจากแหล่งจ่ายถึงจุดต่อ C เท่านั้น'},
+    {t:'<b>กำลังจริง (W) ที่ PM1 วัดได้เปลี่ยนไปอย่างไร?</b>', go:() => lsSel('PM1'), q:{mc:['ลดลงมาก', 'เพิ่มขึ้น', 'เท่าเดิม'], ans:2},
+     x:'ตัวเก็บประจุ (อุดมคติ) ไม่กินกำลังจริง — ประโยชน์คือสายเล็กลง, แรงดันตกลดลง, หม้อแปลงจ่ายได้มากขึ้น และไม่โดนค่าปรับ PF ต่ำ'},
+    {t:'🎉 จบบทเรียน · ลองต่อ: "แบบฝึกหัด 7" ให้คำนวณค่า C เอง หรือดูตัวอย่าง "ตู้ PFC 3 เฟสอัตโนมัติ"'}]},
+  {id:'sd', nm:'สตาร์ทมอเตอร์แบบสตาร์-เดลต้า', ex:'stardelta', steps:[
+    {t:'วงจรนี้มี K1 (คอนแทกเตอร์หลัก), K2 (ต่อสตาร์), K3 (ต่อเดลต้า) และไทเมอร์ KT1 5 s · กด <b>▶ รัน</b>', ok:() => running},
+    {t:'กดปุ่ม <b>START</b>', ok:() => !!(lsC('K1') || {})._on},
+    {t:'<b>ตอนเริ่มสตาร์ท คอนแทกเตอร์ตัวไหนทำงานคู่กับ K1?</b>', q:{mc:['K2 (ต่อสตาร์)', 'K3 (ต่อเดลต้า)', 'ทั้ง K2 และ K3'], ans:0},
+     x:'ต่อสตาร์ ขดลวดแต่ละชุดได้แรงดัน 230 V (400/√3) จึงกินกระแสและแรงบิดเหลือ ≈ 1/3 ของการต่อเดลต้าตรง'},
+    {t:'<b>กระแสสตาร์ทตอนต่อสตาร์เทียบกับการสตาร์ทตรงแบบเดลต้าเป็นเท่าไร?</b>', q:{mc:['≈ 1/3', '≈ 1/2', 'เท่ากัน', '≈ 3 เท่า'], ans:0}},
+    {t:'รอไทเมอร์ KT1 ครบ 5 s — K2 จะหลุดแล้ว K3 ต่อเป็นเดลต้า', ok:() => !!(lsC('K3') || {})._on},
+    {t:'แตะโอเวอร์โหลด F4 · <b>กระแสสายขณะเดินเดลต้ากี่แอมป์?</b>', go:() => lsSel('F4'), q:{num:true, ans:() => Math.max(...(lsRv('F4').Ip || [0])), tol:0.05, u:'A'},
+     x:'มอเตอร์ 7.5 kW ที่ 400 V กินกระแสพิกัด ≈ 14 A — ตั้งโอเวอร์โหลดที่กระแสพิกัดมอเตอร์'},
+    {t:'<b>ทำไมวงจรคอยล์ K2 และ K3 ต้องมีหน้าสัมผัส NC ของกันและกัน (อินเตอร์ล็อก)?</b>', q:{mc:['กันไม่ให้ทำงานพร้อมกัน — จะลัดวงจรระหว่างเฟส', 'ช่วยประหยัดไฟ', 'ให้มอเตอร์หมุนเร็วขึ้น'], ans:0}},
+    {t:'🎉 จบบทเรียน · ลองกดปุ่มหยุดฉุกเฉิน S0 หรือปลดเบรกเกอร์เฟสเดียว (เฟสขาด) แล้วสังเกตโอเวอร์โหลด'}]},
+  {id:'earth', nm:'ระบบสายดิน TN-S / TT และเครื่องตัดไฟรั่ว', ex:'earthing', steps:[
+    {t:'มีเครื่องใช้ไฟฟ้าโครงโลหะ 3 เครื่อง: EQ1 ระบบ TN-S (สายดินกลับนิวทรัล), EQ2 ระบบ TT (หลักดิน 50 Ω), EQ3 TT + RCD 30 mA · กด <b>▶ รัน</b>', ok:() => running},
+    {t:'แตะ EQ1 แล้วตั้ง "ฉนวนเสีย" เป็น <b>L ลัดโครง</b> ในแผงข้อมูล', go:() => lsSel('EQ1 TN-S'), ok:() => (lsC('EQ1 TN-S') || {}).flt === 'L'},
+    {t:'<b>เบรกเกอร์ F1 เป็นอย่างไร?</b>', q:{mc:['ตัดทันที', 'ไม่ตัด'], ans:0}, x:'TN-S: กระแสลัดไหลกลับทางสาย PE ซึ่งความต้านทานต่ำมาก → กระแสหลายร้อยแอมป์ เบรกเกอร์ตัดด้วยขดแม่เหล็กทันที'},
+    {t:'แตะ EQ2 แล้วตั้ง "ฉนวนเสีย" เป็น <b>L ลัดโครง</b>', go:() => lsSel('EQ2 TT'), ok:() => (lsC('EQ2 TT') || {}).flt === 'L'},
+    {t:'ดูแผงข้อมูลของ EQ2 · <b>แรงดันสัมผัสที่โครงเทียบดินกี่โวลต์?</b>', q:{num:true, ans:() => lsRv('EQ2 TT').Vt, tol:0.06, u:'V'},
+     x:'กระแสลัดต้องไหลผ่านหลักดิน RA (50 Ω) กลับหม้อแปลง (5 Ω) → แค่ ≈ 4 A เบรกเกอร์ 16 A ไม่ตัด และโครงมีแรงดันอันตรายค้างอยู่'},
+    {t:'<b>F2 ตัดหรือไม่?</b>', q:{mc:['ไม่ตัด — กระแสลัดลงดินน้อยกว่าที่เบรกเกอร์ตัด', 'ตัดทันที'], ans:0}},
+    {t:'แตะ EQ3 แล้วตั้ง "ฉนวนเสีย" เป็น <b>L ลัดโครง</b>', go:() => lsSel('EQ3 TT+RCD'), ok:() => (lsC('EQ3 TT+RCD') || {}).flt === 'L'},
+    {t:'<b>RCD3 ทำอะไร?</b>', q:{mc:['ตัดไฟ เพราะกระแสไหลออก–กลับไม่เท่ากัน (รั่วลงดิน ≥ 30 mA)', 'ไม่ตัด เพราะกระแสน้อยกว่า 16 A'], ans:0},
+     x:'RCD วัดผลต่างกระแส L กับ N — กระแสรั่วลงดินเพียง 30 mA ก็ตัด จึงใช้ป้องกันไฟดูดได้แม้ระบบ TT'},
+    {t:'🎉 จบบทเรียน: TN-S อาศัยเบรกเกอร์ตัด, TT ต้องมี RCD · ลองใช้มิเตอร์โหมดโอห์ม/ฉนวน วัดสาย PE หลังตัดไฟ'}]},
+];
+const LS = {on:false, L:null, i:0, ok:false, msg:'', bad:0, sel:-1};
+function lsDone(id, n){ try { const k = 'circuit-lab-ls', o = JSON.parse(localStorage.getItem(k) || '{}'); if (n != null && n > (o[id] || 0)){ o[id] = n; localStorage.setItem(k, JSON.stringify(o)); } return o[id] || 0; } catch (e){ return 0; } }
+function lsStart(id){ const L = LESSONS.find(x => x.id === id); if (!L) return; $('#modal').hidden = true; EXCUR = null; TS.on = false;
+  if (L.ex && EX[L.ex]) loadEx(L.ex); running = false; Object.assign(LS, {on:true, L, i:0}); lsEnter(0); }
+function lsEnter(i){ const st = LS.L.steps[i]; LS.i = i; LS.ok = !st.ok && !st.q; LS.msg = ''; LS.bad = 0; LS.sel = -1;
+  if (st.go) try { st.go(); } catch (e) {}
+  if (LS.ok) lsDone(LS.L.id, i + 1); lsCard(); }
+function lsAns(v){ const st = LS.L.steps[LS.i], q = st.q; if (!q || LS.ok) return;
+  let good = false;
+  if (q.mc){ LS.sel = v; good = v === q.ans; }
+  else { const a = typeof q.ans === 'function' ? q.ans() : q.ans, x = parseFloat(String(v).replace(',', '.')); good = isFinite(x) && Math.abs(x - a) <= Math.max(Math.abs(a)*(q.tol || 0.05), 1e-6);
+    if (!good) LS.msg = isFinite(x) ? `ยังไม่ใช่ — ลองวัดใหม่ (ค่าที่ตอบ ${x} ${q.u || ''})` : 'ใส่ตัวเลข'; }
+  if (good){ LS.ok = true; LS.msg = '✔ ถูกต้อง' + (q.num ? ` (${fmt(typeof q.ans === 'function' ? q.ans() : q.ans, q.u || '')})` : ''); lsDone(LS.L.id, LS.i + 1); }
+  else { LS.bad++; if (q.mc) LS.msg = 'ยังไม่ใช่ ลองดูค่าในวงจรอีกครั้ง'; }
+  lsCard(); }
+function lsPoll(){ if (!LS.on || LS.ok) return; const st = LS.L.steps[LS.i]; if (!st.ok) return;
+  let r = false; try { r = !!st.ok(); } catch (e) {} if (r){ LS.ok = true; LS.msg = '✔ เรียบร้อย'; lsDone(LS.L.id, LS.i + 1); lsCard(); } }
+setInterval(lsPoll, 400);
+function lsAct(a){ if (a === 'L:x'){ LS.on = false; $('#task').hidden = true; return; }
+  if (a === 'L:next' && LS.ok){ if (LS.i + 1 < LS.L.steps.length) lsEnter(LS.i + 1); else { LS.on = false; $('#task').hidden = true; toast('จบบทเรียน "' + LS.L.nm + '"'); } return; }
+  if (a === 'L:prev' && LS.i > 0){ lsEnter(LS.i - 1); return; }
+  if (a === 'L:skip'){ LS.ok = true; LS.msg = 'ข้ามขั้นนี้'; lsCard(); return; }
+  if (a === 'L:num'){ lsAns(($('#lsnum') || {}).value); return; }
+  if (a.startsWith('L:mc')) lsAns(+a.slice(4)); }
+function lsCard(){ const el = $('#task'); if (!LS.on){ if (!EXCUR && !TS.on) el.hidden = true; return; }
+  const L = LS.L, st = L.steps[LS.i], N = L.steps.length, q = st.q, last = LS.i + 1 === N;
+  let qa = '';
+  if (q && q.mc) qa = `<div class="exlist">${q.mc.map((m, k) => `<button class="btn${LS.ok && k === q.ans ? ' on' : ''}" data-tk="L:mc${k}"${LS.ok ? ' disabled' : ''}>${esc(m)}${LS.sel === k && !LS.ok ? ' ✘' : ''}</button>`).join('')}</div>`;
+  if (q && q.num) qa = `<div class="row" style="gap:6px;align-items:center"><input id="lsnum" type="text" inputmode="decimal" style="width:110px" placeholder="ตัวเลข"${LS.ok ? ' disabled' : ''}> ${esc(q.u || '')} <button class="btn on" data-tk="L:num"${LS.ok ? ' disabled' : ''}>ตอบ</button></div>`;
+  const wait = !LS.ok && st.ok ? '<div class="anhint">⏳ ทำตามขั้นตอนบนแผงวงจร — ตรวจให้อัตโนมัติ</div>' : '';
+  el.innerHTML = `<div class="swh" style="cursor:default;align-items:flex-start"><b style="white-space:normal;flex:1">📘 ${esc(L.nm)}</b><button class="btn" data-tk="L:x" title="ปิด">✕</button></div>
+    <div style="display:flex;align-items:center;gap:8px;margin:4px 10px 4px"><div style="flex:1;height:5px;background:var(--line);border-radius:3px"><div style="height:5px;width:${Math.round((LS.i + (LS.ok ? 1 : 0))/N*100)}%;background:var(--accent);border-radius:3px"></div></div><span class="anhint" style="padding:0;margin:0">ขั้น ${LS.i + 1}/${N}</span></div>
+    <p>${st.t}</p>${qa}${wait}
+    ${LS.msg ? `<div class="tag ${LS.ok ? 'ok' : 'warn'}" style="display:block;border-radius:8px;padding:6px 10px;margin-top:6px">${esc(LS.msg)}</div>` : ''}
+    ${LS.ok && st.x ? `<p class="anhint" style="margin-top:6px">💡 ${st.x}</p>` : ''}
+    <div class="row tknav"><button class="btn" data-tk="L:prev"${LS.i ? '' : ' disabled'}>◀ ย้อน</button><button class="btn on" data-tk="L:next"${LS.ok ? '' : ' disabled'}>${last ? 'จบบทเรียน' : 'ถัดไป ▶'}</button>${!LS.ok && LS.bad >= 2 ? '<button class="btn" data-tk="L:skip">ข้ามขั้นนี้</button>' : ''}</div>`;
+  el.hidden = false; const ni = $('#lsnum'); if (ni) ni.onkeydown = e => { if (e.key === 'Enter') lsAns(ni.value); }; }
 function exDone(id, set){ try { const k = 'circuit-lab-ex', o = JSON.parse(localStorage.getItem(k) || '{}'); if (set){ o[id] = 1; localStorage.setItem(k, JSON.stringify(o)); } return !!o[id]; } catch (e){ return false; } }
-function exStart(id, sol){ const e = EXER.find(x => x.id === id); if (!e) return; EXCUR = e; TS.on = false; $('#modal').hidden = true;
+function exStart(id, sol){ const e = EXER.find(x => x.id === id); if (!e) return; EXCUR = e; TS.on = false; LS.on = false; $('#modal').hidden = true;
   if (cur !== null) pushHist(); fut = []; simT = 0; load(sol ? e.sol() : e.start()); cur = ser(); save(); fit(); refreshUI(); exCard(); }
-function exCard(msg, ok){ const el = $('#task'); if (!EXCUR){ if (TS.on) tsCard(); else el.hidden = true; return; }
+function exCard(msg, ok){ const el = $('#task'); if (!EXCUR){ if (TS.on) tsCard(); else if (LS.on) lsCard(); else el.hidden = true; return; }
   el.innerHTML = `<div class="swh" style="cursor:default"><b>${esc(EXCUR.nm)}</b><span class="anhint">${EXCUR.lv}</span><span style="flex:1"></span><button class="btn" data-tk="x" title="ปิด">✕</button></div>
     <p>${esc(EXCUR.desc)}</p>${msg ? `<div class="tag ${ok ? 'ok' : 'warn'}" style="display:block;border-radius:8px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <div class="row"><button class="btn on" data-tk="chk">ตรวจคำตอบ</button><button class="btn" data-tk="hint">คำใบ้</button><button class="btn" data-tk="sol">ดูเฉลย</button><button class="btn" data-tk="reset">เริ่มใหม่</button><button class="btn" data-tk="list">โจทย์อื่น</button></div><div id="tkhint" class="anhint" hidden>${esc(EXCUR.hint)}</div>`;
@@ -11220,10 +11418,12 @@ function exCheck(){ if (!EXCUR) return null; needSolve = true; solveNow(); let r
 (function exEvents(){
   $('#bEx').onclick = exOpen;
   $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) exStart(b.dataset.ex);
+    const l = e.target.closest('[data-ls]'); if (l){ lsStart(l.dataset.ls); return; }
     const t = e.target.closest('[data-ts],[data-tsx]'); if (!t) return; const n = +($('#tsn') || {}).value || 1; $('#modal').hidden = true;
     if (t.dataset.tsx){ loadEx(t.dataset.tsx); setTimeout(() => tsStart(n), 50); }
     else if (t.dataset.ts === 'go') tsStart(n); else tsTeach(); });
   $('#task').addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
+    if (a.startsWith('L:')){ lsAct(a); return; }
     if (a.startsWith('ts')){ tsAct(a); return; }
     if (a === 'x'){ EXCUR = null; exCard(); } if (a === 'chk') exCheck(); if (a === 'hint') $('#tkhint').hidden = !$('#tkhint').hidden;
     if (a === 'sol' && confirm('เปิดวงจรเฉลย? (วงจรของคุณย้อนกลับได้ด้วยปุ่มย้อนกลับ)')) exStart(EXCUR.id, true);
@@ -11261,9 +11461,9 @@ function tsStart(n = 1, seed){ const rnd = mcRng(seed ?? (Date.now() & 0x7ffffff
   for (let g = 0; g < 200 && got < n; g++){ const tot = C.reduce((a, x) => a + (used.has(x[0]) ? 0 : x[2]), 0); if (tot <= 0) break;
     let r = rnd()*tot; for (const x of C){ if (used.has(x[0])) continue; r -= x[2]; if (r <= 0){ x[0].hf = x[1]; used.add(x[0]); got++; break; } } }
   if (!got){ toast('วงจรนี้ไม่มีอุปกรณ์ที่ตั้งจุดเสียได้'); return 0; }
-  Object.assign(TS, {on:true, mode:'play', n:got, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]}); EXCUR = null;
+  Object.assign(TS, {on:true, mode:'play', n:got, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]}); EXCUR = null; LS.on = false;
   commit(); tsCard(); return got; }
-function tsTeach(){ EXCUR = null; Object.assign(TS, {on:true, mode:'teach', show:false, done:false, log:[]}); setTool('tset'); tsCard(); }
+function tsTeach(){ EXCUR = null; LS.on = false; Object.assign(TS, {on:true, mode:'teach', show:false, done:false, log:[]}); setTool('tset'); tsCard(); }
 function tsSync(){ const n = tsFaults().length;
   if (n && (!TS.on || TS.done)) Object.assign(TS, {on:true, mode:'play', n, t0:performance.now(), tEnd:0, wrong:0, hint:0, show:false, done:false, log:[]});
   else if (!n && TS.on && TS.mode === 'play'){ TS.on = false; if (tool === 'tsel') setTool('sel'); }
@@ -11284,7 +11484,7 @@ function tsHints(){ const f = tsFaults()[0]; if (!f || !TS.hint) return '';
       h.push(nb.length ? `สายเส้นนั้นต่ออยู่กับขั้วของ <b>${esc(nb.join(', '))}</b>` : `สายเส้นนั้นอยู่ช่วงกลางทาง (ไม่ได้ต่อขั้วอุปกรณ์โดยตรง) — ไล่วัดแรงดันตามแนวสาย`);
     } else h.push(`คือ <b>${esc(tsName(f))}</b> — ลองวัดยืนยันก่อนชี้`); }
   return h.map(x => '💡 ' + x).join('<br>'); }
-function tsCard(msg, ok){ const el = $('#task'); if (!TS.on){ if (!EXCUR) el.hidden = true; return; }
+function tsCard(msg, ok){ const el = $('#task'); if (!TS.on){ if (LS.on) lsCard(); else if (!EXCUR) el.hidden = true; return; }
   const F = tsFaults(), bt = (a, t, on) => `<button class="btn${on ? ' on' : ''}" data-tk="${a}">${t}</button>`;
   let body;
   if (TS.mode === 'teach'){

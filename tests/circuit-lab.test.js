@@ -648,6 +648,21 @@ const path = require('path');
     Math.abs(pw.tr[0] - 30) < 2 && Math.abs(pw.tr[1] - 239) < 3 && pw.tr[2] === 0 && Math.abs(pw.un[0][0] - pw.un[0][1]) < 0.01 && pw.un[0][2] < 1e-3 && pw.un[0][0] > 0.2
     && Math.abs(pw.un[2] - pw.un[1]) < 0.1 && Math.abs(pw.vg[0] + 30) < 2 && Math.abs(pw.vg[1]) < 3
     && pw.cab[0][3] === 2.5 && pw.cab[0][1] < 3 && pw.cab[1][2] === 32 && pw.cab[1][3] === 6 && pw.cab[1][1] > 6 && pw.cw.slice(0, 3).every(x => x === 1) && pw.cw[3] === 0, JSON.stringify(pw)]);
+  const ls = await page.evaluate(() => { const s = __sim, o = {ex:{}, ls:{}};
+    for (const id of ['pfcx', 'cablex', 'plcss', 'plctmr', 'plccnt', 'ardblink', 'ardbtn', 'ardpot']){ exStart(id); const a = exCheck(), n0 = S.comps.length; exStart(id, true); const t0 = simT; const c = exCheck(); o.ex[id] = [a[0], c[0], S.comps.length > 0 && simT === t0]; }
+    EXCUR = null; exCard();
+    const acts = {ohm:[null, null, null, () => { lsC('B1').V = 9; needSolve = true; }], pf:[null, null, null, () => { lsC('S1').on = true; commit(); }],
+      sd:[null, () => { lsC('START')._pr = true; needSolve = true; s.run(0.3); lsC('START')._pr = false; needSolve = true; }, null, null, () => s.run(6)],
+      earth:[null, () => { lsC('EQ1 TN-S').flt = 'L'; commit(); }, null, () => { lsC('EQ2 TT').flt = 'L'; commit(); }, null, null, () => { lsC('EQ3 TT+RCD').flt = 'L'; commit(); }]};
+    for (const L of LESSONS){ lsStart(L.id); running = true; s.run(3); let ok = true, wrong = 0;
+      for (let i = 0; i < L.steps.length && ok; i++){ const st = L.steps[i], a = (acts[L.id] || [])[i]; if (a) a(); s.run(0.5); lsPoll();
+        if (st.q){ if (st.q.mc){ lsAns(st.q.ans === 0 ? 1 : 0); wrong += LS.ok ? 0 : 1; lsAns(st.q.ans); } else { const v = typeof st.q.ans === 'function' ? st.q.ans() : st.q.ans; lsAns(v*2 + 1); wrong += LS.ok ? 0 : 1; lsAns(+v.toPrecision(3)); } }
+        ok = LS.ok && LS.i === i; lsAct('L:next'); }
+      o.ls[L.id] = [ok, wrong, LS.on]; running = false; }
+    return o; });
+  checks.push(['แบบฝึกหัดใหม่ 8 ข้อ (แก้ PF, สาย วสท., PLC สตาร์ท-สต็อป/TON/CTU, Arduino กะพริบ/ปุ่มสลับ/pot→PWM): วงจรเริ่มต้นไม่ผ่าน เฉลยผ่าน ตรวจบนสำเนาแล้วคืนวงจรเดิม · บทเรียนทีละขั้น 4 เรื่อง (โอห์ม, PF, สตาร์-เดลต้า, สายดิน) เดินครบทุกขั้น คำตอบผิดไม่ผ่าน',
+    Object.values(ls.ex).every(r => r[0] === false && r[1] === true && r[2]) && Object.keys(ls.ex).length === 8
+    && Object.values(ls.ls).every(r => r[0] && !r[2]) && Object.values(ls.ls).every(r => r[1] > 0) && Object.keys(ls.ls).length === 4, JSON.stringify(ls)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];
@@ -885,7 +900,7 @@ const path = require('path');
     // จอ LCD I2C
     s.load('lcdi2c'); s.run(2.5); const L = s.find('LCD1'); o.lcd = L._lcd.buf.slice(); s.find('U2').temp = 40; s.poke(); s.run(1); o.lcd40 = L._lcd.buf[0];
     // แบบฝึกหัด: วงจรเริ่มต้นไม่ผ่าน, เฉลยผ่าน
-    o.ex = EXER.map(e => { exStart(e.id); s.run(0.3); const a = exCheck()[0]; exStart(e.id, true); s.run(0.5); const b = exCheck()[0]; return (a ? 'X' : '-') + (b ? 'P' : 'F'); }).join(''); EXCUR = null; exCard();
+    o.ex = EXER.filter(e => ['led', 'div', 'par', 'stair', 'reg', 'rc'].includes(e.id)).map(e => { exStart(e.id); s.run(0.3); const a = exCheck()[0]; exStart(e.id, true); s.run(0.5); const b = exCheck()[0]; return (a ? 'X' : '-') + (b ? 'P' : 'F'); }).join(''); EXCUR = null; exCard();
     // Monte Carlo
     s.load(build((C, W) => { C('fgen',3,6,{n:'FG1',f:100,vpp:2,zo:0.05}); W([4,7],[4,9]); W([2,7],[2,3],[6,3]); C('res',7,3,{n:'R1',R:1000}); W([8,3],[10,3],[10,5]); C('cap',10,6,{r:1,n:'C1',C:1}); W([10,7],[10,9],[4,9]); C('gnd',4,9,{}); }));
     AN.mc = {n:40, tolR:5, tolC:10, seed:7}; const opt = {kind:'ac', src:'FG1', from:10, to:1e5, ppd:40, probes:['V(C1)']}, r = s.spRun(opt); mcRun(opt, r);
