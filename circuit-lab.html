@@ -439,7 +439,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.23-6';
+const APP_VER = '2026.12.23-7';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -810,6 +810,12 @@ function lblPairs(nodeOf){ const first = new Map(), out = [];
 // จอ LCD ตัวอักษรแบบ I2C (HD44780 + PCF8574): GND VCC SDA SCL · ตัวต้านทาน pull-up 4.7 kΩ บนโมดูล
 T.lcd = {nm:'จอ LCD I2C (16×2 / 20×4)', ic:'▭', pre:'LCD', d:{addr:39, cols:16, rows:2, col:'green'}, pins:[[-3,1,'GND'],[-2,1,'VCC'],[-1,1,'SDA'],[0,1,'SCL']], box:[-4.6,-2.6,4.6,1]};
 SENS.lcd = [1, 0];
+T.bmp280 = {nm:'BMP280 ความดันบรรยากาศ/อุณหภูมิ (I2C)', ic:'◫', pre:'BMP', d:{addr:118, temp:28, pres:1008}, pins:[[-2,1,'VCC'],[-1,1,'GND'],[0,1,'SCL'],[1,1,'SDA']], box:[-2.6,-1.6,1.6,1]};
+T.mpu6050 = {nm:'MPU6050 ความเร่ง + ไจโร 6 แกน (I2C)', ic:'⊹', pre:'IMU', d:{addr:104, ax:0, ay:0, az:1, gx:0, gy:0, gz:0, temp:30}, pins:[[-2,1,'VCC'],[-1,1,'GND'],[0,1,'SCL'],[1,1,'SDA']], box:[-2.6,-1.8,1.6,1]};
+T.max6675 = {nm:'MAX6675 + เทอร์โมคัปเปิล K (SPI)', ic:'⌇', pre:'TC', d:{temp:250, open:false}, pins:[[-2,1,'GND'],[-1,1,'VCC'],[0,1,'SCK'],[1,1,'CS'],[2,1,'SO']], box:[-2.6,-1.8,2.6,1]};
+T.lineapp = {nm:'LINE บนโทรศัพท์ (Messaging API จำลอง)', ic:'✉', pre:'LINE', d:{oa:'แจ้งเตือนบ้าน', token:'DEMO-TOKEN-1234', uid:'U1234567890abcdef', quota:200}, pins:[], box:[-2,-3,2,3]};
+SENS.bmp280 = [0, 1]; SENS.mpu6050 = [0, 1]; SENS.max6675 = [1, 0];
+const I2C_T = {lcd:[2, 3], bmp280:[3, 2], mpu6050:[3, 2]};   // อุปกรณ์บนบัส I2C: [ดัชนีขา SDA, ขา SCL]
 const lcdBuf = d => { const R = d.rows || 2, C = d.cols || 16; if (!d._lcd || d._lcd.buf.length !== R || d._lcd.buf[0].length !== C) d._lcd = {buf:Array.from({length:R}, () => ' '.repeat(C)), cx:0, cy:0, bl:false, on:true, init:false}; return d._lcd; };
 const timing555 = c => { const Cf = c.C*1e-6; return [0.693*(c.R1 + c.R2)*Cf, 0.693*c.R2*Cf]; };
 
@@ -1947,6 +1953,9 @@ function solveAll(){
           else Y(o, c._q ? vc : g, 0.1, 0);
         } break;
         case 'lbl': break;
+        case 'bmp280': Y(n[0], n[1], 1/20000, 0); Y(n[3], n[0], 1/10000, 0); Y(n[2], n[0], 1/10000, 0); break;   // เร็กกูเลเตอร์บนโมดูล + pull-up 10 kΩ
+        case 'mpu6050': Y(n[0], n[1], 1/1300, 0); Y(n[3], n[0], 1/4700, 0); Y(n[2], n[0], 1/4700, 0); break;
+        case 'max6675': { Y(n[1], n[0], 1/3300, 0); const f = FORCE && FORCE.c === c && FORCE.p === 'so'; Y(n[4], f && FORCE.v ? n[1] : n[0], f ? 1/100 : 1e-6, 0); } break;   // SO: Hi-Z เมื่อ CS สูง
         case 'lcd': { const L = c._lcd; Y(n[1], n[0], L && L.bl ? 1/250 : 1/5000, 0); Y(n[2], n[1], 1/4700, 0); Y(n[3], n[1], 1/4700, 0); } break;   // ไฟพื้นหลัง ≈ 20 mA ที่ 5 V
         case 'gate': case 'dff': case 'opamp': case 'cd4017': case 'hc595': case 'cnt4': case 'cd4511': nlStamp(c, n, (r, k, re, im) => { if (r && k) M(r-1, k-1, re, im); }, (r, v) => { if (r && !ac) zr[r-1] += v; }, {ac, w}); break;
         case 'lm317': {                                  // สถานะ _rs: reg = V(OUT) − V(ADJ) = 1.25 V · do (dropout) = V(IN) − V(OUT) = drop · off · กระแสขาออกมาจาก IN · กระแส ADJ 50 µA
@@ -2887,9 +2896,14 @@ function cToJs(src){
   // String ของ Arduino: s.length() → s.length, s.trim(); / toUpperCase(); แก้ค่าในตัวแปรเอง
   s = s.replace(/\.length\(\)/g, '.length').replace(/\b([A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
   s = s.replace(/\bconst\s+char\s*\*\s*/g, 'const ').replace(/\bchar\s*\*\s*(?=[A-Za-z_])/g, 'let ');
+  // print(ตัวแปร float, n) / String(float, n) = ทศนิยม n ตำแหน่งเสมอ (แม้ค่าเป็นจำนวนเต็ม เช่น 28.00) — ไม่ใช่เลขฐาน
+  const flt = new Set([...s.matchAll(/\b(?:float|double)\s+([^;(){}]+)/g)].flatMap(m => m[1].split(',').map(x => (/^\s*([A-Za-z_]\w*)/.exec(x) || [])[1]).filter(Boolean)));
+  const isF = a => flt.has(a.split('.')[0]) || /\.(?:acceleration|gyro)\.[xyz]$|\.temperature$/.test(a);
+  s = s.replace(/(\.(?:print|println)|\bString)\(\s*([A-Za-z_][\w.]*)\s*,\s*(\d+)\s*\)/g, (m, f, a, d) => isF(a) ? `${f}(${a}, __dec(${d}))` : m);
   const stepNs = [];
   const mqNs = [];
-  s = s.replace(/\b(DHT|Servo|SoftwareSerial|ModbusRTUSlave|IPAddress|WiFiClient|ModbusTCPClient|PubSubClient|LiquidCrystal_I2C|Stepper)\s+([A-Za-z_]\w*)\s*(?:\(([^;]*)\))?\s*;/g, (m, cls, n, a) => (cls === 'Stepper' && stepNs.push(n), cls === 'PubSubClient' && mqNs.push(n), 0) || 'const ' + n + ' = new ' + cls + '(' + (a || '') + ');');
+  s = s.replace(/\bsensors_event_t\s+([^;]+);/g, (m, l) => 'let ' + l.split(',').map(x => x.trim() + ' = {}').join(', ') + ';').replace(/\.getEvent\(([^)]*)\)/g, (m, a) => '.getEvent(' + a.replace(/&\s*/g, '') + ')');
+  s = s.replace(/\b(DHT|Servo|SoftwareSerial|ModbusRTUSlave|IPAddress|WiFiClientSecure|WiFiClient|ModbusTCPClient|PubSubClient|LiquidCrystal_I2C|Stepper|Adafruit_BMP280|Adafruit_MPU6050|MAX6675|HTTPClient)\s+([A-Za-z_]\w*)\s*(?:\(([^;]*)\))?\s*;/g, (m, cls, n, a) => (cls === 'Stepper' && stepNs.push(n), cls === 'PubSubClient' && mqNs.push(n), 0) || 'const ' + n + ' = new ' + cls + '(' + (a || '') + ');');
   s = wrapInts(s);
   s = s.replace(new RegExp('^[ \\t]*(?:static\\s+)?(?:void|' + CTYPES + ')\\s+\\w+\\s*\\([^)]*\\)\\s*;', 'gm'), '');
   const fns = [];
@@ -2916,10 +2930,12 @@ function compileSketch(src, api){
 }
 function fmtSerial(x, f){
   if (typeof x === 'boolean') x = x ? 1 : 0;
+  if (f && typeof f === 'object') return typeof x === 'number' ? (Number.isNaN(x) ? 'nan' : x.toFixed(Math.max(0, Math.min(10, f.d)))) : String(x);   // __dec(n): ตัวแปร float
   if (typeof x === 'number'){
-    if (f === 2 || f === 8 || f === 16) return Math.trunc(x).toString(f).toUpperCase();
     if (Number.isNaN(x)) return 'nan';
-    if (!Number.isInteger(x)) return x.toFixed(f === undefined ? 2 : f);
+    if ((f === 2 || f === 8 || f === 16) && Number.isInteger(x)) return Math.trunc(x).toString(f).toUpperCase();   // print(จำนวนเต็ม, BIN/OCT/HEX)
+    if (f != null && f !== 10 && !(Number.isInteger(x) && [2, 8, 16].includes(f))) return x.toFixed(Math.max(0, Math.min(10, +f)));   // print(ทศนิยม, จำนวนหลัก)
+    if (!Number.isInteger(x)) return x.toFixed(2);
   }
   return String(x);
 }
@@ -3361,6 +3377,66 @@ function tcpCall(c, ip, unit, pdu, cli){
   cli.err = ''; cli.ok = (cli.ok || 0) + 1; return R.r;
 }
 // DHT11/22 สายเดียว: บอร์ดดึงลง (≥1 ms / 18 ms) → เซนเซอร์ตอบ 80/80 µs → 40 บิต (LOW 50 µs + HIGH 26 µs = 0, 70 µs = 1) = ความชื้น 16 บิต, อุณหภูมิ 16 บิต, checksum
+// รูปคลื่น I2C 100 kHz บนขา SDA/SCL ของบอร์ด (ช่วงละ 2.5 µs): ops = [{w, b:[ไบต์]}] (หลายส่วน = repeated start) · ack = มีอุปกรณ์ตอบแอดเดรส
+const hx2 = x => (x & 255).toString(16).toUpperCase().padStart(2, '0');
+function i2cRec(c, addr, ops, ack, text){
+  const B = MCU[c.t]; if (!B || !B.i2c) return; const q = [], hex = [];
+  const bit = b => q.push([b, 0], [b, 1], [b, 1], [b, 0]), byte = (x, a) => { for (let k = 7; k >= 0; k--) bit((x >> k) & 1); bit(a ? 0 : 1); };
+  for (let i = 0; i < ops.length; i++){ const o = ops[i];
+    if (i) q.push([1, 0], [1, 1]); else q.push([1, 1]); q.push([0, 1], [0, 0]);          // START / repeated START: SDA ลงขณะ SCL สูง
+    const ab = ((addr & 127) << 1) | (o.w ? 0 : 1); byte(ab, ack); hex.push(ab); if (!ack) break;
+    o.b.forEach((x, j) => { byte(x & 255, o.w || j < o.b.length - 1); hex.push(x & 255); }); }   // อ่านไบต์สุดท้าย = NACK
+  q.push([0, 0], [0, 1], [1, 1]);                                                             // STOP: SDA ขึ้นขณะ SCL สูง
+  const seg = k => { const o = []; for (const p of q){ if (o.length && o[o.length - 1][1] === p[k]) o[o.length - 1][0] += 2.5e-6; else o.push([2.5e-6, p[k]]); } return o; };
+  const t0 = Math.max(simT + 0.0005, (c._i2cEnd || 0) + 50e-6), dec = {proto:'I2C 100 kHz', text:(ack ? '' : '⚠ NACK — ') + text, n:hex.length, hex:hex.slice(0, 24).map(hx2).join(' ')};
+  c._i2cEnd = t0 + q.length*2.5e-6;                                                           // เฟรมในสเต็ปเดียวกันต่อกันตามลำดับ (ไม่ซ้อนกัน)
+  for (let i = COMM_HIST.length - 1; i >= 0; i--){ const e = COMM_HIST[i]; if (e.key.c === c && (e.key.p === B.i2c[0] || e.key.p === B.i2c[1]) && e.segs) COMM_HIST.splice(i, 1); }   // เก็บเฉพาะเฟรมล่าสุดของบัสนี้
+  waveRec(c, B.i2c[0], t0, 1, seg(0), dec); waveRec(c, B.i2c[1], t0, 1, seg(1), dec);
+}
+// รูปคลื่น SPI ของ MAX6675 (ไลบรารีอ่านแบบซอฟต์แวร์: SCK ต่ำ 10 µs → อ่านบิต → สูง 10 µs, 16 บิต MSB ก่อน)
+function spiRec(c, s, cs, sck, w, text){
+  const h = 10e-6, t0 = simT + 0.0005, ck = [[h, 1]], so = [[2*h, (w >> 15) & 1]];
+  for (let i = 0; i < 16; i++) ck.push([h, 0], [h, 1]);
+  ck.push([h, 1]); for (let i = 14; i >= 0; i--) so.push([2*h, (w >> i) & 1]);
+  const dec = {proto:'SPI (MAX6675, โหมด 0)', text, n:2, hex:hx2(w >> 8) + ' ' + hx2(w)};
+  for (let i = COMM_HIST.length - 1; i >= 0; i--){ const e = COMM_HIST[i]; if (e.segs && ((e.key.c === c && (e.key.p === cs || e.key.p === sck)) || (s && e.key.c === s))) COMM_HIST.splice(i, 1); }
+  waveRec(c, cs, t0, 1, [[34*h, 0]], dec); waveRec(c, sck, t0, 1, ck, dec); if (s) waveRec(s, 'so', t0, 0, so, dec);
+}
+// BMP280: ค่าดิบ 20 บิตที่ให้อุณหภูมิ/ความดันตามที่ตั้ง (สูตรชดเชยและค่าสอบเทียบตัวอย่างจาก datasheet)
+const BMP_CAL = {T1:27504, T2:26435, T3:-1000, P1:36477, P2:-10685, P3:3024, P4:2855, P5:140, P6:-7, P7:15500, P8:-14600, P9:6000};
+const bmpTf = a => { const k = BMP_CAL; return (a/16384 - k.T1/1024)*k.T2 + (a/131072 - k.T1/8192)**2*k.T3; };
+function bmpPa(a, tf){ const k = BMP_CAL; let v1 = tf/2 - 64000, v2 = v1*v1*k.P6/32768; v2 += v1*k.P5*2; v2 = v2/4 + k.P4*65536;
+  v1 = (k.P3*v1*v1/524288 + k.P2*v1)/524288; v1 = (1 + v1/32768)*k.P1; if (!v1) return 0; let p = (1048576 - a - v2/4096)*6250/v1;
+  v1 = k.P9*p*p/2147483648; v2 = p*k.P8/32768; return p + (v1 + v2 + k.P7)/16; }
+function bmpRaw(d){
+  const inv = (f, y, x) => { for (let i = 0; i < 40; i++){ const e = f(x) - y, s = (f(x + 4) - f(x - 4))/8; if (!s) break; x -= e/s; if (Math.abs(e) < 1e-7) break; } return Math.round(Math.max(0, Math.min(1048575, x))); };
+  const at = inv(bmpTf, +d.temp*5120, 519888), tf = bmpTf(at), ap = inv(a => bmpPa(a, tf), +d.pres*100, 415148), b3 = x => [x >> 12 & 255, x >> 4 & 255, (x & 15) << 4];
+  return {at, ap, T:tf/5120, P:bmpPa(ap, tf), t:b3(at), p:b3(ap)}; }
+// HTTP จำลอง (ไม่มีอินเทอร์เน็ตจริง): รองรับ LINE Messaging API (push / broadcast) ส่งข้อความเข้าอุปกรณ์ "LINE บนโทรศัพท์"
+const HTTP_ERR = {'-1':'connection refused', '-2':'send header failed', '-3':'send payload failed', '-4':'not connected', '-11':'read Timeout'};
+function httpSim(c, url, m, h, body){
+  const vm = c._vm, w = vm && vm.wifi, r = (code, b, why) => ({code, body:b || '', why:why || ''});
+  if (!w || w.st !== 3) return r(-1, '', 'ยังไม่ได้ต่อ Wi-Fi');
+  if (!w.ap || w.ap.inet === false) return r(-1, '', 'Access Point ไม่ได้ต่ออินเทอร์เน็ต');
+  const u = /^(https?):\/\/([^/:?#]+)(?::\d+)?([^?#]*)/i.exec(url) || [], host = (u[2] || '').toLowerCase(), path = u[3] || '/';
+  if (host !== 'api.line.me') return r(-1, '', `จำลองเฉพาะ api.line.me (${host || 'URL ไม่ถูกต้อง'})`);
+  if ((u[1] || '').toLowerCase() !== 'https') return r(-1, '', 'LINE API ต้องใช้ https://');
+  if (m !== 'POST') return r(405, '{"message":"Method Not Allowed"}');
+  const push = path === '/v2/bot/message/push', bc = path === '/v2/bot/message/broadcast';
+  if (!push && !bc) return r(404, '{"message":"Not found"}');
+  const tok = (/^Bearer\s+(.+)$/i.exec(h.authorization || '') || [])[1], app = tok && S.comps.find(x => x.t === 'lineapp' && String(x.token).trim() === tok.trim());
+  if (!app) return r(401, '{"message":"Authentication failed. Confirm that the access token in the authorization header is valid."}', 'token ไม่ถูกต้อง');
+  if (!/application\/json/i.test(h['content-type'] || '')) return r(400, `{"message":"The content type, '${h['content-type'] || ''}', is not supported"}`, 'ต้องมี Content-Type: application/json');
+  let j; try { j = JSON.parse(body); } catch (e){ return r(400, '{"message":"The request body has 1 error(s)","details":[{"message":"Invalid JSON"}]}', 'JSON ไม่ถูกต้อง'); }
+  if (push && String(j.to || '') !== String(app.uid)) return r(400, `{"message":"The property, 'to', in the request body is invalid (line: -, column: -)"}`, 'User ID (to) ไม่ถูกต้อง');
+  const ms = Array.isArray(j.messages) ? j.messages : [];
+  if (!ms.length || ms.length > 5 || ms.some(x => !x || x.type !== 'text' || typeof x.text !== 'string' || !x.text.length || x.text.length > 5000))
+    return r(400, '{"message":"The request body has 1 error(s)","details":[{"message":"must be specified","property":"messages[0].text"}]}', 'messages ไม่ถูกต้อง');
+  if ((app._sent || 0) + ms.length > (+app.quota || 200)) return r(429, '{"message":"You have reached your monthly limit."}', 'ส่งเกินโควตาต่อเดือน');
+  app._sent = (app._sent || 0) + ms.length; const q = app._q || (app._q = []);
+  for (const x of ms) q.push({at:simT + 0.3, text:x.text, from:c.n || ''}); if (q.length > 50) q.splice(0, q.length - 50);
+  return r(200, '{"sentMessages":[' + ms.map((x, i) => `{"id":"${Date.now()}${i}","quoteToken":"q${app._sent}"}`).join(',') + ']}');
+}
 function dhtWave(s, type){
   let b;
   if (type === 11) b = [Math.round(s.hum), 0, Math.round(s.temp), 0];
@@ -3515,19 +3591,78 @@ function mcuApi(c, vm){
       vm.tones[p] = {f, until: d ? vm.ms + d : Infinity}; },
     noTone(p){ chk(p); const st = pin(p); delete vm.tones[p]; if (st.pwm != null || st.v){ st.pwm = null; st.v = 0; needSolve = vm.dirty = true; } },
     // I2C: หาโมดูลที่ SDA/SCL ต่อถึงขา I2C ของบอร์ด (ผ่าน RES.net) และมีไฟเลี้ยง
-    Wire:{ _dev(a){ const [sd, sc] = B.i2c || []; if (sd == null) return null; const d = sensorAt('lcd', 2, sd); return d && sensorAt('lcd', 3, sc) === d && (d.addr | 0) === (a | 0) ? d : null; },
-      begin(){}, setClock(){}, beginTransmission(a){ this._a = a; }, write(){ return 1; }, endTransmission(){ return this._dev(this._a) ? 0 : 2; }, requestFrom(){ return 0; }, available(){ return 0; }, read(){ return -1; } },
+    Wire:{ _dev(a){ const [sd, sc] = B.i2c || []; if (sd == null) return null; if (vm.dirty){ vm.dirty = false; solveAll(); } if (!RES.net || !c._n) return null;
+        const nd = RES.net[c._n[B.map[sd]]], nc2 = RES.net[c._n[B.map[sc]]];
+        return S.comps.find(s => { const q = I2C_T[s.t]; if (!q || !s._n || RES.net[s._n[q[0]]] !== nd || RES.net[s._n[q[1]]] !== nc2 || (s.addr | 0) !== (a | 0)) return false;
+          const R = RES.comp[s.id], [vi, gi] = SENS[s.t]; return R && R.pv && R.pv[vi].d - R.pv[gi].d >= 3; }) || null; },
+      begin(){}, setClock(){}, beginTransmission(a){ this._a = a; this._tx = []; }, write(x){ (this._tx || (this._tx = [])).push(typeof x === 'string' ? x.charCodeAt(0) : x & 255); return 1; },
+      endTransmission(){ const d = this._dev(this._a); i2cRec(c, this._a, [{w:true, b:this._tx || []}], !!d, d ? `เขียน 0x${hx2(this._a)} (${d.n || d.t}) ✓` : `ไม่มีอุปกรณ์ตอบที่ 0x${hx2(this._a)}`); return d ? 0 : 2; },
+      requestFrom(){ return 0; }, available(){ return 0; }, read(){ return -1; } },
     LiquidCrystal_I2C: class { constructor(a, cols, rows){ this.a = a; this.cols = cols || 16; this.rows = rows || 2; }
+      _bus(vals, rs, text){ const L = this._d(); if (!L) return; const o = [];   // PCF8574: D7–D4 = P7–P4, BL = P3, EN = P2, RS = P0 · ทุกนิบเบิลเขียนสองครั้ง (EN สูง → ต่ำ)
+        for (const v of vals) for (const nb of [v & 0xF0, (v << 4) & 0xF0]){ const b = nb | (L.bl ? 8 : 0) | (rs ? 1 : 0); o.push(b | 4, b); }
+        i2cRec(c, this.a, [{w:true, b:o}], true, text); }
       _d(){ const d = A.Wire._dev(this.a); return d ? lcdBuf(d) : null; }
       init(){ const L = this._d(); if (L){ L.init = true; L.on = true; L.buf = L.buf.map(r => ' '.repeat(r.length)); L.cx = L.cy = 0; } } begin(){ this.init(); }
       backlight(){ const L = this._d(); if (L && !L.bl){ L.bl = true; needSolve = vm.dirty = true; } } noBacklight(){ const L = this._d(); if (L && L.bl){ L.bl = false; needSolve = vm.dirty = true; } } setBacklight(v){ v ? this.backlight() : this.noBacklight(); }
       clear(){ const L = this._d(); if (L){ L.buf = L.buf.map(r => ' '.repeat(r.length)); L.cx = L.cy = 0; } } home(){ const L = this._d(); if (L) L.cx = L.cy = 0; }
-      setCursor(x, y){ const L = this._d(); if (L){ L.cx = Math.max(0, x | 0); L.cy = Math.max(0, Math.min(L.buf.length - 1, y | 0)); } }
+      setCursor(x, y){ const L = this._d(); if (L){ L.cx = Math.max(0, x | 0); L.cy = Math.max(0, Math.min(L.buf.length - 1, y | 0));
+        this._bus([0x80 | (L.cx + [0, 0x40, 0x14, 0x54][L.cy])], 0, `LCD 0x${hx2(this.a)}: คำสั่ง 0x${hx2(0x80 | (L.cx + [0, 0x40, 0x14, 0x54][L.cy]))} = ตั้งเคอร์เซอร์ (${L.cx}, ${L.cy})`); } }
       display(){ const L = this._d(); if (L) L.on = true; } noDisplay(){ const L = this._d(); if (L) L.on = false; }
       cursor(){} noCursor(){} blink(){} noBlink(){} createChar(){}
       print(x, f){ const L = this._d(); if (!L || !L.init) return 0; const t = fmtSerial(x, f); let r = L.buf[L.cy];
+        this._bus(Array.from(t, ch => ch.charCodeAt(0) & 255), 1, `LCD 0x${hx2(this.a)}: พิมพ์ "${t}" (4 ไบต์ต่ออักขระ)`);
         for (const ch of t){ if (L.cx < r.length) r = r.slice(0, L.cx) + ch + r.slice(L.cx + 1); L.cx++; } L.buf[L.cy] = r; return t.length; }
       write(ch){ return this.print(typeof ch === 'number' ? String.fromCharCode(ch) : ch); } },
+    // ไลบรารี Adafruit_BMP280: begin(0x76/0x77) · readTemperature() °C · readPressure() Pa · readAltitude(hPa ระดับน้ำทะเล) m
+    Adafruit_BMP280: class { constructor(){ this.a = 0x77; this.ok = false; }
+      _d(){ const d = A.Wire._dev(this.a); return d && d.t === 'bmp280' ? d : null; }
+      begin(a){ if (a != null) this.a = a; const d = this._d(); this.ok = !!d;
+        i2cRec(c, this.a, [{w:true, b:[0xD0]}, {w:false, b:[0x58]}], !!d, d ? 'BMP280: อ่าน chip ID (0xD0) = 0x58 ✓' : `ไม่พบ BMP280 ที่ 0x${hx2(this.a)}`); return this.ok; }
+      setSampling(){}
+      readTemperature(){ const d = this.ok && this._d(); if (!d) return NaN; const R = bmpRaw(d);
+        i2cRec(c, this.a, [{w:true, b:[0xFA]}, {w:false, b:R.t}], true, `BMP280: อ่าน 0xFA (ค่าดิบ ${R.at}) → ${R.T.toFixed(2)} °C`); return Math.round(R.T*100)/100; }
+      readPressure(){ const d = this.ok && this._d(); if (!d) return NaN; const R = bmpRaw(d);
+        i2cRec(c, this.a, [{w:true, b:[0xF7]}, {w:false, b:R.p.concat(R.t)}], true, `BMP280: อ่าน 0xF7 (6 ไบต์) → ${(R.P/100).toFixed(2)} hPa`); return R.P; }
+      readAltitude(sea){ const P = this.readPressure(); return 44330*(1 - Math.pow(P/100/(+sea || 1013.25), 0.1903)); } },
+    // ไลบรารี Adafruit_MPU6050: begin() · setAccelerometerRange / setGyroRange · getEvent(&a, &g, &temp) → a.acceleration.x (m/s²), g.gyro.x (rad/s), temp.temperature
+    Adafruit_MPU6050: class { constructor(){ this.a = 0x68; this.ok = false; this.ar = 2; this.gr = 250; }
+      _d(){ const d = A.Wire._dev(this.a); return d && d.t === 'mpu6050' ? d : null; }
+      begin(a){ if (a != null) this.a = a; const d = this._d(); this.ok = !!d;
+        i2cRec(c, this.a, [{w:true, b:[0x75]}, {w:false, b:[0x68]}], !!d, d ? 'MPU6050: อ่าน WHO_AM_I (0x75) = 0x68 ✓' : `ไม่พบ MPU6050 ที่ 0x${hx2(this.a)}`); return this.ok; }
+      setAccelerometerRange(r){ this.ar = [2, 4, 8, 16][r] || 2; } getAccelerometerRange(){ return [2, 4, 8, 16].indexOf(this.ar); }
+      setGyroRange(r){ this.gr = [250, 500, 1000, 2000][r] || 250; } getGyroRange(){ return [250, 500, 1000, 2000].indexOf(this.gr); } setFilterBandwidth(){}
+      getEvent(a, g, t){ const d = this.ok && this._d(); if (!d) return false;
+        const sa = 32768/this.ar, sg = 32768/this.gr, cl = (v, m) => Math.max(-32768, Math.min(32767, Math.round(v*m)));
+        const r = [cl(+d.ax || 0, sa), cl(+d.ay || 0, sa), cl(+d.az || 0, sa), cl((+d.temp || 0) - 36.53, 340), cl(+d.gx || 0, sg), cl(+d.gy || 0, sg), cl(+d.gz || 0, sg)];
+        i2cRec(c, this.a, [{w:true, b:[0x3B]}, {w:false, b:r.flatMap(v => [(v >> 8) & 255, v & 255])}], true,
+          `MPU6050: อ่าน 0x3B (14 ไบต์) → a = ${(r[0]/sa).toFixed(2)}, ${(r[1]/sa).toFixed(2)}, ${(r[2]/sa).toFixed(2)} g · ±${this.ar} g`);
+        if (a) a.acceleration = {x:r[0]/sa*9.80665, y:r[1]/sa*9.80665, z:r[2]/sa*9.80665};
+        if (g) g.gyro = {x:r[4]/sg*Math.PI/180, y:r[5]/sg*Math.PI/180, z:r[6]/sg*Math.PI/180};
+        if (t) t.temperature = r[3]/340 + 36.53; return true; } },
+    MPU6050_RANGE_2_G:0, MPU6050_RANGE_4_G:1, MPU6050_RANGE_8_G:2, MPU6050_RANGE_16_G:3, MPU6050_RANGE_250_DEG:0, MPU6050_RANGE_500_DEG:1, MPU6050_RANGE_1000_DEG:2, MPU6050_RANGE_2000_DEG:3,
+    MPU6050_BAND_260_HZ:0, MPU6050_BAND_184_HZ:1, MPU6050_BAND_94_HZ:2, MPU6050_BAND_44_HZ:3, MPU6050_BAND_21_HZ:4, MPU6050_BAND_10_HZ:5, MPU6050_BAND_5_HZ:6,
+    // ไลบรารี MAX6675: MAX6675 tc(SCK, CS, SO) · readCelsius() (ความละเอียด 0.25 °C, แปลงค่าใช้ ≈ 220 ms — อ่านถี่กว่านี้ได้ค่าเดิม, สายขาด = NAN)
+    MAX6675: class { constructor(sck, cs, so){ Object.assign(this, {sck, cs, so, t:-9, v:NaN});
+        for (const p of [sck, cs]){ chk(p); const st = pin(p); st.mode = 1; st.v = p === cs ? 1 : 0; } chk(so); needSolve = vm.dirty = true; }
+      _d(){ if (vm.dirty){ vm.dirty = false; solveAll(); } if (!RES.net || !c._n) return null; const nt = p => RES.net[c._n[B.map[p]]];
+        return S.comps.find(s => s.t === 'max6675' && s._n && s._pw && RES.net[s._n[4]] === nt(this.so) && RES.net[s._n[3]] === nt(this.cs) && RES.net[s._n[2]] === nt(this.sck)) || null; }
+      readCelsius(){ if (simT - this.t < 0.22 && this.t >= 0) return this.v; this.t = simT;
+        const s = this._d(), q = s && !s.open ? Math.round(Math.max(0, Math.min(1023.75, +s.temp || 0))*4) : 0, w = !s ? 0 : s.open ? 0x0004 : q << 3;
+        this.v = s && s.open ? NaN : q/4;
+        spiRec(c, s, this.cs, this.sck, w, !s ? 'ไม่พบ MAX6675 (SO = 0)' : s.open ? 'บิต 2 = 1 → เทอร์โมคัปเปิลขาด (NAN)' : `ค่า 12 บิต ${q} × 0.25 = ${(q/4).toFixed(2)} °C`); return this.v; }
+      readFahrenheit(){ return this.readCelsius()*9/5 + 32; } readFarenheit(){ return this.readFahrenheit(); } },
+    ...(B.wifi ? {
+    // HTTPClient (ESP32): begin(url) · addHeader · POST(body) / GET() → รหัส HTTP (ลบ = เชื่อมต่อไม่ได้) · getString() · end() — จำลองเฉพาะ LINE Messaging API
+    WiFiClientSecure: class { setInsecure(){} setCACert(){} stop(){} },
+    HTTPClient: class { constructor(){ this.url = ''; this.h = {}; this.resp = ''; this.code = 0; }
+      begin(a, b){ this.url = String(b !== undefined ? b : a); this.h = {}; this.resp = ''; return true; }
+      addHeader(k, v){ this.h[String(k).toLowerCase()] = String(v); } setTimeout(){} setReuse(){} setUserAgent(){} end(){}
+      getString(){ return this.resp; } getSize(){ return this.resp.length; } errorToString(code){ return HTTP_ERR[code] || ''; }
+      _req(m, body){ const r = httpSim(c, this.url, m, this.h, body); this.resp = r.body; this.code = r.code;
+        vm.httpLast = {code:r.code, why:r.why, url:this.url, t:simT, n:((vm.httpLast && vm.httpLast.n) || 0) + 1}; return r.code; }
+      GET(){ return this._req('GET', ''); } POST(body){ return this._req('POST', body == null ? '' : String(body)); } },
+    HTTP_CODE_OK:200 } : {}),
     DHT11:11, DHT21:21, DHT22:22,
     DHT: class { constructor(pin, type){ this.pin = pin; this.type = type || 22; } begin(){}
       _r(k){ const s = sensorAt('dht', 1, this.pin); if (!s) return NaN;
@@ -3551,7 +3686,8 @@ function mcuApi(c, vm){
       write(a){ this.a = Math.max(0, Math.min(180, +a || 0)); if (this.p != null) this._out(); } writeMicroseconds(us){ this.write((us - 1000)/1000*180); }
       read(){ return Math.round(this.a ?? 90); } attached(){ return this.p != null; } detach(){ const st = pin(this.p); st.pwm = null; st.v = 0; st.servo = false; needSolve = true; delete vm.servos[this.p]; this.p = null; } },
     // String(ค่า, ทศนิยม/ฐาน) แบบ Arduino: ทศนิยมเป็นจำนวนหลัก, จำนวนเต็มกับ BIN/OCT/DEC/HEX เป็นฐาน
-    String: function(x, f){ if (typeof x === 'number' && f != null && !(Number.isInteger(x) && [2, 8, 10, 16].includes(+f))) return Number.isNaN(x) ? 'nan' : x.toFixed(Math.max(0, Math.min(10, +f)));
+    __dec: d => ({d:+d || 0}),
+    String: function(x, f){ if (f && typeof f === 'object') return fmtSerial(x, f); if (typeof x === 'number' && f != null && !(Number.isInteger(x) && [2, 8, 10, 16].includes(+f))) return Number.isNaN(x) ? 'nan' : x.toFixed(Math.max(0, Math.min(10, +f)));
       return typeof x === 'number' || typeof x === 'boolean' ? fmtSerial(x, f) : Array.isArray(x) ? x.filter(y => y !== 0).join('') : String(x ?? ''); },
     strcmp: (a, b) => { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }, strlen: a => String(a).length, atoi: a => parseInt(a, 10) || 0, atof: a => parseFloat(a) || 0,
     dtostrf: (v, w, d, buf) => { const s2 = (+v).toFixed(d).padStart(w); if (Array.isArray(buf)){ buf.length = 0; buf.push(...s2); } return s2; },
@@ -3835,6 +3971,7 @@ function load(o){
   if (typeof o === 'string') o = JSON.parse(o);
   S = {comps:[], wires:(o.wires||[]).map(w => w.hf ? {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,hf:w.hf} : {x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2}), nid:o.nid || 1, fac:o.fac ? (o.fac.items ? clone(o.fac) : facPreset('sort')) : null, trend:o.trend ? clone(o.trend) : null, exp:o.exp ? clone(o.exp) : null};
   if (typeof trendReset === 'function') trendReset();
+  COMM_HIST.length = 0;                                                                          // เฟรมสื่อสารของวงจรเดิมไม่เกี่ยวกับวงจรใหม่
   if (S.fac) S.fac.items = S.fac.items.filter(i => FKIND[i.k]).map(i => Object.assign(clone(FKIND[i.k].d), i));   // เติมฟิลด์ใหม่ให้ฉากที่บันทึกไว้ก่อน
   facReset();
   for (const c of o.comps||[]){ if (!T[c.t]) continue; const k = mkComp(c.t, c.x, c.y, c); S.comps.push(k); S.nid = Math.max(S.nid, k.id + 1); }
@@ -5095,6 +5232,146 @@ void loop() {
     C('lm35', 31, 6, {n:'U2', temp:28, off:0, sl:0.01, vmin:4, vmax:30, model:'lm35dz'});
     W([32,7],[32,8]); C('lbl',32,8,{net:'GND'}); W([31,7],[31,10]); C('lbl',31,10,{net:'TEMP'}); W([30,7],[30,12]); C('lbl',30,12,{net:'5V'});
   })},
+  i2cspi: {nm:'เซนเซอร์ I2C + SPI: BMP280, MPU6050, MAX6675 → จอ LCD 20×4 (สโคปถอดรหัสเฟรม I2C ที่ SDA/SCL)', f:() => build((C,W) => {
+    C('uno', 8, 10, {n:'U1', code:`// เซนเซอร์ I2C (BMP280 0x76, MPU6050 0x68) + SPI (MAX6675) → จอ LCD 20×4 (0x27)
+// สโคป OSC1: CH1 = SDA, CH2 = SCL → กด Auto Set เพื่อดูและถอดรหัสเฟรม I2C
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Adafruit_BMP280.h>
+#include <Adafruit_MPU6050.h>
+#include <max6675.h>
+
+LiquidCrystal_I2C lcd(0x27, 20, 4);
+Adafruit_BMP280 bmp;
+Adafruit_MPU6050 mpu;
+MAX6675 tc(6, 5, 4);   // SCK, CS, SO
+
+void setup() {
+  Serial.begin(9600);
+  lcd.init();
+  lcd.backlight();
+  if (!bmp.begin(0x76)) Serial.println("ไม่พบ BMP280");
+  if (!mpu.begin()) Serial.println("ไม่พบ MPU6050");
+  mpu.setAccelerometerRange(MPU6050_RANGE_4_G);
+  delay(500);
+}
+
+void loop() {
+  float t = bmp.readTemperature();
+  float p = bmp.readPressure() / 100.0;
+  float alt = bmp.readAltitude(1013.25);
+  sensors_event_t a, g, temp;
+  mpu.getEvent(&a, &g, &temp);
+  float tk = tc.readCelsius();
+
+  lcd.setCursor(0, 0);
+  lcd.print("T ");
+  lcd.print(t, 1);
+  lcd.print("C P ");
+  lcd.print(p, 1);
+  lcd.setCursor(0, 1);
+  lcd.print("ALT ");
+  lcd.print(alt, 1);
+  lcd.print(" m     ");
+  lcd.setCursor(0, 2);
+  lcd.print("AZ ");
+  lcd.print(a.acceleration.z, 2);
+  lcd.print(" m/s2   ");
+  lcd.setCursor(0, 3);
+  lcd.print("TC ");
+  lcd.print(tk, 2);
+  lcd.print(" C      ");
+
+  Serial.print("T=");
+  Serial.print(t, 2);
+  Serial.print(" P=");
+  Serial.print(p, 2);
+  Serial.print(" Az=");
+  Serial.print(a.acceleration.z, 2);
+  Serial.print(" TC=");
+  Serial.println(tk, 2);
+  delay(500);
+}
+`});
+    W([2,12],[2,14]); C('lbl',2,14,{net:'5V'}); W([4,12],[4,15]); C('lbl',4,15,{net:'GND'});
+    W([11,12],[11,16]); C('lbl',11,16,{net:'SDA'}); W([12,12],[12,14]); C('lbl',12,14,{net:'SCL'});
+    W([4,8],[4,6]); C('lbl',4,6,{net:'SO'}); W([5,8],[5,5]); C('lbl',5,5,{net:'CS'}); W([6,8],[6,4]); C('lbl',6,4,{net:'SCK'});
+    C('lcd', 24, 5, {n:'LCD1', addr:39, cols:20, rows:4, col:'blue'});
+    W([24,6],[24,8]); C('lbl',24,8,{net:'SCL'}); W([23,6],[23,10]); C('lbl',23,10,{net:'SDA'}); W([22,6],[22,12]); C('lbl',22,12,{net:'5V'}); W([21,6],[21,14]); C('lbl',21,14,{net:'GND'});
+    C('bmp280', 33, 6, {n:'BMP1', addr:118, temp:28, pres:1008});
+    W([34,7],[34,8]); C('lbl',34,8,{net:'SDA'}); W([33,7],[33,10]); C('lbl',33,10,{net:'SCL'}); W([32,7],[32,12]); C('lbl',32,12,{net:'GND'}); W([31,7],[31,14]); C('lbl',31,14,{net:'5V'});
+    C('mpu6050', 41, 6, {n:'IMU1', addr:104});
+    W([42,7],[42,8]); C('lbl',42,8,{net:'SDA'}); W([41,7],[41,10]); C('lbl',41,10,{net:'SCL'}); W([40,7],[40,12]); C('lbl',40,12,{net:'GND'}); W([39,7],[39,14]); C('lbl',39,14,{net:'5V'});
+    C('max6675', 50, 6, {n:'TC1', temp:250});
+    W([52,7],[52,8]); C('lbl',52,8,{net:'SO'}); W([51,7],[51,10]); C('lbl',51,10,{net:'CS'}); W([50,7],[50,12]); C('lbl',50,12,{net:'SCK'}); W([49,7],[49,14]); C('lbl',49,14,{net:'5V'}); W([48,7],[48,16]); C('lbl',48,16,{net:'GND'});
+    C('scope', 20, 21, {n:'OSC1', vdiv1:2, pos1:0.5, vdiv2:2, pos2:-3.5, tdiv:0.0002, trig:'2', slope:'down', tlev:2.5});
+    W([19,23],[19,25]); C('lbl',19,25,{net:'SDA'}); W([20,23],[20,27]); C('lbl',20,27,{net:'SCL'}); W([22,23],[22,25]); C('lbl',22,25,{net:'GND'});
+  })},
+  linealert: {nm:'แจ้งเตือน LINE จาก ESP32 (Messaging API จำลอง): ร้อนเกิน 30 °C / กดกริ่ง → ข้อความเข้าโทรศัพท์', f:() => build((C,W) => {
+    C('src1', 2, 1, {n:'การไฟฟ้า', model:'th230'}); C('mcb', 2, 4, {r:1, n:'Q1', In:6, curve:'C'});
+    W([2,2],[2,3]); W([2,5],[2,7],[6,7]); W([3,2],[3,6],[8,6],[8,7]);
+    C('psu', 7, 8, {n:'PS1', model:'p24_25'}); W([6,9],[6,11],[13,11],[13,8]); W([8,9],[8,10],[14,10],[14,8]);
+    C('wifiap', 14, 6, {n:'AP1', ssid:'HOME', pass:'12345678', ip:'192.168.1.1', inet:true});
+    C('esp32', 26, 6, {n:'U1', wdist:10, code:`// ESP32 + DHT22 → แจ้งเตือนผ่าน LINE Messaging API (จำลอง: ข้อความเข้า "LINE1" บนแผง)
+// ร้อนเกิน 30 °C → เตือน 1 ครั้ง (คืนสถานะเมื่อต่ำกว่า 28 °C) · กดปุ่ม S1 (G32) = กริ่งหน้าบ้าน
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "HOME";
+const char* pass = "12345678";
+const char* token = "DEMO-TOKEN-1234";      // Channel access token ของบัญชี LINE OA
+const char* userId = "U1234567890abcdef";   // User ID ของผู้รับ
+
+DHT dht(5, DHT22);
+bool hot = false;
+int lastBtn = HIGH;
+
+int lineSend(String msg) {
+  HTTPClient http;
+  http.begin("https://api.line.me/v2/bot/message/push");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("Authorization", "Bearer " + String(token));
+  String body = "{\\"to\\":\\"" + String(userId) + "\\",\\"messages\\":[{\\"type\\":\\"text\\",\\"text\\":\\"" + msg + "\\"}]}";
+  int code = http.POST(body);
+  Serial.print("LINE → ");
+  Serial.println(code);
+  if (code != 200) Serial.println(http.getString());
+  http.end();
+  return code;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(32, INPUT_PULLUP);
+  dht.begin();
+  WiFi.begin(ssid, pass);
+  while (WiFi.status() != WL_CONNECTED) delay(500);
+  Serial.print("Wi-Fi OK ");
+  Serial.println(WiFi.localIP());
+  lineSend("ESP32 เริ่มทำงานแล้ว ✅");
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  if (!hot && t > 30) {
+    hot = true;
+    lineSend("⚠️ อุณหภูมิสูง " + String(t, 1) + " °C");
+  }
+  if (hot && t < 28) {
+    hot = false;
+    lineSend("อุณหภูมิกลับปกติ " + String(t, 1) + " °C");
+  }
+  int b = digitalRead(32);
+  if (lastBtn == HIGH && b == LOW) lineSend("🔔 มีคนกดกริ่งหน้าบ้าน");
+  lastBtn = b;
+  delay(200);
+}
+`});
+    C('dht', 25, 1, {n:'DHT1', temp:27, hum:60}); W([25,2],[25,4]); W([24,2],[24,3],[21,3],[21,4]); W([26,2],[33,2],[33,13],[21,13],[21,8]);
+    C('pb', 29, 10, {r:1, n:'S1'}); W([29,8],[29,9]); W([29,11],[29,13]);
+    C('lineapp', 40, 6, {n:'LINE1', oa:'แจ้งเตือนบ้าน', token:'DEMO-TOKEN-1234', uid:'U1234567890abcdef', quota:200});
+  })},
   semi: {nm:'สารกึ่งตัวนำ: 7805, ทรานซิสเตอร์สวิตช์, ซีเนอร์', f:() => build((C,W) => {
     C('bat', 1, 5, {r:1, n:'B1', V:12});
     W([1,4],[1,2],[16,2]); W([1,6],[1,13],[16,13]);
@@ -6054,6 +6331,32 @@ function drawBlock(c, ghost){
         ctx.fillStyle = '#334155'; dot(X + dx*G, Y - 8, 6); }
       text(c.dist + ' cm', X - 0.5*G, Y + 13, 10, K.text, 'center', '600', true);
     } break;
+    case 'bmp280': case 'mpu6050': case 'max6675': {
+      const pcb = {bmp280:'#6d28d9', mpu6050:'#1d4ed8', max6675:'#b91c1c'}[c.t];
+      ctx.fillStyle = pcb; rrect(bx + 4, by + 4, bw - 8, bh - 16, 4); ctx.fill();
+      if (c.t === 'bmp280'){ ctx.fillStyle = '#cbd5e1'; ctx.fillRect(X - G*0.65, by + 10, 16, 16); ctx.fillStyle = '#334155'; dot(X - G*0.65 + 8, by + 18, 2.2);
+        text(c.temp + '°C', X + G*0.5, by + 13, 9.5, '#fff', 'center', '600', true); text(c.pres + ' hPa', X + G*0.5, by + 26, 9, '#ede9fe', 'center', '600', true); }
+      if (c.t === 'mpu6050'){ ctx.fillStyle = '#111827'; ctx.fillRect(X - G*0.85, by + 12, 18, 18); ctx.strokeStyle = '#e0e7ff'; ctx.lineWidth = 1.4;
+        line(X - G*0.85 + 9, by + 21, X - G*0.85 + 9, by + 8); line(X - G*0.85 + 9, by + 21, X - G*0.85 + 22, by + 21); ctx.lineWidth = 2;
+        text('a ' + [c.ax, c.ay, c.az].map(v => (+v).toFixed(1)).join(','), X + G*0.45, by + 14, 8.5, '#fff', 'center', '600', true); text('0x' + hx2(c.addr), X + G*0.45, by + 28, 8.5, '#dbeafe', 'center', '600', true); }
+      if (c.t === 'max6675'){ ctx.fillStyle = '#111827'; ctx.fillRect(X - G*1.6, by + 12, 22, 14);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; line(bx + bw - 6, by + 14, bx + bw + 16, by + 4); ctx.strokeStyle = '#ef4444'; line(bx + bw - 6, by + 20, bx + bw + 16, by + 10);
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(bx + bw + 14, by - 2, 18, 8); ctx.lineWidth = 2;
+        text(c.open ? 'TC ขาด' : c.temp + '°C', X + G*0.4, by + 19, 10, c.open ? '#fde68a' : '#fff', 'center', '700', true); }
+    } break;
+    case 'lineapp': {
+      const q = (c._q || []).filter(m => m.at <= simT), sx = bx + 10, sy = by + 14, sw = bw - 20, sh = bh - 28;
+      ctx.fillStyle = '#111827'; rrect(bx + 3, by + 2, bw - 6, bh - 4, 14); ctx.fill(); ctx.fillStyle = '#374151'; ctx.fillRect(X - 10, by + 7, 20, 3);
+      ctx.fillStyle = '#e5eef7'; rrect(sx, sy, sw, sh, 5); ctx.fill(); ctx.fillStyle = '#06c755'; ctx.fillRect(sx, sy, sw, 17);
+      text('LINE · ' + String(c.oa || 'OA').slice(0, 14), sx + 5, sy + 9, 9, '#fff', 'left', '700', false);
+      ctx.font = "500 8.5px 'IBM Plex Sans Thai',sans-serif"; let y = sy + sh - 5;
+      const wrap = t => { const o = []; let l = ''; for (const ch of Array.from(String(t))){ if (ctx.measureText(l + ch).width > sw - 18){ o.push(l); l = ''; if (o.length === 3) break; } l += ch; } if (o.length < 3 && l) o.push(l); return o; };
+      for (let i = q.length - 1; i >= 0 && y > sy + 30; i--){ const L = wrap(q[i].text), hh = L.length*11 + 6; if (y - hh < sy + 20) break; y -= hh;
+        let mw = 0; for (const l of L) mw = Math.max(mw, ctx.measureText(l).width); ctx.fillStyle = '#fff'; rrect(sx + 4, y, Math.min(sw - 8, mw + 12), hh, 6); ctx.fill();
+        L.forEach((l, k) => text(l, sx + 10, y + 8.5 + k*11, 8.5, '#0f172a', 'left', '500', false)); y -= 4; }
+      if (!q.length) text('ยังไม่มีข้อความ', X, sy + sh/2, 9, '#64748b', 'center', '500', false);
+      if (q.length && simT - q[q.length - 1].at < 3){ ctx.fillStyle = '#ef4444'; dot(bx + bw - 8, by + 8, 7); text(String(Math.min(9, q.filter(m => simT - m.at < 3).length)), bx + bw - 8, by + 8, 9, '#fff', 'center', '700', false); }
+    } break;
     case 'dht': {
       ctx.fillStyle = '#e2e8f0'; ctx.fillRect(X - 22, by + 6, 44, 30);
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; for (let k = 1; k < 5; k++) line(X - 22, by + 6 + k*6, X + 22, by + 6 + k*6);
@@ -6778,7 +7081,7 @@ const F = {
   uno:[NMF], esp32:[NMF,['wdist','ระยะถึง Wi-Fi AP','num','m']], pico:[NMF],
   mqtt:[NMF,['ip','IP ของโบรกเกอร์','txt'],['port','พอร์ต','num',''],['user','ชื่อผู้ใช้ (ว่าง = ไม่ต้องล็อกอิน)','txt'],['pass','รหัสผ่าน','txt'],
     ['dash','แดชบอร์ด — บรรทัดละวิดเจ็ต: ป้าย | topic | ชนิด | เพิ่มเติม','area','ชนิด: val (ตามด้วยหน่วย) · led (ไฟ 1/ON) · sw (สวิตช์ ส่ง ON/OFF หรือ เช่น 1/0) · btn (ปุ่ม ส่งข้อความ) · num (ช่องกรอกตัวเลข)']],
-  wifiap:[NMF,['ssid','SSID','txt'],['pass','รหัสผ่าน','txt'],['ip','IP ของ AP (เกตเวย์)','txt'],['pw','กำลังส่ง','num','dBm']],
+  wifiap:[NMF,['ssid','SSID','txt'],['pass','รหัสผ่าน','txt'],['ip','IP ของ AP (เกตเวย์)','txt'],['pw','กำลังส่ง','num','dBm'],['inet','อินเทอร์เน็ต','bool','เราเตอร์ต่ออินเทอร์เน็ต (ปิด = เน็ตล่ม)']],
   pot:[NMF,['R','ความต้านทานรวม','num','Ω'],['pos','ตำแหน่งแกนหมุน','range','%']],
   ldr:[NMF,['lux','ความสว่าง','range','lx',{min:0, max:2000, step:10}]],
   ntc:[NMF,['temp','อุณหภูมิ','range','°C',{min:-20, max:120, step:1}],['R25','ความต้านทานที่ 25 °C','num','Ω'],['B','ค่า B','num','K']],
@@ -6787,6 +7090,12 @@ const F = {
   pir:[NMF,['hold','เวลาค้างสัญญาณ','num','s']],
   sr04:[NMF,['dist','ระยะถึงวัตถุ','range','cm',{min:2, max:400, step:1}]],
   dht:[NMF,['temp','อุณหภูมิ','range','°C',{min:-40, max:80, step:0.5}],['hum','ความชื้นสัมพัทธ์','range','%',{min:0, max:100, step:1}]],
+  bmp280:[NMF,['addr','แอดเดรส I2C','sel',{118:'0x76 (SDO → GND)', 119:'0x77 (SDO → VCC)'}],['temp','อุณหภูมิ','range','°C',{min:-40, max:85, step:0.5}],['pres','ความดันบรรยากาศ','range','hPa',{min:300, max:1100, step:0.5}]],
+  mpu6050:[NMF,['addr','แอดเดรส I2C','sel',{104:'0x68 (AD0 → GND)', 105:'0x69 (AD0 → VCC)'}],['ax','ความเร่งแกน X','range','g',{min:-4, max:4, step:0.05}],['ay','ความเร่งแกน Y','range','g',{min:-4, max:4, step:0.05}],
+    ['az','ความเร่งแกน Z','range','g',{min:-4, max:4, step:0.05}],['gx','อัตราหมุนแกน X','range','°/s',{min:-500, max:500, step:5}],['gy','อัตราหมุนแกน Y','range','°/s',{min:-500, max:500, step:5}],
+    ['gz','อัตราหมุนแกน Z','range','°/s',{min:-500, max:500, step:5}],['temp','อุณหภูมิชิป','range','°C',{min:-40, max:85, step:0.5}]],
+  max6675:[NMF,['temp','อุณหภูมิปลายเทอร์โมคัปเปิล','range','°C',{min:0, max:1000, step:1}],['open','สายเทอร์โมคัปเปิล','bool','ขาด / ไม่ได้ต่อ']],
+  lineapp:[NMF,['oa','ชื่อบัญชี LINE OA','txt'],['token','Channel access token','txt'],['uid','User ID ผู้รับ (to)','txt'],['quota','โควตาข้อความ/เดือน','num','ข้อความ']],
   soil:[NMF,['moist','ความชื้นดิน','range','%']],
   servo:[NMF],
   prox:[NMF,['kind','ชนิดเอาต์พุต','sel',{PNP:'PNP (จ่าย +24 V)',NPN:'NPN (ดึงลง 0 V)'}],['det','วัตถุโลหะ','bool','อยู่หน้าเซนเซอร์']],
@@ -6894,6 +7203,10 @@ const NOTES = {
   buzzer:'บัซเซอร์: ดังเมื่อมีกระแสไหล (> 5 mA) · ใช้ tone(ขา, ความถี่) / noTone(ขา) ในโค้ด',
   pir:'PIR ตรวจจับความร้อนจากคนที่เคลื่อนที่ · ขา OUT เป็น HIGH ค้างตามเวลาที่ตั้ง · คลิกบนแผงเพื่อจำลองการเคลื่อนไหว · ใช้ไฟ 3.3–5 V',
   sr04:'HC-SR04 วัดระยะด้วยคลื่นเสียง: ส่งพัลส์ที่ TRIG แล้วจับเวลาพัลส์ที่ ECHO ด้วย pulseIn(ECHO, HIGH) · ระยะ (cm) = เวลา (µs) / 58',
+  bmp280:'BMP280 วัดความดันบรรยากาศ (300–1100 hPa) และอุณหภูมิ ผ่าน I2C (โมดูลมีเร็กกูเลเตอร์ + pull-up ในตัว) · ต่อ SDA/SCL เข้าขา I2C ของบอร์ด · แอดเดรส 0x76 (SDO ลงกราวด์) หรือ 0x77 · โค้ด: #include <Adafruit_BMP280.h>, Adafruit_BMP280 bmp; bmp.begin(0x76); bmp.readTemperature(), bmp.readPressure() (Pa), bmp.readAltitude(1013.25) · สโคปที่ SDA/SCL ถอดรหัสเฟรม I2C ได้ (ค่าดิบ 20 บิตตามสูตรชดเชยใน datasheet)',
+  mpu6050:'MPU6050 วัดความเร่ง 3 แกน (±2–16 g) + อัตราหมุน 3 แกน (±250–2000 °/s) ผ่าน I2C แอดเดรส 0x68 (AD0 สูง = 0x69) · วางนิ่งบนโต๊ะ az = 1 g · โค้ด: #include <Adafruit_MPU6050.h>, Adafruit_MPU6050 mpu; mpu.begin(); sensors_event_t a, g, temp; mpu.getEvent(&a, &g, &temp); a.acceleration.z (m/s²), g.gyro.x (rad/s) · ค่าดิบ 16 บิตอิ่มตัวตามช่วงวัดที่ตั้ง',
+  max6675:'MAX6675 แปลงเทอร์โมคัปเปิล K เป็นดิจิทัล 12 บิต (0–1023.75 °C, ละเอียด 0.25 °C) ผ่าน SPI แบบอ่านอย่างเดียว: CS ลง → 16 บิตทาง SO ตามจังหวะ SCK · โค้ด: #include <max6675.h>, MAX6675 tc(SCK, CS, SO); tc.readCelsius() · แปลงค่าใช้ ≈ 220 ms (อ่านถี่กว่านี้ได้ค่าเดิม) · สายขาด → บิต 2 = 1 → NAN',
+  lineapp:'โทรศัพท์ที่มีแอป LINE เป็นเพื่อนกับบัญชี LINE OA (จำลอง Messaging API — ไม่ส่งออกอินเทอร์เน็ตจริง) · ESP32 ต่อ Wi-Fi ที่มีอินเทอร์เน็ตแล้วใช้ HTTPClient POST ไปที่ https://api.line.me/v2/bot/message/push พร้อม header Authorization: Bearer <token> และ Content-Type: application/json, body {"to":"<User ID>","messages":[{"type":"text","text":"…"}]} · ผล: 200 สำเร็จ, 400 รูปแบบผิด, 401 token ผิด, 429 เกินโควตา, −1 ไม่มีเน็ต · (LINE Notify ปิดบริการแล้วตั้งแต่ปี 2025)',
   dht:'DHT22 วัดอุณหภูมิและความชื้นผ่านสายข้อมูลเส้นเดียว · ในโค้ดใช้ #include <DHT.h>, DHT dht(ขา, DHT22); dht.readTemperature(), dht.readHumidity()',
   soil:'เซนเซอร์ความชื้นดินแบบแอนะล็อก: ดินแห้ง → แรงดัน AO สูง, ดินเปียก → แรงดันต่ำ · อ่านด้วย analogRead',
   servo:'เซอร์โวหมุนไปยังมุม 0–180° ตามคำสั่ง · ในโค้ดใช้ Servo s; s.attach(ขา); s.write(มุม) · ต่อสาย GND, VCC และ SIG เข้าขาของบอร์ด',
@@ -7195,6 +7508,7 @@ function compHTML(c){
         st.push(q.on ? tag('ok', 'MQTT เชื่อมต่อ') : tag('warn', 'MQTT: ' + esc(q.why || MQ_ST[q.st] || 'ยังไม่ได้เชื่อมต่อ')));
         add('MQTT → ' + esc(q.ip || '—') + ':' + q.port, (q.on ? 'Client ID ' + esc(q.id) : 'state ' + q.st + ' (' + (MQ_ST[q.st] || '') + ')') + ` · ส่ง ${q.tx} · รับ ${q.rx}`);
         if (q.on && q.subs.length) add('subscribe', q.subs.map(esc).join(', ')); }
+      if (vm && vm.httpLast){ const h = vm.httpLast; add('HTTP ล่าสุด', `<b>${h.code}</b> ${h.code === 200 ? 'สำเร็จ' : esc(h.why || HTTP_ERR[h.code] || '')} · ครั้งที่ ${h.n}`); }
       if (vm && vm.mb) add('Modbus สเลฟ รับ / ตอบ / CRC ผิด', `${vm.mb.rx} / ${vm.mb.tx} / ${vm.mb.err}` + (vm.mb.last ? ' · ' + esc(vm.mb.last) : ''));
       for (const pi of mcuPins(c)){
         if (pi.mode === 0 && Math.abs(pi.v) < 0.05) continue;
@@ -7317,6 +7631,15 @@ function compHTML(c){
     case 'seg7': add('ส่วนที่ติด', 'abcdefg.'.split('').filter((_, k) => c._js && c._js[k]).join(' ') || '—'); break;
     case 'rgb': ['แดง','เขียว','น้ำเงิน'].forEach((nm, k) => add('กระแส' + nm, fmt(R.jI[k], 'A'))); break;
     case 'spdt': add('ตำแหน่ง', 'COM–' + c.pos); break;
+    case 'bmp280': { st.push(c._pw ? tag('ok', 'พร้อม') : tag('bad', 'ไม่มีไฟเลี้ยง')); const Rw = bmpRaw(c);
+      add('แอดเดรส', '0x' + hx2(c.addr)); add('ค่าดิบ T / P (20 บิต)', Rw.at + ' / ' + Rw.ap); add('ความสูง (เทียบ 1013.25 hPa)', fmt(44330*(1 - Math.pow(c.pres/1013.25, 0.1903)), 'm')); break; }
+    case 'mpu6050': { st.push(c._pw ? tag('ok', 'พร้อม') : tag('bad', 'ไม่มีไฟเลี้ยง')); const g = Math.hypot(+c.ax || 0, +c.ay || 0, +c.az || 0);
+      add('แอดเดรส', '0x' + hx2(c.addr)); add('ขนาดความเร่งรวม', g.toFixed(2) + ' g'); add('มุมเอียง (pitch / roll)', (Math.atan2(-(+c.ax || 0), Math.hypot(+c.ay || 0, +c.az || 0))*180/Math.PI).toFixed(1) + '° / ' + (Math.atan2(+c.ay || 0, +c.az || 0)*180/Math.PI).toFixed(1) + '°'); break; }
+    case 'max6675': { st.push(!c._pw ? tag('bad', 'ไม่มีไฟเลี้ยง') : c.open ? tag('warn', 'เทอร์โมคัปเปิลขาด') : tag('ok', 'พร้อม'));
+      const q = Math.round(Math.max(0, Math.min(1023.75, +c.temp || 0))*4); add('ค่าที่อ่านได้', c.open ? 'NAN (บิต 2 = 1)' : (q/4).toFixed(2) + ' °C'); add('คำ 16 บิต', '0x' + hx2((c.open ? 4 : q << 3) >> 8) + hx2(c.open ? 4 : q << 3)); break; }
+    case 'lineapp': { const q = (c._q || []).filter(m => m.at <= simT); st.push(tag('ok', `ได้รับ ${q.length} ข้อความ`));
+      add('ส่งแล้วเดือนนี้ / โควตา', `${c._sent || 0} / ${c.quota || 200}`); add('Endpoint', '<span class="mono">POST https://api.line.me/v2/bot/message/push</span>');
+      q.slice(-8).reverse().forEach(m => add(fmt(m.at, 's') + (m.from ? ' · ' + esc(m.from) : ''), esc(m.text))); break; }
     case 'lcd': { const L = c._lcd; st.push(!c._pw ? tag('bad', 'ไม่มีไฟเลี้ยง') : !L || !L.init ? tag('warn', 'ยังไม่ได้รับคำสั่ง init จากบอร์ด') : tag('ok', 'แสดงผล'));
       add('แอดเดรส', '0x' + (c.addr | 0).toString(16).toUpperCase()); add('ไฟพื้นหลัง', L && L.bl ? 'เปิด' : 'ปิด');
       if (L && L.init) L.buf.forEach((r, i) => add('แถว ' + (i + 1), '<span class="mono">“' + esc(r) + '”</span>')); break; }
@@ -7498,6 +7821,9 @@ function warnList(){
     if (MCU[c.t] && c._v232) w.push(['bad', `${n}: ต่อสาย RS-232 (±12 V) เข้าขาบอร์ดโดยตรง — อาจทำให้ขาเสียหาย ต้องผ่าน MAX3232`]);
     if (c.t === 'plc' && c.mqOn && c._pw && simT > 3 && !(c._mqc && c._mqc.on)) w.push(['warn', `${n}: MQTT ต่อโบรกเกอร์ ${esc(c.mqIp)} ไม่ได้ — ${esc((c._mqc || {}).why || '')}`]);
     if (c.t === 'mqtt' && !c._pw) w.push(['warn', `${n}: โบรกเกอร์ MQTT ไม่มีไฟเลี้ยง (24 V)`]);
+    if (MCU[c.t] && c._vm && c._vm.httpLast && c._vm.httpLast.code !== 200 && simT - c._vm.httpLast.t < 10) w.push(['warn', `${n}: HTTP ${c._vm.httpLast.code} — ${esc(c._vm.httpLast.why || HTTP_ERR[c._vm.httpLast.code] || '')}`]);
+    if (I2C_T[c.t] && c._n && RES.net){ const o = S.comps.find(x => x !== c && I2C_T[x.t] && x._n && x.id < c.id && (x.addr | 0) === (c.addr | 0) && RES.net[x._n[I2C_T[x.t][0]]] === RES.net[c._n[I2C_T[c.t][0]]]);
+      if (o) w.push(['bad', `${n} กับ ${esc(o.n || o.t)}: แอดเดรส I2C ซ้ำ 0x${hx2(c.addr)} บนบัสเดียวกัน — เปลี่ยนแอดเดรสตัวใดตัวหนึ่ง`]); }
     if (MCU[c.t] && c._vm && c._vm.mqtt && simT > 6 && !c._vm.mqtt.on && c._vm.wifi && c._vm.wifi.st === 3) w.push(['warn', `${n}: MQTT ไม่ได้เชื่อมต่อ (state ${c._vm.mqtt.st}) — ${esc(c._vm.mqtt.why || '')}`]);
     if ((c.t === 'plc' || c.t === 'mqtt' || (c.t === 'hmi' && c.proto === 'tcp')) && c._pw){ const k = ethIdx(c), L = ethLan(), me = L.lan.get(c);
       if (me != null && L.cnt.get(me) > 1){ if (!ipOk(c.ip)) w.push(['warn', `${n}: IP "${esc(c.ip)}" ไม่ถูกต้อง`]);
@@ -7837,6 +8163,13 @@ const AC_CORE = [
   ['ModbusTCPClient', 'ModbusTCPClient mb(client);', 'k', 'ไคลเอนต์ Modbus TCP (ESP32)', 'esp32'], ['WiFiClient', 'WiFiClient client;', 'k', 'ไคลเอนต์ TCP', 'esp32'],
   ['IPAddress', 'IPAddress plc(192, 168, 1, 10);', 'k', 'ที่อยู่ IP', 'esp32'],
   ['PubSubClient', 'PubSubClient client(espClient);', 'k', 'ไคลเอนต์ MQTT (#include <PubSubClient.h>)', 'esp32'],
+  ['Adafruit_BMP280', 'Adafruit_BMP280 bmp;', 'k', 'เซนเซอร์ความดัน/อุณหภูมิ BMP280 แบบ I2C (#include <Adafruit_BMP280.h>)'],
+  ['Adafruit_MPU6050', 'Adafruit_MPU6050 mpu;', 'k', 'ความเร่ง + ไจโร MPU6050 แบบ I2C (#include <Adafruit_MPU6050.h>)'],
+  ['sensors_event_t', 'sensors_event_t a, g, temp;', 'k', 'ตัวแปรรับค่าจาก mpu.getEvent(&a, &g, &temp)'],
+  ['MPU6050_RANGE_8_G', 'MPU6050_RANGE_8_G', 'c', 'ช่วงวัดความเร่ง ±8 g (2/4/8/16)'], ['MPU6050_RANGE_500_DEG', 'MPU6050_RANGE_500_DEG', 'c', 'ช่วงวัดไจโร ±500 °/s'],
+  ['MAX6675', 'MAX6675 tc(6, 5, 4);', 'k', 'เทอร์โมคัปเปิล K ผ่าน MAX6675 แบบ SPI (SCK, CS, SO) — #include <max6675.h>'],
+  ['HTTPClient', 'HTTPClient http;', 'k', 'ไคลเอนต์ HTTP/HTTPS (#include <HTTPClient.h>) — เช่น ส่ง LINE Messaging API', 'esp32'],
+  ['WiFiClientSecure', 'WiFiClientSecure client;', 'k', 'การเชื่อมต่อ HTTPS', 'esp32'], ['HTTP_CODE_OK', 'HTTP_CODE_OK', 'c', 'รหัส HTTP 200 (สำเร็จ)', 'esp32'],
 ];
 const AC_MEM = {
   Serial:[['begin', 'begin(9600)', 'เริ่มพอร์ตที่บอดเรต (ESP32: begin(baud, SERIAL_8N1, rx, tx))'], ['print', 'print(x)', 'พิมพ์'], ['println', 'println(x)', 'พิมพ์แล้วขึ้นบรรทัดใหม่'], ['write', 'write(b)', 'ส่ง 1 ไบต์'],
@@ -7858,11 +8191,20 @@ const AC_MEM = {
     ['connect', 'connect("esp32-1")', 'เชื่อมต่อด้วย Client ID [, ผู้ใช้, รหัสผ่าน] → true/false'], ['connected', 'connected()', 'ยังเชื่อมต่ออยู่หรือไม่'], ['state', 'state()', 'รหัสสถานะ (0 = ปกติ, −2 ต่อไม่ได้, 4 รหัสผิด)'],
     ['publish', 'publish("farm/temp", "25.0")', 'ส่งข้อความ [, retain]'], ['subscribe', 'subscribe("farm/#")', 'รับข้อความ topic (+ # ได้)'], ['unsubscribe', 'unsubscribe("farm/#")', 'เลิกรับ'],
     ['loop', 'loop()', 'รับข้อความ/เรียก callback — เรียกทุกรอบใน loop()'], ['disconnect', 'disconnect()', 'ตัดการเชื่อมต่อ']],
+  Adafruit_BMP280:[['begin', 'begin(0x76)', 'เริ่มเซนเซอร์ (แอดเดรส 0x76 หรือ 0x77) → true/false'], ['readTemperature', 'readTemperature()', 'อุณหภูมิ °C'],
+    ['readPressure', 'readPressure()', 'ความดัน Pa (÷ 100 = hPa)'], ['readAltitude', 'readAltitude(1013.25)', 'ความสูงจากระดับน้ำทะเล m']],
+  Adafruit_MPU6050:[['begin', 'begin()', 'เริ่มเซนเซอร์ (0x68) → true/false'], ['getEvent', 'getEvent(&a, &g, &temp)', 'อ่านค่า: a.acceleration.x (m/s²), g.gyro.x (rad/s), temp.temperature'],
+    ['setAccelerometerRange', 'setAccelerometerRange(MPU6050_RANGE_8_G)', 'ช่วงวัดความเร่ง'], ['setGyroRange', 'setGyroRange(MPU6050_RANGE_500_DEG)', 'ช่วงวัดไจโร'], ['setFilterBandwidth', 'setFilterBandwidth(MPU6050_BAND_21_HZ)', 'ตัวกรอง']],
+  MAX6675:[['readCelsius', 'readCelsius()', 'อุณหภูมิ °C (อ่านห่างกัน ≥ 250 ms)'], ['readFahrenheit', 'readFahrenheit()', 'อุณหภูมิ °F']],
+  HTTPClient:[['begin', 'begin("https://api.line.me/v2/bot/message/push")', 'ตั้ง URL'], ['addHeader', 'addHeader("Content-Type", "application/json")', 'เพิ่ม header'],
+    ['POST', 'POST(body)', 'ส่งข้อมูล → รหัส HTTP (200 = สำเร็จ, ลบ = เชื่อมต่อไม่ได้)'], ['GET', 'GET()', 'ขอข้อมูล → รหัส HTTP'], ['getString', 'getString()', 'ข้อความตอบกลับ'], ['end', 'end()', 'ปิดการเชื่อมต่อ'],
+    ['errorToString', 'errorToString(code)', 'คำอธิบายรหัสผิดพลาด']],
+  WiFiClientSecure:[['setInsecure', 'setInsecure()', 'ไม่ตรวจใบรับรอง']],
   String:[['length', 'length()', 'ความยาว'], ['trim', 'trim()', 'ตัดช่องว่างหัวท้าย (แก้ในตัว)'], ['toUpperCase', 'toUpperCase()', 'เป็นตัวพิมพ์ใหญ่ (แก้ในตัว)'], ['toInt', 'toInt()', 'แปลงเป็นจำนวนเต็ม'], ['toFloat', 'toFloat()', 'แปลงเป็นทศนิยม'],
     ['equals', 'equals("ON")', 'เท่ากับข้อความหรือไม่'], ['indexOf', 'indexOf(",")', 'ตำแหน่งที่พบ (−1 = ไม่พบ)'], ['substring', 'substring(0, 3)', 'ตัดข้อความ'], ['startsWith', 'startsWith("P=")', 'ขึ้นต้นด้วย'], ['charAt', 'charAt(0)', 'อักขระที่ตำแหน่ง']],
 };
 AC_MEM.SoftwareSerial = AC_MEM.Serial.concat([['listen', 'listen()', 'ให้พอร์ตนี้รับข้อมูล']]);
-const AC_CLS = ['Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusTCPClient','PubSubClient','ModbusRTUSlave','String','WiFiClient','IPAddress'];
+const AC_CLS = ['Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusTCPClient','PubSubClient','ModbusRTUSlave','String','WiFiClientSecure','WiFiClient','IPAddress','Adafruit_BMP280','Adafruit_MPU6050','MAX6675','HTTPClient'];
 // ตัวแปร/ฟังก์ชัน/ออบเจ็กต์ที่ผู้ใช้ประกาศในโค้ด
 function acUser(code){
   const vars = new Map(), fns = new Set(), objs = new Map([['Serial','Serial'],['Serial1','Serial'],['Serial2','Serial'],['WiFi','WiFi'],['Wire','Wire']]);
@@ -7969,7 +8311,7 @@ function acAttach(ta, c){
    = ในเงื่อนไข, ไม่มี setup/loop และไวยากรณ์จากการคอมไพล์จริง (หาบรรทัดด้วยสคริปต์ทดลอง เพราะ cToJs รักษาเลขบรรทัด) */
 const ED_KW = new Set(['if','else','for','while','do','switch','case','default','break','continue','return','goto','sizeof','new','delete','true','false','NULL','nullptr','static','volatile','const','struct','enum','typedef','class','public','private']);
 const ED_TY = new Set(['void','int','long','float','double','bool','boolean','byte','char','short','unsigned','signed','word','String','uint8_t','uint16_t','uint32_t','int8_t','int16_t','int32_t','size_t','auto']);
-const ED_OBJ = new Set(['Serial','Serial1','Serial2','WiFi','Wire','Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusRTUSlave','ModbusTCPClient','PubSubClient','WiFiClient','IPAddress']);
+const ED_OBJ = new Set(['Serial','Serial1','Serial2','WiFi','Wire','Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusRTUSlave','ModbusTCPClient','PubSubClient','WiFiClient','WiFiClientSecure','IPAddress','Adafruit_BMP280','Adafruit_MPU6050','MAX6675','HTTPClient','sensors_event_t']);
 let ED_FN = null, ED_CT = null;
 function edKnown(){
   if (ED_FN) return; ED_FN = new Set(); ED_CT = new Set();
@@ -7981,7 +8323,8 @@ function edKnown(){
 }
 const AC_MEM_X = {LiquidCrystal_I2C:['cursor','noCursor','blink','noBlink','display','noDisplay','createChar','setBacklight','begin','scrollDisplayLeft','scrollDisplayRight'], Wire:['requestFrom','setClock','read','available','end'],
   WiFi:['SSID','gatewayIP','setHostname','setAutoReconnect','mode','reconnect','isConnected','macAddress'], Serial:['end','availableForWrite','setTimeout','readBytes','readBytesUntil','find'], Servo:['attached'],
-  SoftwareSerial:['isListening','end'], ModbusTCPClient:['end','stop','setTimeout'], PubSubClient:['setKeepAlive','setSocketTimeout','setBufferSize','setClient'], DHT:[], ModbusRTUSlave:[]};
+  SoftwareSerial:['isListening','end'], ModbusTCPClient:['end','stop','setTimeout'], PubSubClient:['setKeepAlive','setSocketTimeout','setBufferSize','setClient'], DHT:[], ModbusRTUSlave:[],
+  Adafruit_BMP280:['setSampling'], Adafruit_MPU6050:['getAccelerometerRange','getGyroRange'], MAX6675:['readFarenheit'], HTTPClient:['setTimeout','setReuse','setUserAgent','getSize'], WiFiClientSecure:['setCACert','stop']};
 function edLev(a, b){ a = a.toLowerCase(); b = b.toLowerCase(); if (Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({length:a.length + 1}, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); } return d[a.length][b.length]; }
 function edNear(w, pool){ let best = null, bd = 3; for (const x of pool){ const d = x.toLowerCase() === w.toLowerCase() ? 0 : edLev(w, x); if (d < bd){ bd = d; best = x; } } return bd <= (w.length <= 4 ? 1 : 2) ? best : null; }
@@ -8026,7 +8369,7 @@ function codeLint(code, c){
   const fnPool = [...ED_FN, ...userFn], ctPool = [...ED_CT, ...defs, ...[...U.vars.keys()].filter(x => /^[A-Z]/.test(x))];
   for (const m of cl.matchAll(/(^|[^.\w])([A-Za-z_]\w*)\s*\(/g)){ const nm = m[2], pos = m.index + m[1].length;
     if (ED_KW.has(nm) || ED_TY.has(nm) || ED_OBJ.has(nm) || ED_FN.has(nm) || userFn.has(nm) || defs.has(nm) || U.objs.has(nm) || U.vars.has(nm)) continue;
-    if (/^(?:DHT|Servo|LiquidCrystal_I2C|SoftwareSerial|ModbusRTUSlave|ModbusTCPClient|PubSubClient|IPAddress|WiFiClient)\s+$/.test(cl.slice(Math.max(0, pos - 24), pos).replace(/^.*?(\w+\s+)$/s, '$1'))) continue;   // DHT dht(2, DHT22)
+    if (/^(?:DHT|Servo|LiquidCrystal_I2C|SoftwareSerial|ModbusRTUSlave|ModbusTCPClient|PubSubClient|IPAddress|WiFiClient|Adafruit_BMP280|Adafruit_MPU6050|MAX6675|HTTPClient)\s+$/.test(cl.slice(Math.max(0, pos - 24), pos).replace(/^.*?(\w+\s+)$/s, '$1'))) continue;   // DHT dht(2, DHT22)
     const near = edNear(nm, fnPool); add(pos, 'e', `ไม่รู้จักฟังก์ชัน ${nm}()` + (near ? ` — หมายถึง ${near}() ?` : ''), nm.length); }
   for (const m of cl.matchAll(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*\(/g)){ const cl2 = U.objs.get(m[1]); if (!cl2 || cl2 === 'String' || !AC_MEM[cl2]) continue;
     const ok = AC_MEM[cl2].map(x => x[0]).concat(AC_MEM_X[cl2] || []); if (ok.includes(m[2])) continue;
@@ -9070,8 +9413,8 @@ function scopeRefresh(){
     sws = scopeSwitchers();
     // ข้อมูลอนุกรมที่เพิ่งส่ง (ภายใน 0.4 s): หาระดับ mark/space ที่ปลายโพรบด้วยการแก้วงจรโดยบังคับบิต
     const cand = [];
-    for (let i = COMM_HIST.length - 1; i >= 0 && cand.length < 4; i--){ const e = COMM_HIST[i]; if (e.end < simT - 0.4) break;
-      if (e.t0 > simT + 0.5 || cand.some(x => x.key.c === e.key.c && x.key.p === e.key.p)) continue;
+    for (let i = COMM_HIST.length - 1; i >= 0 && cand.length < 6; i--){ const e = COMM_HIST[i]; if (e.end < simT - 0.4) break;
+      if (e.t0 > simT + 0.5 || !S.comps.includes(e.key.c) || cand.some(x => x.key.c === e.key.c && x.key.p === e.key.p)) continue;
       // รวมก้อนที่ส่งต่อเนื่องติดกัน (เช่น print แล้ว println) จากผู้ส่งเดียวกันเป็นเฟรมเดียว
       if (e.segs){ cand.push(e); continue; }
       let m = {key:e.key, t0:e.t0, end:e.end, baud:e.baud, bytes:e.bytes.slice()};
@@ -11546,13 +11889,13 @@ const PAL = [
   ['ควบคุมมอเตอร์ (รีเลย์/คอนแทกเตอร์)', ['coil','tmr','no','nc','k3']],
   ['เครื่องวัด', ['am','vm','pmeter','scope','pfcr']],
   ['อิเล็กทรอนิกส์', ['led','diode','zener','npn','pnp','nmos','opto','ne555','seg7','rgb','buzzer','pot']],
-  ['ไมโครคอนโทรลเลอร์', ['uno','esp32','pico','lcd']],
-  ['เซนเซอร์ (บอร์ด)', ['ldr','ntc','pir','sr04','dht','soil']],
+  ['ไมโครคอนโทรลเลอร์', ['uno','esp32','pico','lcd','bmp280','mpu6050','max6675']],
+  ['เซนเซอร์ (บอร์ด)', ['ldr','ntc','pir','sr04','dht','soil','bmp280','mpu6050','max6675']],
   ['เรียงกระแส / จำลองตามเวลา', ['diode','bridge','cap','ind','zener','led']],
   ['อิเล็กทรอนิกส์กำลัง (ไทริสเตอร์)', ['scr','triac','diac','bridge','diode']],
   ['ลอจิกเกต / ออปแอมป์', ['gate','dff','opamp']],
   ['ไอซี (ตัวนับ / ชิฟต์รีจิสเตอร์ / เร็กกูเลเตอร์ / เซนเซอร์)', ['cd4017','cnt4','cd4511','hc595','ne555','reg','lm317','lm35']],
-  ['การสื่อสาร (RS-485 / RS-232 / LoRa / Ethernet / Wi-Fi / MQTT)', ['rs485','rs232','lora','ethsw','wifiap','mqtt','term']],
+  ['การสื่อสาร (RS-485 / RS-232 / LoRa / Ethernet / Wi-Fi / MQTT)', ['rs485','rs232','lora','ethsw','wifiap','mqtt','term','lineapp']],
   ['PLC และเซนเซอร์อุตสาหกรรม', ['plc','hmi','prox','capx','photo','magsw','ultra','curtain','gasdet','presw','flowsw','tstat','tx420']],
   ['ระบบน้ำ', ['tank','float']],
 ];

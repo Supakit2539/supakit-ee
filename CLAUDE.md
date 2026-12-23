@@ -215,7 +215,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -341,6 +341,17 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
     BFS หาส่วนที่ต่อถึงกันแล้ว `rsolve` (คำนวณซ้ำทุก 0.4 s) · มีแรงดัน > 2 V ระหว่างจุด → เตือน "มีไฟ — ตัดไฟก่อนวัด" · `__sim.probe(a, b, m)` สำหรับทดสอบ
 18. **ความเสียหายจริง** (ใน `discrete`): ตัวต้านทานสะสม `_heat += ((P/Pr) − 1)²·dt` (เย็นลง 0.3/s) > 4 → `_blown` (วงจรเปิด, ควัน);
     อิเล็กโทรไลต์ `_stress` จากกลับขั้ว (< −1.5 V) หรือ > 1.25·Vr นาน 0.6 s → ระเบิด (เปิดวงจร) · ปุ่ม "เปลี่ยนใหม่" ในแผงขวา
+19b. **เซนเซอร์ I2C/SPI + LINE**: `bmp280` (VCC GND SCL SDA, `addr` 0x76/0x77, `temp`, `pres` hPa), `mpu6050` (0x68/0x69, `ax ay az` g, `gx gy gz` °/s, `temp`), `max6675` (GND VCC SCK CS SO, `temp`, `open`)
+    · บัส I2C ร่วม: `I2C_T[ชนิด] = [ขา SDA, ขา SCL]` (lcd/bmp280/mpu6050) → `Wire._dev(addr)` หาอุปกรณ์บน net SDA+SCL ที่มีไฟ · เตือนแอดเดรสซ้ำบนบัส
+    · ไลบรารี: `Adafruit_BMP280` (begin/readTemperature/readPressure Pa/readAltitude; ค่าดิบ 20 บิตจาก `bmpRaw` = ผกผันสูตรชดเชย datasheet ด้วยสอบเทียบตัวอย่าง `BMP_CAL`),
+      `Adafruit_MPU6050` (begin/setAccelerometerRange/setGyroRange/getEvent(&a, &g, &temp) → a.acceleration.x m/s², g.gyro rad/s; ค่าดิบ 16 บิตอิ่มตัวตามช่วง; `cToJs` แปลง `sensors_event_t a, g;` → `let a = {}` และตัด & ใน getEvent),
+      `MAX6675 tc(SCK, CS, SO)` (readCelsius 0.25 °C, อ่านห่าง < 220 ms ได้ค่าเดิม, `open` → NAN) · `LiquidCrystal_I2C` ส่งไบต์ PCF8574 จริงบนบัส (4 ไบต์/อักขระ, setCursor = คำสั่ง 0x80|addr)
+    · สโคป: `i2cRec(c, addr, ops, ack, text)` สร้างรูปคลื่น SDA/SCL 100 kHz (START/Sr/ACK/NACK/STOP, ช่วงละ 2.5 µs) บนขา `MCU[t].i2c` · เฟรมในสเต็ปเดียวกันต่อกัน (`c._i2cEnd`) เก็บเฉพาะเฟรมล่าสุดของบัส
+      `spiRec` = CS/SCK ที่ขาบอร์ด + SO ที่ FORCE `'so'` ของ max6675 · ถอดรหัสใน `dec` (proto/text/hex) · `scopeRefresh` รับเฟรมได้ 6 ชุด, ข้ามเฟรมของอุปกรณ์ที่ไม่อยู่ในวงจร, `load()` ล้าง `COMM_HIST`
+    · `print(ตัวแปร float, n)` / `String(float, n)` → `__dec(n)` = ทศนิยม n ตำแหน่งเสมอ (28.00 ไม่ใช่เลขฐานสอง) · `fmtSerial` ใช้ BIN/OCT/HEX เฉพาะจำนวนเต็ม
+    · `lineapp` (ไม่มีขา; `oa`, `token`, `uid`, `quota`) = โทรศัพท์แอป LINE · ESP32 `HTTPClient` (begin/addHeader/POST/GET/getString/end/errorToString) + `WiFiClientSecure` → `httpSim`:
+      ต้องต่อ Wi-Fi ที่ AP มี `inet` (ไม่ = −1), เฉพาะ https://api.line.me/v2/bot/message/push|broadcast, Bearer token ตรง (401), Content-Type JSON + JSON ถูก + `to` = uid (400), โควตา (429) → `_q` แสดงหลัง 0.3 s
+      สถานะ `vm.httpLast` (แผงขวา ESP32 + เตือน) · ตัวอย่าง `i2cspi` (Uno + LCD 20×4 + BMP280 + MPU6050 + MAX6675 + สโคป SDA/SCL), `linealert` (ESP32 + DHT22 + ปุ่มกริ่ง → LINE1)
 19. **จอ LCD I2C** `lcd` (GND VCC SDA SCL; รุ่น 16×2/20×4, `addr` 0x27/0x3F) — `MCU[t].i2c` = ขา SDA/SCL (Uno A4/A5, ESP32 21/22, Pico GP4/GP5), pull-up 4.7 kΩ
     ไลบรารี `Wire` (begin/beginTransmission/endTransmission → 0 หรือ 2 ถ้าไม่พบแอดเดรส) และ `LiquidCrystal_I2C lcd(addr, cols, rows)`
     (init/begin/backlight/noBacklight/clear/home/setCursor/print/write) — บัฟเฟอร์ข้อความ `c._lcd.buf`; ก่อน init แถวแรกเป็นกล่องดำเหมือนจริง; รองรับเฉพาะข้อความ (ไม่มีอักขระกำหนดเอง)
@@ -458,6 +469,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - rcdtest: คนแตะสายไฟ → RCD ตัด · pfc: PF 0.65 → > 0.95 · stair: สลับสวิตช์ตัวใดก็ได้ไฟสลับ
 - แก้ไข: เลือก 4 อุปกรณ์ 8 สาย → คัดลอก/วาง ได้ชื่อไม่ซ้ำ 0.25 A, undo/redo, ย้ายทั้งชุดกระแสเดิม · โค้ดแชร์ `CL1.` ถอดกลับตรง · PNG
 - ป้ายชื่อสาย VCC/GND → 9 mA (สด + SPICE), มิเตอร์จิ้ม 9.00 V · 100 Ω 0.25 W ที่ 9 V → ไหม้ · อิเล็กโทรไลต์กลับขั้ว → ระเบิด
+- i2cspi: Serial "T=28.00 P=1008.00 Az=9.81 TC=250.00", LCD "ALT 43.8 m", สโคป I2C 100 kHz, SPI 1F 40, ค่าดิบ BMP280 519888/415148, แอดเดรสผิด → nan, ซ้ำ → เตือน, TC ขาด → nan
+  · linealert: บูต → ข้อความ, 35 °C → "⚠️ อุณหภูมิสูง 35.0 °C", กริ่ง → 🔔, token ผิด → 401, เน็ตล่ม → −1 + เตือน
 - lcdi2c: "TEMP 27.9 C" / "ADC  57", 40 °C → "TEMP 40.1 C" · แบบฝึกหัด 6 ข้อ: เริ่มต้นไม่ผ่าน เฉลยผ่าน
   · แบบฝึกหัดใหม่ 8 ข้อ (pfcx C1 60 µF → PF 0.973, cablex 6 mm² → vd 2.90%, PLC 3 ข้อ, Arduino 3 ข้อ): เริ่มต้นไม่ผ่าน เฉลยผ่าน วงจร/เวลาคืนเดิม · บทเรียน 4 เรื่องเดินครบทุกขั้น ตอบผิดไม่ผ่าน (A1 0.25 → 0.1875 A, PM1 7.16 A, F4 14.2 A, โครง EQ2 204 V) · Monte Carlo RC −3 dB ≈ 159 Hz σ 4–8 Hz
 - ป้ายค่า: mixed R1 = 5.45 V / 54.5 mA / 297 mW · semi แรงดันขา 7805 = 12 / 0 / 5 V
@@ -490,7 +503,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - ออสซิลโลสโคป: FFT แบบ dB/Vrms สลับได้และหน้าต่างอื่น, สวิตชิ่งเร็วในโหมดเลื่อน, ตัวถอดรหัส I2C/SPI (ยังไม่มีอุปกรณ์ I2C/SPI), อินเวอร์เตอร์, โพรบดิฟเฟอเรนเชียล, กระแสขดลวดในโหมดตามเวลา
 - โหมดตามเวลา: ขยายให้ครอบคลุมทรานซิสเตอร์/MOSFET/78xx/NE555/MCU PWM, 3 เฟส, ความเหนี่ยวนำแม่เหล็กหม้อแปลง
 - MOSFET/ทรานซิสเตอร์รับ PWM แบบเฉลี่ย (ตอนนี้ PWM ที่เกตถือว่าเปิดเต็ม), สลูว์เรตออปแอมป์, เกต 3–4 อินพุต, ไอซีเพิ่ม (ULN2003, 74HC138, L293D, LCD I2C), ขา PRE/CLR ของ D-FF
-- ไมโครคอนโทรลเลอร์: ชนิดตัวแปรจริง (float พิมพ์ 2 ตำแหน่งเสมอ, หารจำนวนเต็ม), Modbus: บอร์ดเป็นมาสเตอร์ RTU / เซิร์ฟเวอร์ TCP, MQTT, W5500 Ethernet, เกตเวย์/เราเตอร์ข้ามซับเน็ต, LoRa แบบ SPI (RA-02), CAN/I2C/SPI
+- ไมโครคอนโทรลเลอร์: ชนิดตัวแปรจริง (print(float) ไม่ระบุหลักควรพิมพ์ 2 ตำแหน่ง, หารจำนวนเต็ม), Wire.requestFrom/read จริง, I2C ที่ 400 kHz, SPI ฮาร์ดแวร์ (SPI.transfer), LINE Flex/รูปภาพ, Modbus: บอร์ดเป็นมาสเตอร์ RTU / เซิร์ฟเวอร์ TCP, MQTT, W5500 Ethernet, เกตเวย์/เราเตอร์ข้ามซับเน็ต, LoRa แบบ SPI (RA-02), CAN/I2C/SPI
 - SPICE: MCU/PLC ในการวิเคราะห์ (ใช้สถานะขาปัจจุบัน), ขั้นเวลาปรับอัตโนมัติ (LTE), วิเคราะห์สัญญาณรบกวน/ความไว, กวาดพารามิเตอร์หลายเส้น, โหมดจำลองสดด้วยเครื่อง SPICE
 - PLC: เทอร์โมคัปเปิล, PID ปรับจูนอัตโนมัติ, AQ หลายช่อง, CTD ในแลดเดอร์
 - งานวิจัย: กวาด 2 พารามิเตอร์ (ตาราง), Monte Carlo บนวงจรสด, ปรับจูน PID อัตโนมัติจากผลทดลอง, ส่งออก .mat/JSON · การเรียน (ระยะ 3): โหมดหาจุดเสีย, บทเรียนทีละขั้น, โหมดครู

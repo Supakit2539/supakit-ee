@@ -648,6 +648,28 @@ const path = require('path');
     Math.abs(pw.tr[0] - 30) < 2 && Math.abs(pw.tr[1] - 239) < 3 && pw.tr[2] === 0 && Math.abs(pw.un[0][0] - pw.un[0][1]) < 0.01 && pw.un[0][2] < 1e-3 && pw.un[0][0] > 0.2
     && Math.abs(pw.un[2] - pw.un[1]) < 0.1 && Math.abs(pw.vg[0] + 30) < 2 && Math.abs(pw.vg[1]) < 3
     && pw.cab[0][3] === 2.5 && pw.cab[0][1] < 3 && pw.cab[1][2] === 32 && pw.cab[1][3] === 6 && pw.cab[1][1] > 6 && pw.cw.slice(0, 3).every(x => x === 1) && pw.cw[3] === 0, JSON.stringify(pw)]);
+  const ks = await page.evaluate(() => { const s = __sim, o = {};
+    s.load('i2cspi'); s.run(2.2); const u = s.find('U1'), L = () => s.find('LCD1')._lcd.buf;
+    o.ser = u._vm.serial.split('\n')[0]; o.lcd = L().map(r => r.trim()); const cap = s.scope('OSC1'); o.dec = cap && cap.uart ? [cap.uart.proto, cap.uart.text] : null;
+    o.edge = cap && cap.ch[1] ? [cap.ch[1].min, cap.ch[1].max] : null;
+    const so = COMM_HIST.find(e => e.key.c === s.find('TC1') && e.key.p === 'so'); o.spi = so && so.dec.hex;
+    const R = bmpRaw({temp:128422/5120, pres:1006.5327}); o.bmp = [R.at, R.ap];
+    s.find('BMP1').addr = 119; needSolve = true; s.run(1.2); o.nobmp = /T=nan/.test(u._vm.serial.split('\n').filter(Boolean).slice(-1)[0]);
+    s.find('BMP1').addr = 104; needSolve = true; s.run(0.2); o.dup = warnList().some(x => /แอดเดรส I2C ซ้ำ 0x68/.test(x[1]));
+    s.load('i2cspi'); s.find('TC1').open = true; s.find('IMU1').az = 0.5; s.run(1.5); o.open = L()[3].trim(); o.az = L()[2].trim();
+    s.load('linealert'); s.run(3); const Q = () => (s.find('LINE1')._q || []).filter(m => m.at <= simT).map(m => m.text);
+    o.boot = Q().slice(); s.find('DHT1').temp = 35; s.run(1); o.hot = Q().slice(-1)[0];
+    const S1 = s.find('S1'); S1._pr = true; needSolve = true; s.run(0.5); S1._pr = false; needSolve = true; s.run(0.5); o.bell = Q().slice(-1)[0];
+    s.find('DHT1').temp = 25; s.run(1); o.n = Q().length;
+    s.find('LINE1').token = 'WRONG'; s.find('DHT1').temp = 35; s.run(1); o.e401 = [s.find('U1')._vm.httpLast.code, Q().length];
+    s.find('LINE1').token = 'DEMO-TOKEN-1234'; s.find('AP1').inet = false; s.find('DHT1').temp = 25; s.run(1); s.find('DHT1').temp = 35; s.run(1);
+    o.noinet = [s.find('U1')._vm.httpLast.code, warnList().some(x => /HTTP -1/.test(x[1]))];
+    return o; });
+  checks.push(['เซนเซอร์ I2C/SPI (i2cspi): Serial "T=28.00 P=1008.00 Az=9.81 TC=250.00", LCD 20×4 ครบ 4 แถว, สโคปถอดรหัส I2C, SPI MAX6675 = 1F 40, ค่าดิบ BMP280 ตาม datasheet (519888/415148), แอดเดรสผิด → nan, แอดเดรสซ้ำ → เตือน, TC ขาด → nan, az 0.5 g → 4.90 m/s²',
+    ks.ser === 'T=28.00 P=1008.00 Az=9.81 TC=250.00' && ks.lcd[0] === 'T 28.0C P 1008.0' && ks.lcd[1] === 'ALT 43.8 m' && ks.lcd[3] === 'TC 250.00 C' && ks.dec && ks.dec[0] === 'I2C 100 kHz'
+    && ks.edge && ks.edge[0] < 0.5 && ks.edge[1] > 4.5 && ks.spi === '1F 40' && Math.abs(ks.bmp[0] - 519888) <= 2 && Math.abs(ks.bmp[1] - 415148) <= 3 && ks.nobmp && ks.dup && ks.open === 'TC nan C' && ks.az === 'AZ 4.90 m/s2', JSON.stringify(ks).slice(0, 600)]);
+  checks.push(['แจ้งเตือน LINE (linealert): เริ่มทำงาน → ข้อความเข้าโทรศัพท์, ร้อน 35 °C → "⚠️ อุณหภูมิสูง 35.0 °C", กดกริ่ง → 🔔, token ผิด → 401 ไม่มีข้อความ, เน็ตล่ม → −1 + เตือน',
+    ks.boot.length === 1 && /เริ่มทำงาน/.test(ks.boot[0]) && ks.hot === '⚠️ อุณหภูมิสูง 35.0 °C' && /กดกริ่ง/.test(ks.bell) && ks.n === 4 && ks.e401[0] === 401 && ks.e401[1] === 4 && ks.noinet[0] === -1 && ks.noinet[1], JSON.stringify(ks).slice(600)]);
   const ls = await page.evaluate(() => { const s = __sim, o = {ex:{}, ls:{}};
     for (const id of ['pfcx', 'cablex', 'plcss', 'plctmr', 'plccnt', 'ardblink', 'ardbtn', 'ardpot']){ exStart(id); const a = exCheck(), n0 = S.comps.length; exStart(id, true); const t0 = simT; const c = exCheck(); o.ex[id] = [a[0], c[0], S.comps.length > 0 && simT === t0]; }
     EXCUR = null; exCard();
