@@ -31,7 +31,14 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      สวิตช์ `swint` (4 ทาง), `estop` (NC ล็อก), `sel3` (3 ตำแหน่ง)
    - มอเตอร์เหนี่ยวนำใช้ `motY()`: กระแส = Ist × In และ pf ≈ 0.35 ตอนสตาร์ท ลดลงตาม `_sp²`; เร่งถึงความเร็วพิกัดใน 1.5 s (`continuous`);
      ความเร็วเปลี่ยนเกิน 2% ต้องแก้วงจรใหม่ (`spDirty`) · `motor3.conn` = Y/D · มอเตอร์ DC มีแรงเคลื่อนย้อนกลับ (กระแสลดเมื่อหมุน)
-   - MCB ตัดทันทีตามเส้นโค้ง B/C/D = 5/10/20 × In; ฟิวส์ใช้ `inst` (× In) และ `tc` (ความร้อน); ไทเมอร์ `mode` = TON/TOF; คอยล์ `dc` = คอยล์ไฟตรง (R = V²/P)
+   - **การป้องกันกระแสเกิน (TCC)**: `protRates(c, I)` → [อัตราสะสมความร้อน/s, เวลาตัดแม่เหล็ก] ชุดเดียวใช้ทั้งจำลองและกราฟ (`protTime` = เวลาตัดจากสภาพเย็น):
+     MCB/RCBO ความร้อน (x² − 1)/30 เมื่อ x > 1.13, x ≥ `im` (ว่าง = B5/C10/D20 ตาม `MCB_MAG`) → 10 ms + `sd` (หน่วง MCCB, ช่วงนี้ไม่คิดความร้อน)
+     ฟิวส์ (x² − 1)/`tc` + 10·(x/`inst`)^6 ใต้ inst / ^2 เหนือ inst (`inst` = × In ที่ขาดใน 0.1 s) · OL (x² − 1)/(51·cls) (เฟสขาด ×2)
+     `protStep(dt)` ต้น `discrete`: หาตัวที่ถึงเวลาตัดเร็วสุดในสเต็ป → ตัดเฉพาะตัวนั้น (ห่าง < 0.1 ms = พร้อมกัน) ตัวอื่นสะสมถึงเวลานั้น → เลือกตัดได้จริง · `protTrip` เก็บ `_ti` กระแส `_tt` เวลา
+     หน้าต่าง TCC (`#tccwin`, ปุ่ม `#bTcc`, `tccOpen`/`tccUI`/`tccPaint` log-log 1 ms–10⁴ s, ▲ กระแสที่ไหล, ✕ จุดตัดล่าสุด, เส้น Isc = `sysIsc()` หรือกรอกเอง `TCC.isc`)
+     `protTree()` หาคู่ต้นทาง→ปลายทางที่ติดกัน (`protReach(ex)`: ถอดตัว ex แล้วขั้วปลายทางหลุดจากแหล่งจ่าย) · `protSel(a, b, Imax)` ไล่กระแสหาจุดแรกที่ต้นทางตัดก่อน/พร้อมกัน
+     ตัวอย่าง `selectivity` (`tcc:true` → `loadEx` เปิดหน้าต่างเอง): ฟิวส์ NH gG 100 A + C16/C10, S1 ลัดวงจร 1.38 kA · รุ่น `mccb250s` (im 10, sd 0.1 s), `nh63`
+   - ไทเมอร์ `mode` = TON/TOF; คอยล์ `dc` = คอยล์ไฟตรง (R = V²/P)
    - MOSFET นำบางส่วนเมื่อ Vth < Vgs < `Vfull` (`c._mg` 0–1); BJT ใช้ `Vbe`; 78xx ใช้ `drop`; มีการเตือนเมื่อเกินพิกัด (`Pr`, `Vr`, `In`, `Imax`, `Pmax`, ขนาดสาย)
    - อุปกรณ์รุ่นหลังเพิ่มเข้า `T` ทีละตัวหลังประกาศหลัก (ไมโครคอนโทรลเลอร์, `pot`, เซนเซอร์)
    - เซนเซอร์ 2 ขั้ว: `ldr` (`ldrR`), `ntc` (`ntcR`), `limit`, `buzzer`; โมดูล (บล็อก): `pir`, `sr04`, `dht`, `soil`, `servo`, `prox`, `photo`, `tx420`
@@ -188,7 +195,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, l298dc, stepper, dcdc, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -437,6 +444,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
   · ปุ่ม 📲 + แถบชวนติดตั้ง: iPhone → วิธีเพิ่มไปยังหน้าจอโฮม, Android (จำลอง beforeinstallprompt) → prompt แล้วปุ่มหาย, file:// ไม่แสดง
 - l298dc: pot 70% → มอเตอร์ ≈ 7.3 V, 30% → ≈ 2.9 V, S1 → −2.9 V, ถอดจัมเปอร์ 5V → หยุด + เตือน · stepper: step(512) 10 rpm → 90° ใน 1.5 s แล้วกลับ 0°, ขด ≈ 84 mA, setSpeed(30) → สเต็ปหลุด + เตือน
   · dcdc: บัก 12 → 5 V 0.5 A ไฟเข้า ≈ 0.24 A, บูสต์ 3.7 → 12 V ไฟเข้า ≈ 1.8 A, บักไฟเข้า 6 V → 4.5 V + เตือน, บูสต์ต่ำกว่า vmin ไม่สวิตช์, ลัดวงจร → ตัด
+- selectivity (TCC): เลือกตัดได้ถึง Isc 1.79 kA, ลัดวงจร 1.38 kA → เฉพาะ F2 ตัด H1 ยังติด · เมน MCB C63 → ตัดพร้อมกัน ≈ 630 A · MCCB sd 0.1 s → เลือกตัดได้ · 2 × In → ตัด ≈ 10 s ตรงกราฟ
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้

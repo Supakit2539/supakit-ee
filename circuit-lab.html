@@ -168,7 +168,11 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 .swh{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);cursor:move;flex-wrap:wrap;flex:none}
 #scv{width:100%;height:300px;display:block;flex:none;touch-action:none}
 #trwin{position:absolute;left:10px;bottom:10px;width:min(760px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:6;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
-#trwin[hidden],#exwin[hidden],#rpt[hidden],#acpop[hidden]{display:none}
+#trwin[hidden],#exwin[hidden],#tccwin[hidden],#rpt[hidden],#acpop[hidden]{display:none}
+#tccwin{position:absolute;right:10px;bottom:10px;width:min(820px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:7;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
+#tccv{width:100%;height:330px;display:block;touch-action:none;flex:none}
+.tcct{width:100%;border-collapse:collapse;font-size:12px}.tcct td{padding:3px 6px;border-top:1px solid var(--line);vertical-align:top}.tcct i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px}
+.tccb{padding:6px 10px 10px}.tccb h4{margin:8px 0 4px;font-size:12.5px}.tccsel div{padding:3px 0;font-size:12.5px}
 #acpop{position:absolute;z-index:20;min-width:300px;max-width:min(460px,92vw);max-height:270px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.3);font-size:12.5px;padding:3px}
 #acpop .it{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;padding:5px 8px;border-radius:6px;cursor:pointer;align-items:baseline}
 #acpop .it.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
@@ -333,7 +337,7 @@ button,select,.pi,summary{touch-action:manipulation}
   #kbar button{flex:none;min-width:38px;min-height:36px;font:600 16px 'IBM Plex Mono',monospace;padding:0 8px}
   /* หน้าต่างลอย: หัวติดด้านบน ปุ่มเลื่อนแนวนอน */
   /* หัวหน้าต่างลอย: ตัดขึ้นบรรทัดใหม่ (ปุ่มหลักต้องเห็นเสมอ) ✕ ตรึงมุมขวาบน */
-  #scopewin .swh,#anwin .swh,#trwin .swh,#exwin .swh{position:sticky;top:0;z-index:3;background:var(--panel);flex-wrap:wrap;row-gap:6px;overflow:visible;cursor:default;flex:none;min-height:54px;padding:6px 54px 6px 8px}
+  #scopewin .swh,#anwin .swh,#trwin .swh,#exwin .swh,#tccwin .swh{position:sticky;top:0;z-index:3;background:var(--panel);flex-wrap:wrap;row-gap:6px;overflow:visible;cursor:default;flex:none;min-height:54px;padding:6px 54px 6px 8px}
   .swh .anhint{display:none}
   .swh>*{flex:none}
   .swh>span[style*="flex:1"]{display:none}
@@ -350,7 +354,7 @@ button,select,.pi,summary{touch-action:manipulation}
   #lad.open ~ #ftools,#main.inspopen #ftools{display:none}
   #pbar{bottom:calc(66px + env(safe-area-inset-bottom))}
   #lgraph{left:4px;top:4px;width:calc(100% - 8px)} #lgcv{height:min(27vh,190px)} #lgval{font-size:10.5px}
-  #scopewin,#anwin,#trwin,#exwin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
+  #scopewin,#anwin,#trwin,#exwin,#tccwin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
   #scv{height:38vh}
   .swc{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ladbody.mcu{grid-template-columns:1fr;grid-template-rows:1fr 140px}
@@ -378,7 +382,7 @@ button,select,.pi,summary{touch-action:manipulation}
   <button class="btn" id="b3d" title="มุมมองโรงงาน 3D (สลับ ปิด / แบ่งจอ / เต็มจอ)">โรงงาน 3D</button>
   <button class="btn" id="bLad" title="เขียนโปรแกรม PLC / ไมโครคอนโทรลเลอร์">เขียนโปรแกรม</button>
   <button class="btn" id="bEx" title="แบบฝึกหัดพร้อมตรวจคำตอบอัตโนมัติ">แบบฝึกหัด</button>
-  <button class="btn" id="bTrend" title="กราฟเทรนด์ตามเวลา + บันทึกข้อมูลเป็น CSV (เช่น SP/PV/MV ของ PID)">เทรนด์</button><button class="btn" id="bLive" title="กราฟสดของอุปกรณ์ที่เลือก: แรงดัน กระแส กำลัง ซ้อนในกราฟเดียว (แตะอุปกรณ์เพื่อเลือก)">กราฟสด</button>
+  <button class="btn" id="bTrend" title="กราฟเทรนด์ตามเวลา + บันทึกข้อมูลเป็น CSV (เช่น SP/PV/MV ของ PID)">เทรนด์</button><button class="btn" id="bTcc" title="ประสานการป้องกัน: กราฟเวลา–กระแส (TCC) ของเบรกเกอร์/ฟิวส์/โอเวอร์โหลด + ตรวจการเลือกตัด (selectivity)">TCC</button><button class="btn" id="bLive" title="กราฟสดของอุปกรณ์ที่เลือก: แรงดัน กระแส กำลัง ซ้อนในกราฟเดียว (แตะอุปกรณ์เพื่อเลือก)">กราฟสด</button>
   <button class="btn" id="bExp" title="ทดลองแบบชุด: กวาดค่าพารามิเตอร์ วัด overshoot / settling / IAE / พลังงาน">ทดลองชุด</button>
   <button class="btn" id="bAn" title="วิเคราะห์วงจรแบบ SPICE: จุดทำงาน, กวาด DC, AC (Bode), ชั่วคราว, ฟูเรียร์">วิเคราะห์</button>
   <button class="btn run" id="bRun" title="รัน/หยุดการจำลอง (Space)"></button>
@@ -418,7 +422,7 @@ button,select,.pi,summary{touch-action:manipulation}
     <div id="scopewin" hidden></div>
     <div id="anwin" hidden></div>
     <div id="trwin" hidden></div><datalist id="trlist"></datalist>
-    <div id="exwin" hidden></div><datalist id="exlist"></datalist>
+    <div id="exwin" hidden></div><div id="tccwin" hidden></div><datalist id="exlist"></datalist>
     <div id="task" hidden></div>
     <div id="ftools" aria-label="เครื่องมือ"><button class="btn" data-px="bSel">เลือก</button><button class="btn" data-px="bBox">⬚</button><button class="btn" data-px="bProbe">V</button><button class="btn" data-px="bWire">สายไฟ</button><button class="btn" data-px="bRot">หมุน</button><button class="btn" data-px="bDel">ลบ</button><button class="btn" data-px="bUndo">↶</button><button class="btn" data-px="bFit">⤢</button></div>
   </div>
@@ -427,7 +431,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.23-1';
+const APP_VER = '2026.12.23-2';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -940,15 +944,17 @@ const MODELS = {
     {id:'c63', nm:'MCB 1P C63', sh:'C63', p:{In:63, curve:'C', icu:10}, spec:{'Icu':'10 kA', 'ใช้งาน':'เมนเบรกเกอร์'}},
     {id:'d16', nm:'MCB 1P D16 (โหลดกระแสกระชากสูง)', sh:'D16', p:{In:16, curve:'D', icu:10}, spec:{'Icu':'10 kA', 'ใช้งาน':'มอเตอร์, หม้อแปลง'}},
     {id:'mccb100', nm:'MCCB 100 A', sh:'MCCB100', p:{In:100, curve:'D', icu:25}, spec:{'Icu':'25 kA', 'ใช้งาน':'เมนตู้ไฟโรงงาน'}},
+    {id:'mccb250s', nm:'MCCB 250 A อิเล็กทรอนิกส์ หน่วงเวลา 0.1 s (เลือกตัดได้)', sh:'MCCB250', p:{In:250, curve:'C', im:10, sd:0.1, icu:36}, spec:{'Icu':'36 kA', 'Isd':'10 × In หน่วง 0.1 s', 'ใช้งาน':'เมนที่ต้องเลือกตัดกับเบรกเกอร์ปลายทาง'}},
   ],
   fuse: [
     {id:'gf05', nm:'ฟิวส์แก้ว 5×20 F 500 mA (ขาดเร็ว)', sh:'F500mA', p:{In:0.5, inst:2.5, tc:1}, spec:{'ใช้งาน':'ป้องกันวงจรอิเล็กทรอนิกส์'}},
     {id:'gf2', nm:'ฟิวส์แก้ว 5×20 F 2 A (ขาดเร็ว)', sh:'F2A', p:{In:2, inst:2.5, tc:1}},
     {id:'gt2', nm:'ฟิวส์แก้ว 5×20 T 2 A (ขาดช้า)', sh:'T2A', p:{In:2, inst:10, tc:30}, spec:{'ใช้งาน':'วงจรที่มีกระแสกระชาก (หม้อแปลง)'}},
     {id:'car10', nm:'ฟิวส์รถยนต์ (เสียบ) 10 A', sh:'10A', p:{In:10, inst:3, tc:5}},
-    {id:'gg16', nm:'ฟิวส์กระบอก gG 16 A', sh:'gG16', p:{In:16, inst:5, tc:30}, spec:{'ชนิด':'gG ป้องกันทั้งโหลดเกินและลัดวงจร', 'Icu':'100 kA'}},
-    {id:'am25', nm:'ฟิวส์กระบอก aM 25 A (มอเตอร์)', sh:'aM25', p:{In:25, inst:8, tc:600}, spec:{'ชนิด':'aM ป้องกันเฉพาะลัดวงจร ทนกระแสสตาร์ทมอเตอร์'}},
-    {id:'nh100', nm:'ฟิวส์ NH gG 100 A', sh:'NH100', p:{In:100, inst:5, tc:30}, spec:{'Icu':'120 kA'}},
+    {id:'gg16', nm:'ฟิวส์กระบอก gG 16 A', sh:'gG16', p:{In:16, inst:7, tc:60}, spec:{'ชนิด':'gG ป้องกันทั้งโหลดเกินและลัดวงจร', 'Icu':'100 kA'}},
+    {id:'am25', nm:'ฟิวส์กระบอก aM 25 A (มอเตอร์)', sh:'aM25', p:{In:25, inst:12, tc:600}, spec:{'ชนิด':'aM ป้องกันเฉพาะลัดวงจร ทนกระแสสตาร์ทมอเตอร์'}},
+    {id:'nh63', nm:'ฟิวส์ NH gG 63 A', sh:'NH63', p:{In:63, inst:8, tc:60}, spec:{'Icu':'120 kA'}},
+    {id:'nh100', nm:'ฟิวส์ NH gG 100 A', sh:'NH100', p:{In:100, inst:8, tc:60}, spec:{'Icu':'120 kA'}},
   ],
   coil: [
     {id:'k230', nm:'คอยล์คอนแทกเตอร์ 230 VAC', p:{V:230, S:8, dc:false}, spec:{'กำลังดึง/ค้าง':'≈ 70 / 8 VA'}},
@@ -2425,6 +2431,60 @@ function hmiModbus(h){
    5. พฤติกรรมตามเวลา
    ============================================================ */
 let needSolve = true, simT = 0;
+/* การป้องกันกระแสเกิน: เส้นโค้งเวลา–กระแส (TCC) ชุดเดียวใช้ทั้งการจำลอง (protStep) และกราฟ TCC
+   MCB/RCBO: ความร้อน (x² − 1)/30 ต่อวินาที เมื่อ x > 1.13 (ไม่ตัดที่ 1.13 × In ตาม IEC 60898) + แม่เหล็ก x ≥ im (B5/C10/D20 หรือ c.im) → ตัดใน 10 ms + หน่วง sd (MCCB)
+   ฟิวส์: (x² − 1)/tc + 10·(x/inst)^6 ใต้ inst / 10·(x/inst)² เหนือ inst (I²t คงที่: ขาดใน 0.1 s ที่ inst × In)
+   โอเวอร์โหลด: (x² − 1)/(51·cls) เมื่อ x > 1.1 (Class 10 ตัด ≈ 10 s ที่ 7.2 × Ir, เฟสขาดเร็วขึ้น 2 เท่า) */
+const MCB_MAG = {B:5, C:10, D:20};
+const PROT_T = new Set(['mcb', 'fuse', 'ol', 'rcd']);
+const protIn = c => c.t === 'ol' ? +c.Ir : +c.In;
+const protMag = c => c.t === 'rcd' ? 10 : c.t === 'mcb' ? (+c.im > 0 ? +c.im : MCB_MAG[c.curve] || 10) : Infinity;
+function protRates(c, I){ const In = protIn(c); if (!(In > 0)) return [-1/30, Infinity]; const x = Math.abs(I)/In;
+  if (c.t === 'fuse'){ const k = Math.max(1.2, +c.inst || 3), tc = Math.max(0.01, +c.tc || 15); return x <= 1.05 ? [-1/30, Infinity] : [(x*x - 1)/tc + 10*(x < k ? (x/k)**6 : (x/k)**2), Infinity]; }
+  if (c.t === 'ol') return [x > 1.1 ? (x*x - 1)/(5*(+c.cls || 10)*10.2) : -1/120, Infinity];
+  if (x >= protMag(c)) return [0, 0.01 + Math.max(0, +c.sd || 0)];   // ช่วงลัดวงจร: ตัดด้วยขดแม่เหล็ก/ช่วงหน่วงสั้น (ความร้อนไม่ตัดเร็วกว่านี้)
+  return [x > 1.13 ? (x*x - 1)/30 : -1/30, Infinity]; }
+function protTime(c, I){ const [r, tm] = protRates(c, I); return Math.min(r > 0 ? 1/r : Infinity, tm); }   // เวลาตัดจากสภาพเย็น (s)
+const protCur = (c, r) => c.t === 'ol' ? Math.max(0, ...(r.Ip || [0])) : c.t === 'rcd' ? (r.I || 0) : (r.Ir || 0);
+const protLive = c => c.t === 'fuse' ? !c._blown : c.t === 'ol' ? !c._trip : c.t === 'rcd' ? !!(c.on && c.oc) : c.on !== false;
+const protOk = c => PROT_T.has(c.t) && (c.t !== 'rcd' || c.oc) && protIn(c) > 0;
+// ทุกสเต็ป: หาตัวที่ถึงเวลาตัดเร็วที่สุดภายในสเต็ป → ตัดเฉพาะตัวนั้น (ห่างกัน < 0.1 ms = ตัดพร้อมกัน) ตัวอื่นสะสมความร้อนถึงเวลานั้นเท่านั้น → เลือกตัดได้จริงแม้สเต็ปยาว
+function protStep(dt){ if (!(dt > 0)) return; const L = [];
+  for (const c of S.comps){ if (!PROT_T.has(c.t) || c.hf || !protLive(c)) continue; const r = RES.comp[c.id]; if (!r) continue;
+    const I = protCur(c, r); let [rt, tm] = protRates(c, I);
+    if (c.t === 'ol' && rt > 0 && r.Ip){ const mx = Math.max(...r.Ip), mn = Math.min(...r.Ip); if (mx > 0.5*c.Ir && mn < 0.3*mx) rt *= 2; }
+    const rem = Math.min(rt > 0 ? Math.max(0, 1 - (c._h || 0))/rt : Infinity, tm < Infinity ? Math.max(0, tm - (c._m || 0)) : Infinity);
+    L.push([c, rt, tm, rem, I]); }
+  if (!L.length) return; const t1 = Math.min(dt, ...L.map(e => e[3]));
+  for (const [c, rt, tm, rem, I] of L){
+    if (rem <= t1 + 1e-4){ protTrip(c, I, simT - dt + t1); continue; }
+    c._h = Math.max(0, (c._h || 0) + rt*(rt > 0 ? t1 : dt)); c._m = tm < Infinity ? (c._m || 0) + t1 : 0; } }
+function protTrip(c, I, t){ c._ti = I; c._tt = t; c._m = 0;
+  if (c.t === 'rcd'){ c.on = false; c._trip = 'oc'; c._h = 0; needSolve = true; } else if (c.t === 'ol'){ c._trip = true; c._h = 0; needSolve = true; } else trip(c); }
+// ต้นทาง/ปลายทาง: ตัดอุปกรณ์ a ออก (อุปกรณ์ป้องกันตัวอื่นถือว่าต่ออยู่) แล้วขั้วของ b หลุดจากแหล่งจ่าย → a อยู่ต้นทางของ b
+function protReach(ex){
+  const par = new Map(), f = a => { while (par.has(a) && par.get(a) !== a) a = par.get(a); return a; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par.set(a, b); };
+  for (const w of S.wires) if (w.hf !== 'open') u(w._a, w._b);
+  for (const [a, b] of lblPairs(o => o._n[0])) u(a, b);
+  for (const o of S.comps){ const n = o._n; if (!n || o === ex) continue;
+    if (o.t === 'mcb' || o.t === 'fuse'){ u(n[0], n[1]); continue; }
+    if (isTwo(o)){ let y = null; try { y = admit(o, true, 2*Math.PI*50); } catch (e) {} if (y && y[0] >= 1) u(n[0], n[1]); continue; }
+    if (o.t === 'rcd' || o.t === 'pmeter'){ u(n[0], n[2]); u(n[1], n[3]); }
+    else if ((o.t === 'k3' && k3Cl(o)) || o.t === 'ol') for (let k = 0; k < 3; k++) u(n[k], n[k + 3]);
+    else if (o.t === 'ats' && (o._pos || 'A') !== '0') for (let k = 0; k < 4; k++) u(n[k + (o._pos === 'B' ? 4 : 0)], n[k + 8]);
+    else if (o.t === 'sst' && o._ss && o._ss !== 'off') for (let k = 0; k < 3; k++) u(n[k], n[k + 3]); }
+  const live = new Set();
+  for (const o of S.comps){ if (!o._n || o === ex) continue; const ks = o.t === 'src1' || o.t === 'acs' || o.t === 'bat' ? [0] : o.t === 'src3' || o.t === 'gen' ? [0, 1, 2] : []; for (const k of ks) live.add(f(o._n[k])); }
+  return n => live.has(f(n)); }
+function protTree(){ const D = S.comps.filter(c => protOk(c) && c._n), base = protReach(null), up = new Map(D.map(b => [b, []]));
+  for (const a of D){ const rr = protReach(a); for (const b of D) if (b !== a && b._n.some(n => base(n) && !rr(n))) up.get(b).push(a); }
+  const pairs = []; for (const b of D){ const U = up.get(b); for (const a of U) if (!U.some(c => c !== a && up.get(c).includes(a))) pairs.push([a, b]); }   // เฉพาะต้นทางที่ติดกัน
+  return pairs; }
+// เลือกตัด (selectivity): ไล่กระแสจาก 1.05 × In ปลายทาง ถึง Imax หาจุดแรกที่ต้นทางตัดก่อนหรือพร้อมกัน
+function protSel(a, b, Imax){ const lo = Math.log(protIn(b)*1.05), hi = Math.log(Math.max(Imax, protIn(b)*1.2)), n = 400;
+  for (let k = 0; k <= n; k++){ const I = Math.exp(lo + (hi - lo)*k/n), ta = protTime(a, I), tb = protTime(b, I);
+    if (isFinite(ta) && ta <= tb + 1e-4) return {ok:false, Is:I, tie:Math.abs(ta - tb) <= 1e-4, ta, tb}; }
+  return {ok:true, Is:Math.exp(hi)}; }
 function trip(c){
   if (c.t === 'mcb'){ c.on = false; c._trip = true; } else c._blown = true;
   c._h = 0; needSolve = true;
@@ -2460,6 +2520,7 @@ function pfcTick(c, dt){
 function discrete(dt){
   byName = nameMap();
   for (const c of S.comps) if (c.t === 'pfcr') pfcTick(c, dt);
+  protStep(dt);
   for (const c of S.comps){
     if (MCU[c.t]){ if (dt > 0) runVm(c, dt); wifiUpkeep(c); continue; }
     if (c.t === 'term'){ termTick(c); continue; }
@@ -2493,40 +2554,19 @@ function discrete(dt){
         c._en = en;
         if (done !== !!c._done){ c._done = done; needSolve = true; }
       } break;
-      case 'rcd': if (c.on){
-        if (r.idiff > c.IdN){ c.on = false; c._trip = 'rcd'; needSolve = true; }
-        else if (c.oc){ const x = r.I/c.In; if (x > 10) { c.on = false; c._trip = 'oc'; needSolve = true; }
-          else { c._h = Math.max(0, (c._h||0) + dt*(x > 1.05 ? (x*x - 1)/30 : -1/30)); if (c._h >= 1){ c.on = false; c._trip = 'oc'; c._h = 0; needSolve = true; } } }
-      } break;
+      case 'rcd': if (c.on && r.idiff > c.IdN){ c.on = false; c._trip = 'rcd'; needSolve = true; } break;   // กระแสเกินของ RCBO อยู่ใน protStep
       case 'k3': { const I = Math.max(...(r.Ip || [0])); c._ov = I > c.In*1.05 ? (c._ov || 0) + dt : 0; } break;
       case 'pmeter': if (dt > 0){ c._kwh = (c._kwh || 0) + r.P*dt/3.6e6; if (r.P >= 0) c._ei = (c._ei || 0) + r.P*dt/3.6e6; else c._ee = (c._ee || 0) - r.P*dt/3.6e6; } break;
       case 'pvinv': pvinvTick(c, dt); break;
       case 'gen': genTick(c, dt); break;
       case 'ats': atsTick(c, dt); break;
       case 'sst': sstTick(c, dt); break;
-      case 'ol': if (!c._trip){
-        // แบบความร้อน Class 10: ตัดภายใน ≈ 10 s ที่ 7.2 × Ir, เร็วขึ้นเมื่อเฟสขาด
-        const mx = Math.max(...r.Ip), mn = Math.min(...r.Ip), x = mx/c.Ir, loss = mx > 0.5*c.Ir && mn < 0.3*mx;
-        c._h = Math.max(0, (c._h||0) + dt*(x > 1.1 ? (x*x - 1)/(5*c.cls*10.2)*(loss ? 2 : 1) : -1/120));
-        if (c._h >= 1){ c._trip = true; c._h = 0; needSolve = true; }
-      } break;
       case 'motor6': {
         const iw = c.P*1000/(c.eff*c.pf)/3/c.V, mx = Math.max(...r.ph), mn = Math.min(...r.ph);
         c._hum = mx > 0.2*iw && mn < 0.6*mx;
         c._run = mx > 0.15*iw && !c._hum;
         c._dir = r.dir;
         c._cn = Math.max(...r.Vw) < 0.75*c.V ? 'Y' : 'Δ';
-      } break;
-      case 'mcb': case 'fuse': {
-        const live = c.t === 'mcb' ? c.on : !c._blown;
-        if (!live) break;
-        const x = r.Ir / c.In;
-        const inst = c.t === 'fuse' ? (c.inst || 3) : ({B:5, C:10, D:20}[c.curve] || 10);   // ตัดทันที (แม่เหล็ก)
-        if (x > inst) trip(c);
-        else {
-          c._h = Math.max(0, (c._h||0) + dt*(x > 1.05 ? (x*x - 1)/(c.t === 'fuse' ? (c.tc || 15) : 30) : -1/30));
-          if (c._h >= 1) trip(c);
-        }
       } break;
       case 'float': {
         const tk = byName[c.ref], lv = tk ? tk.lvl : 0;
@@ -3612,6 +3652,17 @@ const EX = {
       C('mcb', x, 9, {r:1, n:fn, In}); C('sw', x, 11, {r:1, n:sn, on:x!==14}); C(ld[0], x, 13, Object.assign({r:1}, ld[1]));
       W([x,7],[x,8]); W([x,14],[x,17]);
     }
+  })},
+  selectivity: {nm:'ประสานการป้องกัน: ฟิวส์เมน gG 100 A + MCB ย่อย (สับ S1 = ลัดวงจรที่วงจรฮีตเตอร์ → เฉพาะ F2 ตัด)', tcc:true, f:() => build((C,W) => {
+    C('src1', 2, 1, {n:'การไฟฟ้า', V:230, f:50, kva:33, zpct:8, xr:2, model:'thhome'});
+    C('fuse', 2, 5, {r:1, n:'FU1', In:100, inst:8, tc:60, model:'nh100'});
+    W([2,2],[2,4]); W([2,6],[2,7],[12,7]); W([3,2],[3,17],[12,17]);
+    C('mcb', 6, 9, {r:1, n:'F2', In:16, curve:'C', icu:6, model:'c16'}); W([6,7],[6,8]);
+    C('res', 6, 13, {r:1, n:'ฮีตเตอร์', R:26.45, Pr:2200}); W([6,10],[6,12]); W([6,14],[6,17]);
+    W([6,11],[8,11]); C('sw', 8, 13, {r:1, n:'S1', on:false}); W([8,11],[8,12]);
+    C('res', 8, 15, {r:1, n:'จุดลัดวงจร', R:0.05, Pr:100000}); W([8,16],[8,17]);
+    C('mcb', 12, 9, {r:1, n:'F3', In:10, curve:'C', icu:6, model:'c10'}); W([12,7],[12,8]);
+    C('lamp', 12, 13, {r:1, n:'H1', V:230, P:100}); W([12,10],[12,12]); W([12,14],[12,17]);
   })},
   dol: {nm:'สตาร์ทมอเตอร์ 3 เฟส (DOL) (มีฉาก 3D)', f:() => Object.assign(build((C,W) => {
     C('src3', 2, 1, {n:'การไฟฟ้า'});
@@ -6199,8 +6250,8 @@ const F = {
   bridge:[NMF,['Vf','แรงดันตกต่อไดโอด','num','V'],['Imax','กระแสเฉลี่ยสูงสุด','num','A'],['Vrrm','แรงดันย้อนกลับสูงสุด','num','V']],
   src1:[NMF,['V','แรงดัน','num','V'],['f','ความถี่','num','Hz'],['out','ไฟดับ (จำลอง)','bool','ดับ'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
   src3:[NMF,['V','แรงดันระหว่างสาย','num','V'],['f','ความถี่','num','Hz'],['out','ไฟดับ (จำลอง)','bool','ดับ'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['seq','ลำดับเฟส','sel',{'1':'L1→L2→L3','-1':'L1→L3→L2 (กลับ)'}],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
-  mcb:[NMF,['In','พิกัดกระแส','num','A'],['icu','พิกัดตัดกระแสลัดวงจร Icu','num','kA'],['curve','เส้นโค้งการตัด','sel',{B:'B (3–5 × In)',C:'C (5–10 × In)',D:'D (10–20 × In)'}],['on','สถานะ','bool','ON']],
-  fuse:[NMF,['In','พิกัดกระแส','num','A'],['inst','ขาดทันทีที่','num','× In'],['tc','ค่าคงที่เวลาความร้อน','num','s']],
+  mcb:[NMF,['In','พิกัดกระแส','num','A'],['icu','พิกัดตัดกระแสลัดวงจร Icu','num','kA'],['curve','เส้นโค้งการตัด','sel',{B:'B (3–5 × In)',C:'C (5–10 × In)',D:'D (10–20 × In)'}],['im','ตัดลัดวงจรที่ (ว่าง = ตามเส้นโค้ง)','num','× In'],['sd','หน่วงเวลาตัดลัดวงจร (MCCB/ACB)','num','s'],['on','สถานะ','bool','ON']],
+  fuse:[NMF,['In','พิกัดกระแส','num','A'],['inst','กระแสที่ขาดใน 0.1 s','num','× In'],['tc','ค่าคงที่เวลาโหลดเกิน','num','s']],
   motor1:[NMF,...MOT,['Ist','กระแสสตาร์ท (× In)','num','']], fluo:[NMF,['V','แรงดันพิกัด','num','V'],['P','กำลัง','num','W'],['pf','ตัวประกอบกำลัง','num','']],
   xfmr:[NMF,['V1','แรงดันปฐมภูมิ','num','V'],['V2','แรงดันทุติยภูมิ','num','V'],['S','พิกัด','num','VA']],
   coil:[NMF,['V','แรงดันคอยล์','num','V'],['S','กำลังคอยล์','num','VA/W'],['dc','ชนิดคอยล์','bool','ไฟ DC']],
@@ -6474,6 +6525,7 @@ function renderInsp(){
   if (c.t === 'plc') acts.push(['prog','เปิดตัวเขียนโปรแกรม']);
   if (c.t === 'vfd'){ if (c.run === 'kp'){ acts.push(['vfwd','▶ RUN FWD']); acts.push(['vrev','◀ RUN REV']); acts.push(['vstop','■ STOP']); } if (c._flt) acts.push(['vreset','รีเซ็ตฟอลต์']); }
   if (c.t === 'scope') acts.push(['scope','เปิดหน้าจอสโคป']);
+  if (protOk(c)) acts.push(['tcc','กราฟ TCC / เลือกตัด']);
   if (c.t === 'ol' && c._trip) acts.push(['reset','รีเซ็ตโอเวอร์โหลด']);
   if (c.t === 'rcd'){ acts.push(['test','กดปุ่มทดสอบ (T)']); if (!c.on) acts.push(['reset','รีเซ็ต (ยกคันโยกขึ้น)']); }
   if (c.t === 'pmeter') acts.push(['kwh','รีเซ็ต kWh']);
@@ -6772,6 +6824,8 @@ function compHTML(c){
   if (c.t === 'led') st.push(c._blown ? tag('bad','LED เสีย') : c._on ? tag('ok','ติด') : (R.v.d < -Math.max(2.6, c.Vf + 0.3) ? tag('warn','ต่อกลับขั้ว') : tag('warn','ดับ')));
   if (c.t === 'coil') st.push(c._burnt ? tag('bad','คอยล์ไหม้') : c._on ? tag('ok','ดูดหน้าสัมผัส') : tag('warn','ไม่ทำงาน'));
   if (c.t === 'tmr') st.push(c._burnt ? tag('bad','คอยล์ไหม้') : c._done ? tag('ok','ครบเวลา') : c._en ? tag('warn','นับ ' + (c._t||0).toFixed(1) + ' s') : tag('warn','ไม่ทำงาน'));
+  if (protOk(c) && protLive(c)){ const I = protCur(c, R), t = protTime(c, I); add('เวลาตัดที่กระแสนี้ (TCC)', isFinite(t) ? fmtT(t) : 'ไม่ตัด'); }
+  if (PROT_T.has(c.t) && c._ti) add('ตัดครั้งล่าสุด', fmtI(c._ti) + ' · เวลาจำลอง ' + c._tt.toFixed(2) + ' s');
   if (c.t === 'mcb') st.push(c._trip ? tag('bad','ทริป') : c.on ? tag('ok','ON') : tag('warn','OFF'));
   if (c.t === 'fuse') st.push(c._blown ? tag('bad','ฟิวส์ขาด') : tag('ok','ปกติ'));
   if (c.t === 'motor1' || c.t === 'pump') st.push(c._run ? tag('ok','ทำงาน') : tag('warn','หยุด'));
@@ -10058,6 +10112,90 @@ const EXP_HD = ['ค่า', 'ค่าสุดท้าย', 'overshoot %', 'r
 function expTableHTML(res, cols){ return `<table><tr>${['', ...EXP_HD].map(h => `<th>${h}</th>`).join('')}</tr>${expRows(res).map((r, i) => `<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${cols[i % cols.length]}"></span></td>${r.map((x, j) => `<td>${j === 0 ? esc(String(x)) : fmtN(x)}</td>`).join('')}</tr>`).join('')}</table>`; }
 const EXC = ['#2563eb','#dc2626','#16a34a','#d97706','#9333ea','#0891b2','#db2777','#65a30d','#7c3aed','#ea580c'];
 function expSeries(res){ return res.runs.map((r, i) => ({t:r.t, y:r.y, col:EXC[i % EXC.length]})); }
+/* ============================================================
+   ประสานการป้องกัน (TCC): เส้นโค้งเวลา–กระแสแบบ log-log ของ mcb/fuse/ol/RCBO จาก protTime (ชุดเดียวกับการจำลอง)
+   ============================================================ */
+const TCC = {isc:'', hide:new Set(), hov:null};
+const TCC_COL = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+const tccDevs = () => S.comps.filter(protOk);
+const tccCol = c => TCC_COL[tccDevs().indexOf(c) % TCC_COL.length];
+const tccIsc = () => +TCC.isc > 0 ? +TCC.isc : sysIsc();
+function tccDesc(c){ return c.t === 'mcb' ? (+c.im > 0 ? `เบรกเกอร์ ${c.In} A (ตัด ${c.im}×${+c.sd ? ' หน่วง ' + c.sd + ' s' : ''})` : `MCB ${c.curve || 'C'}${c.In}`)
+  : c.t === 'fuse' ? `ฟิวส์ ${c.In} A` : c.t === 'ol' ? `โอเวอร์โหลด Ir ${c.Ir} A Class ${c.cls || 10}` : `RCBO ${c.In} A`; }
+const fmtT = t => !isFinite(t) ? '—' : t < 1 ? (t*1000 < 10 ? (t*1000).toFixed(1) : Math.round(t*1000)) + ' ms' : t < 100 ? t.toFixed(t < 10 ? 2 : 1) + ' s' : Math.round(t) + ' s';
+const fmtI = I => I >= 1000 ? (I/1000).toPrecision(3) + ' kA' : I >= 1 ? +I.toPrecision(3) + ' A' : Math.round(I*1000) + ' mA';
+function tccRange(D){ const isc = tccIsc(), ins = D.map(protIn); if (!ins.length) return [1, 1000];
+  return [10**Math.floor(Math.log10(0.8*Math.min(...ins))), 10**Math.ceil(Math.log10(Math.max(isc*1.3, 40*Math.max(...ins))))]; }
+function tccPaint(g, W, H, pal){
+  const D = tccDevs(), L = 54, Rm = 14, Tm = 10, B = 26, pw = W - L - Rm, ph = H - Tm - B, [i0, i1] = tccRange(D), t0 = 1e-3, t1 = 1e4;
+  const X = I => L + Math.log(I/i0)/Math.log(i1/i0)*pw, Y = t => Tm + (1 - Math.log(t/t0)/Math.log(t1/t0))*ph;
+  g.fillStyle = pal.board; g.fillRect(0, 0, W, H); g.font = "10.5px 'IBM Plex Mono',monospace";
+  for (let e = Math.log10(i0); e < Math.log10(i1) + 0.01; e++) for (let m = 1; m < 10; m++){ const I = m*10**e; if (I > i1*1.0001) break; const x = X(I);
+    g.strokeStyle = pal.grid; g.globalAlpha = m === 1 ? 1 : 0.45; g.beginPath(); g.moveTo(x, Tm); g.lineTo(x, Tm + ph); g.stroke(); g.globalAlpha = 1;
+    if (m === 1){ g.fillStyle = pal.muted; g.textAlign = x > L + pw - 18 ? 'right' : 'center'; g.textBaseline = 'top'; g.fillText(I >= 1000 ? I/1000 + 'kA' : I >= 1 ? I + 'A' : I*1000 + 'mA', x, Tm + ph + 6); } }
+  for (let e = -3; e <= 4; e++) for (let m = 1; m < 10; m++){ const t = m*10**e; if (t > t1*1.0001) break; const y = Y(t);
+    g.strokeStyle = pal.grid; g.globalAlpha = m === 1 ? 1 : 0.45; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.globalAlpha = 1;
+    if (m === 1){ g.fillStyle = pal.muted; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(t >= 1 ? t + ' s' : t*1000 + ' ms', L - 4, y); } }
+  g.save(); g.beginPath(); g.rect(L, Tm, pw, ph); g.clip();
+  const isc = tccIsc();
+  if (isc > 0){ const x = X(isc); g.strokeStyle = '#ef4444'; g.setLineDash([6, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, Tm); g.lineTo(x, Tm + ph); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ef4444'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('Isc ' + fmtI(isc), x - 4, Tm + 4); }
+  D.forEach((c, j) => { if (TCC.hide.has(c.id)) return; const col = TCC_COL[j % TCC_COL.length], n = 500; let pen = false, lab = null;
+    g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath();
+    for (let k = 0; k <= n; k++){ const I = i0*(i1/i0)**(k/n), t = protTime(c, I); if (!(t <= t1)){ pen = false; continue; }
+      const x = X(I), y = Y(Math.max(t0, t)); pen ? g.lineTo(x, y) : g.moveTo(x, y); if (!pen && !lab) lab = [x, y]; pen = true; }
+    g.stroke();
+    if (lab){ g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = "600 11px 'IBM Plex Sans Thai',sans-serif"; g.fillText(c.n || c.t, lab[0] + 4, Math.max(Tm + 12, lab[1] + 14)); g.font = "10.5px 'IBM Plex Mono',monospace"; }
+    const r = RES.comp[c.id], I = r ? protCur(c, r) : 0;
+    if (I > i0){ const x = X(I); g.fillStyle = col; g.beginPath(); g.moveTo(x, Tm + ph); g.lineTo(x - 5, Tm + ph - 9); g.lineTo(x + 5, Tm + ph - 9); g.closePath(); g.fill(); }
+    if (c._ti){ const x = X(c._ti), y = Y(Math.max(t0, Math.min(t1, protTime(c, c._ti)))); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); g.stroke(); } });
+  if (TCC.hov){ const x = X(TCC.hov); g.strokeStyle = pal.text; g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Tm); g.lineTo(x, Tm + ph); g.stroke(); g.globalAlpha = 1; }
+  g.restore(); g.strokeStyle = pal.muted; g.strokeRect(L, Tm, pw, ph);
+  return {X, Y, L, pw, i0, i1}; }
+function tccOpen(){ const el = $('#tccwin'); el.hidden = false; $('#bTcc').classList.add('on'); tccUI(); }
+function tccUI(){ const el = $('#tccwin'); if (el.hidden) return; const auto = sysIsc();
+  el.innerHTML = `<div class="swh"><b>ประสานการป้องกัน (TCC)</b><span class="anhint">เวลา–กระแส log-log ตามแบบจำลอง (สภาพเย็น)</span><span style="flex:1"></span>
+    <label class="anhint" for="tccisc">Isc</label><input id="tccisc" data-tc="isc" inputmode="decimal" style="width:96px" value="${esc(TCC.isc)}" placeholder="${auto ? 'Isc ' + Math.round(auto) + ' A' : 'Isc ไม่ทราบ'}" title="กระแสลัดวงจรที่ใช้วิเคราะห์ (ว่าง = คำนวณจากหม้อแปลงที่แหล่งจ่าย)"><span class="anhint">A</span>
+    <button class="btn" data-tcb="png">PNG</button><button class="btn" data-tcb="x" title="ปิด">✕</button></div>
+    <canvas id="tccv"></canvas><div class="tccb"><div id="tccread" class="anhint">ชี้/แตะบนกราฟเพื่ออ่านเวลาตัดของทุกตัวที่กระแสนั้น · ▲ = กระแสที่ไหลอยู่ · ✕ = จุดที่ตัดครั้งล่าสุด</div><div id="tccinfo"></div></div>`;
+  tccDraw(); tccInfo(); }
+function tccDraw(){ const cv = $('#tccv'); if (!cv || $('#tccwin').hidden) return; const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; if (!r.width) return;
+  cv.width = r.width*d; cv.height = r.height*d; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); TCC.ax = tccPaint(g, r.width, r.height, palK()); }
+function tccInfo(){ const box = $('#tccinfo'); if (!box) return; const D = tccDevs(), isc = tccIsc();
+  if (!D.length){ box.innerHTML = '<div class="anhint" style="padding:6px 0">ยังไม่มีเบรกเกอร์ ฟิวส์ หรือโอเวอร์โหลดในวงจร — ลองตัวอย่าง "ประสานการป้องกัน: ฟิวส์เมน + MCB ย่อย"</div>'; return; }
+  let h = '<table class="tcct">' + D.map((c, j) => { const r = RES.comp[c.id], I = r ? protCur(c, r) : 0, t = protTime(c, I);
+    return `<tr><td><label><input type="checkbox" data-tch="${c.id}" ${TCC.hide.has(c.id) ? '' : 'checked'}> <i style="background:${TCC_COL[j % TCC_COL.length]}"></i> <b>${esc(c.n || '')}</b></label></td><td>${esc(tccDesc(c))}</td>
+      <td>กระแส ${fmtI(I)}${isFinite(t) ? ` · ตัดใน ${fmtT(t)}` : ''}</td><td>${!protLive(c) ? tag('bad', c.t === 'fuse' ? 'ขาด' : 'ตัดแล้ว') : tag('ok', 'ต่ออยู่')}${c._ti ? ` ตัดล่าสุดที่ ${fmtI(c._ti)}` : ''}</td></tr>`; }).join('') + '</table>';
+  const P = protTree(), lim = isc > 0 ? isc : null;
+  h += '<h4>การเลือกตัด (Selectivity) — ปลายทางต้องตัดก่อนต้นทาง</h4><div class="tccsel">';
+  if (!P.length) h += '<div class="anhint">ไม่พบอุปกรณ์ป้องกันที่ต่ออนุกรมกัน (ต้นทาง → ปลายทาง)</div>';
+  for (const [a, b] of P){ const Im = lim || 50*protIn(a), q = protSel(a, b, Im), nm = `<b>${esc(a.n)}</b> → <b>${esc(b.n)}</b>`;
+    if (q.ok) h += `<div>✅ ${nm}: เลือกตัดได้ตลอด${lim ? ' ถึง Isc ' + fmtI(lim) : ' ถึง ' + fmtI(Im) + ' (ไม่ทราบ Isc)'}</div>`;
+    else if (b.t === 'ol') h += `<div>ℹ️ ${nm}: เกิน ${fmtI(q.Is)} ${esc(a.n)} ตัดก่อน — ปกติ: โอเวอร์โหลดป้องกันเฉพาะโหลดเกิน ช่วงลัดวงจรให้ ${esc(a.n)} ตัด</div>`;
+    else h += `<div>⚠️ ${nm}: เลือกตัดได้ถึง ≈ ${fmtI(q.Is)} — เกินนี้${q.tie ? 'ตัดพร้อมกัน (ทั้งคู่ตัดแบบแม่เหล็กใน 10 ms)' : `ต้นทางตัดก่อน (${fmtT(q.ta)} < ${fmtT(q.tb)})`}${lim && q.Is > lim ? '' : ' → ใช้ฟิวส์/MCCB หน่วงเวลาที่ต้นทาง หรือเพิ่มพิกัดต้นทาง'}</div>`; }
+  if (!lim) h += '<div class="anhint">แหล่งจ่ายเป็นแบบอุดมคติ — ใส่ขนาดหม้อแปลง (kVA) ที่แหล่งจ่าย หรือกรอก Isc ด้านบน เพื่อวิเคราะห์ถึงกระแสลัดวงจรจริง</div>';
+  box.innerHTML = h + '</div>'; }
+function tccRead(I){ const D = tccDevs().filter(c => !TCC.hide.has(c.id)), el = $('#tccread'); if (!el) return;
+  el.innerHTML = `ที่ <b>${fmtI(I)}</b>: ` + (D.map(c => `<span style="color:${tccCol(c)}">${esc(c.n)} ${fmtT(protTime(c, I))}</span>`).join(' · ') || '—'); }
+(function tccEvents(){
+  const el = $('#tccwin');
+  $('#bTcc').onclick = () => { if (el.hidden) tccOpen(); else { el.hidden = true; $('#bTcc').classList.remove('on'); } };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-tcb]'); if (!b) return;
+    if (b.dataset.tcb === 'x'){ el.hidden = true; $('#bTcc').classList.remove('on'); }
+    if (b.dataset.tcb === 'png'){ const c = document.createElement('canvas'), W = 900, H = 420; c.width = W*2; c.height = H*2; const g = c.getContext('2d'); g.scale(2, 2); tccPaint(g, W, H, PAL_PRINT); anSave('circuit-lab-tcc.png', c.toDataURL('image/png')); } });
+  el.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.tc === 'isc'){ TCC.isc = t.value.trim(); tccDraw(); tccInfo(); }
+    if (t.dataset.tch){ const id = +t.dataset.tch; t.checked ? TCC.hide.delete(id) : TCC.hide.add(id); tccDraw(); } });
+  el.addEventListener('pointermove', e => { if (e.target.id !== 'tccv' || !TCC.ax) return; const r = e.target.getBoundingClientRect(), A = TCC.ax, x = e.clientX - r.left;
+    if (x < A.L || x > A.L + A.pw){ TCC.hov = null; tccDraw(); return; } TCC.hov = A.i0*(A.i1/A.i0)**((x - A.L)/A.pw); tccDraw(); tccRead(TCC.hov); });
+  el.addEventListener('pointerdown', e => { if (e.target.id === 'tccv') return; const hd = e.target.closest('.swh'); if (!hd || e.target.closest('button,select,input,label') || phone()) return;
+    const r = el.getBoundingClientRect(), pr = el.offsetParent.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+    const mv = ev => { el.style.left = Math.max(0, ev.clientX - pr.left - ox) + 'px'; el.style.top = Math.max(0, ev.clientY - pr.top - oy) + 'px'; el.style.bottom = 'auto'; el.style.right = 'auto'; };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
+  setInterval(() => { if (!el.hidden){ tccDraw(); if (!el.contains(document.activeElement)) tccInfo(); } }, 500);
+})();
+
 function expOpen(){ expCfg(); $('#exwin').hidden = false; $('#bExp').classList.add('on'); expUI(); }
 function expSuggest(){ const o = [];
   for (const c of S.comps){ const n = c.n; if (!n) continue;
@@ -10663,7 +10801,7 @@ const phone = () => window.matchMedia('(max-width:600px)').matches;
 /* ---------- มือถือ: เมนู ⋯ (แผ่นล่าง), ลิ้นชักโปรแกรมเต็มจอ/ครึ่งจอ, แถวสัญลักษณ์สำหรับพิมพ์โค้ด ---------- */
 const MORE = [
   ['ไฟล์', [['bFile','💾','ไฟล์ / แชร์'],['bUndo','↶','ย้อนกลับ'],['bRedo','↷','ทำซ้ำ'],['bFit','⤢','พอดีจอ'],['bBox','⬚','เลือกหลายชิ้น'],['bProbe','🔎','มิเตอร์จิ้มวัด']]],
-  ['เครื่องมือ', [['bLad','⌨','เขียนโปรแกรม'],['b3d','🏭','โรงงาน 3D'],['bTrend','📈','เทรนด์'],['bExp','🧪','ทดลองชุด'],['bAn','∿','วิเคราะห์ SPICE'],['bEx','🎓','แบบฝึกหัด']]],
+  ['เครื่องมือ', [['bLad','⌨','เขียนโปรแกรม'],['b3d','🏭','โรงงาน 3D'],['bTrend','📈','เทรนด์'],['bTcc','⏱','ประสานการป้องกัน (TCC)'],['bExp','🧪','ทดลองชุด'],['bAn','∿','วิเคราะห์ SPICE'],['bEx','🎓','แบบฝึกหัด']]],
   ['แสดงผล', [['bLive','〰','กราฟสด'],['bVal','🏷','ป้ายค่า'],['bTheme','◐','สลับธีม']]],
   ['แอป', [['finstall','📲','ติดตั้งแอป']]],
 ];
@@ -10717,6 +10855,7 @@ function loadEx(k){
   const tips = [];
   if (S.fac && fx.mode === 'off'){ if (phone()) tips.push('ฉากโรงงาน 3D'); else setView('split'); } else if (!S.fac && fx.mode !== 'off') setView('off');
   if (S.trend && !phone()) trendOpen(); else { $('#trwin').hidden = true; $('#bTrend').classList.remove('on'); if (S.trend) tips.push('กราฟเทรนด์'); }
+  if (EX[k].tcc && !phone()) tccOpen(); else { $('#tccwin').hidden = true; $('#bTcc').classList.remove('on'); if (EX[k].tcc) tips.push('กราฟ TCC'); }
   if (tips.length) toast('ตัวอย่างนี้มี' + tips.join(' และ ') + ' — เปิดได้จาก ⋯ เมนู');
   EXP.res = null; if (!$('#exwin').hidden) expUI();
 }
@@ -10906,6 +11045,7 @@ $('#ihead').addEventListener('click', e => {
     case 'reset': c._trip = false; c._h = 0; if (c.t === 'rcd') c.on = true; needSolve = true; renderInsp(); break;
     case 'test': c.on = false; c._trip = 'rcd'; needSolve = true; renderInsp(); break;
     case 'kwh': c._kwh = 0; break;
+    case 'tcc': tccOpen(); break;
     case 'vfwd': c._kp = 1; break;
     case 'vrev': c._kp = -1; break;
     case 'vstop': c._kp = 0; break;
@@ -10986,6 +11126,7 @@ window.__sim = {
   find: n => S.comps.find(c => c.n === n),
   select: n => select(n ? {k:'c', c:S.comps.find(c => c.n === n)} : null),
   ts: {start: (n, seed) => tsStart(n, seed), tap: (x, y) => tsTap(x, y), act: tsAct, faults: () => tsFaults().map(o => [tsName(o), o.hf]), get st(){ return TS; }, teach: tsTeach},
+  tcc: {time: (n, I) => protTime(S.comps.find(c => c.n === n), I), pairs: () => protTree().map(([a, b]) => [a.n, b.n]), sel: (a, b, I) => protSel(S.comps.find(c => c.n === a), S.comps.find(c => c.n === b), I), open: tccOpen, get st(){ return TCC; }, isc: () => tccIsc()},
   probe: (a, b, m = 'v') => { PROBE.a = a; PROBE.b = b; PROBE.m = m; PROBE._k = null; return probeVal(); },
   codeLint, edTokens,
   trend: () => ({t:TRD.t, v:TRD.v, sig:trendSigs()}), sigVal, trendCSV, trendOpen, expRunSync, expMetrics, expCSV, expOpen, reportHTML,

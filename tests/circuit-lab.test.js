@@ -576,6 +576,25 @@ const path = require('path');
   checks.push(['DC-DC: บัก 12 → 5 V 0.5 A กินไฟเข้า ≈ 0.24 A, บูสต์ 3.7 → 12 V 0.5 A กินไฟเข้า ≈ 1.8 A, บักไฟเข้า 6 V → 4.5 V + เตือน, บูสต์ไฟเข้าต่ำกว่า vmin → ไม่สวิตช์, ลัดวงจร → ตัด',
     Math.abs(drv.d[0][0] - 5) < 0.05 && Math.abs(drv.d[0][2] - 0.24) < 0.01 && Math.abs(drv.d[1][0] - 12) < 0.1 && Math.abs(drv.d[1][2] - 1.8) < 0.05
     && Math.abs(drv.dlow[0] - 4.5) < 0.1 && drv.dlow[1] && drv.blow[1] === false && drv.blow[0] < 1.5 && drv.ocp[0], JSON.stringify([drv.d, drv.dlow, drv.blow, drv.ocp])]);
+  const tcc = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id], f = x => +(+x).toPrecision(4);
+    s.load('selectivity'); s.solveNow(); s.run(1); o.open = !document.querySelector('#tccwin').hidden && !!document.querySelector('#tccv');
+    o.isc = f(s.tcc.isc()); o.pairs = s.tcc.pairs(); o.sel = o.pairs.map(([a, b]) => s.tcc.sel(a, b, s.tcc.isc()).ok);
+    o.t = [f(s.tcc.time('F2', 32)), f(s.tcc.time('F2', 200)), f(s.tcc.time('F2', 17)), s.tcc.time('F2', 18) === Infinity];
+    s.find('S1').on = true; s.solveNow(); o.If = f(R('S1').Ir); s.run(0.3);
+    o.sc = [s.find('F2').on, !!s.find('FU1')._blown, s.find('F3').on, f(R('H1').Ir)];
+    s.load('selectivity'); const M = s.find('FU1'); M.t = 'mcb'; M.In = 63; M.curve = 'C'; M.on = true; delete M.inst; delete M.tc; s.solveNow(); s.run(0.5);
+    const q = s.tcc.sel('FU1', 'F2', s.tcc.isc()); o.ns = [q.ok, Math.round(q.Is), q.tie];
+    s.find('S1').on = true; s.solveNow(); s.run(0.3); o.ns2 = [s.find('F2').on, s.find('FU1').on];
+    M.im = 10; M.sd = 0.1; M.In = 250; M.on = true; s.find('F2').on = true; s.find('F2')._trip = false; s.solveNow(); s.run(0.5); o.sd = [s.find('F2').on, M.on, s.tcc.sel('FU1', 'F2', s.tcc.isc()).ok];
+    s.load('selectivity'); const H = s.find('ฮีตเตอร์'); H.R = 230/32; H.Pr = 1e5; s.solveNow(); const t0 = simT;
+    for (let i = 0; i < 400 && s.find('F2').on; i++) s.step(0.05); o.ovl = [f(simT - t0), f(s.tcc.time('F2', s.find('F2')._ti))];
+    document.querySelector('#tccwin [data-tcb="x"]').click(); o.closed = document.querySelector('#tccwin').hidden;
+    return o; });
+  checks.push(['ประสานการป้องกัน (TCC): ฟิวส์ gG 100 A → C16/C10 เลือกตัดได้ถึง Isc 1.79 kA, ลัดวงจร 1.38 kA → เฉพาะ F2 ตัด (H1 ยังติด) · เมน MCB C63 → ตัดพร้อมกันที่ ≈ 630 A · MCCB หน่วง 0.1 s → เลือกตัดได้ · โหลดเกิน 2 × In → ตัด ≈ 10 s ตรงกราฟ',
+    tcc.open && Math.abs(tcc.isc - 1793) < 20 && JSON.stringify(tcc.pairs) === '[["FU1","F2"],["FU1","F3"]]' && tcc.sel.every(Boolean) && Math.abs(tcc.t[0] - 10) < 0.1 && tcc.t[1] === 0.01 && !isFinite(tcc.t[2]) && tcc.t[3]
+    && Math.abs(tcc.If - 1375) < 40 && JSON.stringify(tcc.sc.slice(0, 3)) === '[false,false,true]' && tcc.sc[3] > 0.4
+    && tcc.ns[0] === false && Math.abs(tcc.ns[1] - 630) < 15 && tcc.ns[2] && JSON.stringify(tcc.ns2) === '[false,false]' && JSON.stringify(tcc.sd) === '[false,true,true]'
+    && Math.abs(tcc.ovl[0] - tcc.ovl[1]) < 0.15 && Math.abs(tcc.ovl[0] - 10.3) < 0.5 && tcc.closed, JSON.stringify(tcc)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];
