@@ -553,6 +553,29 @@ const path = require('path');
     tsr.n === 2 && tsr.f === 2 && tsr.card && tsr.wrong === false && JSON.stringify(tsr.hits) === '[true,true]' && JSON.stringify(tsr.done) === '[true,1,0,true]'
     && JSON.stringify(tsr.teach) === '[["H1","open"]]' && tsr.off === false && JSON.stringify(tsr.shared) === '[true,1,"play",true]' && JSON.stringify(tsr.clean) === '[false,0]',
     JSON.stringify(tsr)]);
+  const drv = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id], f = x => +(+x).toFixed(3);
+    s.load(s.EX.l298dc.f()); s.solveNow(); s.run(3); const M = s.find('M1');
+    o.a = [f(R('M1').v.d), f(M._sp), M._dir, s.find('MD1')._du[0]]; s.find('RV1').pos = 30; s.solveNow(); s.run(3); o.b = [f(R('M1').v.d), f(M._sp)];
+    s.find('S1').on = true; s.solveNow(); s.run(3); o.c = [f(R('M1').v.d), M._dir]; o.ser = s.find('U1')._vm.serial.includes('ถอยหลัง');
+    s.find('MD1').reg5 = false; s.solveNow(); s.run(0.5); o.nov = [f(R('M1').v.d), s.find('MD1')._pw, warnList().some(w => /ไม่มีไฟเลี้ยงลอจิก/.test(w[1]))];
+    s.load(s.EX.stepper.f()); s.solveNow(); const st = s.find('M1'); s.run(1.7); o.s1 = [f(stepDeg(st)), st._nst, st._miss || 0, (R('M1').ic || []).map(f)];
+    s.run(2.5); o.s2 = f(stepDeg(st));
+    const U = s.find('U1'); U.code = U.code.replace('setSpeed(10)', 'setSpeed(30)'); delete U._vm; st._e = 0; st._nst = 0; st._miss = 0; s.solveNow(); s.run(2);
+    o.s3 = [f(stepDeg(st)), st._miss, warnList().some(w => /สเต็ปหลุด/.test(w[1]))];
+    s.load(s.EX.dcdc.f()); s.solveNow(); s.run(0.5); o.d = ['PS1','PS2'].map(n => [f(R(n).vout), f(R(n).iout), f(R(n).iin)]);
+    s.find('B1').V = 6; s.solveNow(); s.run(0.3); o.dlow = [f(R('PS1').vout), warnList().some(w => /บักต้องการไฟเข้า/.test(w[1]))];
+    s.find('B2').V = 1.5; s.solveNow(); s.run(0.3); o.blow = [f(R('PS2').vout), !!s.find('PS2')._sw];
+    s.find('RL2').R = 2; s.find('B2').V = 3.7; s.solveNow(); s.run(0.2); o.ocp = [(s.find('PS2')._ocp || 0) > simT, f(R('PS2').vout)];
+    return o; });
+  checks.push(['L298N: pot 70% → มอเตอร์ ≈ 7.3 V (PWM 0.7), pot 30% → ≈ 2.9 V ช้าลง, S1 → กลับทิศ −2.9 V, ถอดจัมเปอร์ 5V → มอเตอร์หยุด + เตือน',
+    Math.abs(drv.a[0] - 7.3) < 0.4 && Math.abs(drv.a[3] - 0.698) < 0.01 && drv.a[2] === 1 && Math.abs(drv.b[0] - 2.9) < 0.3 && drv.b[1] < drv.a[1]*0.6
+    && drv.c[0] < -2.5 && drv.c[1] === -1 && drv.ser && Math.abs(drv.nov[0]) < 0.05 && drv.nov[1] === false && drv.nov[2], JSON.stringify([drv.a, drv.b, drv.c, drv.nov])]);
+  checks.push(['สเต็ปเปอร์ 28BYJ-48 + ULN2003: step(512) ที่ 10 rpm → 90° ใน ≈ 1.5 s ไม่หลุด แล้วกลับ 0°, ขด 2 เฟส ≈ 84 mA · setSpeed(30) → สเต็ปหลุด ไม่หมุน + เตือน',
+    Math.abs(drv.s1[0] - 90) < 1 && drv.s1[1] === 512 && drv.s1[2] === 0 && drv.s1[3].filter(x => Math.abs(x - 0.084) < 0.005).length === 2 && Math.abs(drv.s2) < 1
+    && Math.abs(drv.s3[0]) < 5 && drv.s3[1] > 50 && drv.s3[2], JSON.stringify([drv.s1, drv.s2, drv.s3])]);
+  checks.push(['DC-DC: บัก 12 → 5 V 0.5 A กินไฟเข้า ≈ 0.24 A, บูสต์ 3.7 → 12 V 0.5 A กินไฟเข้า ≈ 1.8 A, บักไฟเข้า 6 V → 4.5 V + เตือน, บูสต์ไฟเข้าต่ำกว่า vmin → ไม่สวิตช์, ลัดวงจร → ตัด',
+    Math.abs(drv.d[0][0] - 5) < 0.05 && Math.abs(drv.d[0][2] - 0.24) < 0.01 && Math.abs(drv.d[1][0] - 12) < 0.1 && Math.abs(drv.d[1][2] - 1.8) < 0.05
+    && Math.abs(drv.dlow[0] - 4.5) < 0.1 && drv.dlow[1] && drv.blow[1] === false && drv.blow[0] < 1.5 && drv.ocp[0], JSON.stringify([drv.d, drv.dlow, drv.blow, drv.ocp])]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];

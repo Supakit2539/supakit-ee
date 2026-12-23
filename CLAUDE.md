@@ -89,6 +89,13 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - **ระบบสายดิน**: `erod` หลักดิน (1 ขั้ว, `R` Ω ลงโหนด 0) · `appl` เครื่องใช้ไฟฟ้าโครงโลหะ Class I (L N PE; `P`, `pf`, `flt` none/L/N = ฉนวนเสียลัดโครงผ่าน `rf` Ω, `riso` MΩ, `touch` + `Rb` = คนยืนบนพื้นแตะโครง;
      `applY`/`applGf`/`applGi`; ผล `R.Vt` แรงดันสัมผัสเทียบดิน, `R.Ib`, `R.If`; แตะตัวเครื่อง = สลับ touch) · `src1`/`src3` ฟิลด์ `rb` = หลักดินที่นิวทรัลหม้อแปลง (`srcGN`, 0/ว่าง = ต่อตรง)
      ทุก solver (สด, `trRun`, `harmSolve`, `spBuild`, `scopeFloat`, `vRefNode`) · ตัวอย่าง `earthing`: TN-S (PE กลับนิวทรัล) / TT ไม่มี RCD (RA 50 Ω) / TT + RCD
+   - **ขับมอเตอร์ / DC-DC**: `l298` (OUT1–4 / +12V GND +5V ENA IN1–IN4 ENB; H-bridge ต่อช่อง = stamp rank-1 ไป +12V/GND ผ่าน `ron` ตาม h = EN·IN ค่าเฉลี่ย PWM, `reg5` = เร็กกูเลเตอร์ 5 V บนบอร์ด (Vs − 2), ไม่มีไฟ 5V `_pw` → ปิด)
+     `uln2003` (IN1–7 GND / OUT1–7 COM; ดาร์ลิงตันจมกระแส 0.8 V) · `drvInputs(c)` บิตอินพุตมีฮิสเทอรีซิส `_ib` + ดิวตี้ `_du` จาก `pwmAt(โหนด)` (PWM ของขา MCU บน net เดียวกัน — `RES.net` คำนวณก่อนลูปสถานะ)
+     สเต็ปเปอร์ `step5` (28BYJ-48 ยูนิโพลาร์ A B C D COM) / `step4` (ไบโพลาร์ A+ A− B+ B−): เวกเตอร์สนามจากกระแสขด (`stepVec`) → โรเตอร์ `_e` (องศาไฟฟ้า) ตามทีละสเต็ป `stepUpd`,
+     ห่าง > 140° หรือเร็วเกิน `pps` → สเต็ปหลุด (`_miss`, `_mt`), `stepDeg(c)` มุมเพลา · `EDGE_T` (dff/step5/step4) → `digitalWrite` เรียก `mcuEdge(vm)` แก้วงจร + อัปเดตสเต็ปเปอร์ทันที ณ เวลาเสมือน
+     ไลบรารี `Stepper(spr, p1, p2[, p3, p4])`: setSpeed(rpm), step(n) เป็น generator (`yield*` ใส่ใน cToJs) ลำดับ 4 สาย 1010→0110→0101→1001
+     `dcdc` (IN+ IN− OUT+ OUT−; `kind` buck/boost/bb, `Vo`, `eff`, `Imax`, `vmin`, `drop`; NV 1): ขาออก = แหล่งแรงดัน 0.05 Ω, ขาเข้าดึง (Pout/eff + 5 mA·Vin)/Vin, บักตก `drop`, บูสต์ต่ำกว่า vmin = ผ่านไดโอด (Vin − 0.4), เกิน 1.5 × Imax → ตัด 1 s (`_ocp`)
+     · ตัวอย่าง `l298dc`, `stepper`, `dcdc`
    - หน้าสัมผัส `no`/`nc`/`k3` อ้างอิงคอยล์ (`coil`/`tmr`) ด้วยชื่อในฟิลด์ `ref`; ปั๊ม (`tank`) และลูกลอย (`ref`) อ้างอิงถังด้วยชื่อ
 2. **โทโพโลยี** — สายต่อกันเฉพาะที่ปลายสายร่วมกัน (โหนด = จุดกริด); สายที่ตัดหรือผ่านมุม/ปลายสาย/ขั้วอื่นกลางเส้นไม่เชื่อมกัน
    - `normalize(full)` ลบสายซ้ำ และแยกสายเฉพาะที่จุดใน `splitPts` (`markSplit`) = ปลายสองข้างของสายที่เพิ่งลาก (ต่อแบบ T เข้ากลางสายอื่น)
@@ -181,7 +188,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, l298dc, stepper, dcdc, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -428,6 +435,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - ตัวตรวจโค้ด: ตัวอย่างทุกตัวไม่มีคำเตือน · จับ pinmode→pinMode, ขาด ;, atach→attach, HIHG→HIGH, = ในเงื่อนไข, +* บรรทัด 3, วงเล็บ/สตริงไม่ปิด · ชั้นสีตรงเคอร์เซอร์ (< 2 px)
 - PWA (เสิร์ฟ http ชั่วคราวในเทสต์): manifest standalone + ไอคอนครบ, service worker ทำงาน, ตัดเน็ตแล้วยังเปิดได้
   · ปุ่ม 📲 + แถบชวนติดตั้ง: iPhone → วิธีเพิ่มไปยังหน้าจอโฮม, Android (จำลอง beforeinstallprompt) → prompt แล้วปุ่มหาย, file:// ไม่แสดง
+- l298dc: pot 70% → มอเตอร์ ≈ 7.3 V, 30% → ≈ 2.9 V, S1 → −2.9 V, ถอดจัมเปอร์ 5V → หยุด + เตือน · stepper: step(512) 10 rpm → 90° ใน 1.5 s แล้วกลับ 0°, ขด ≈ 84 mA, setSpeed(30) → สเต็ปหลุด + เตือน
+  · dcdc: บัก 12 → 5 V 0.5 A ไฟเข้า ≈ 0.24 A, บูสต์ 3.7 → 12 V ไฟเข้า ≈ 1.8 A, บักไฟเข้า 6 V → 4.5 V + เตือน, บูสต์ต่ำกว่า vmin ไม่สวิตช์, ลัดวงจร → ตัด
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้

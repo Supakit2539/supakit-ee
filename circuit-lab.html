@@ -427,7 +427,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.20-5';
+const APP_VER = '2026.12.23-1';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -766,6 +766,7 @@ function opIout(c, V, h){ const n = c._n, G = 1/Math.max(c.ro, 0.1), st = c._os 
   return G*(E - vo); }
 T.fgen = {nm:'เครื่องกำเนิดสัญญาณ (Function generator)', ic:'≋', pre:'FG', d:{wave:'sine', f:1000, vpp:2, off:0, duty:50, ph:0, zo:50}, pins:[[-1,1,'OUT'],[1,1,'COM']], box:[-1.8,-1.6,1.8,1]};
 NV.fgen = 1;
+NV.dcdc = 1;
 // เฟเซอร์ฮาร์มอนิกหลักของเครื่องกำเนิดสัญญาณ (สำหรับ solver แบบ phasor) และค่า DC
 function fgenPh(c){ const A = (c.vpp || 0)/2, d = Math.min(0.99, Math.max(0.01, (c.duty ?? 50)/100)), off = c.off || 0;
   switch (c.wave){ case 'square': return {dc:off + A*(2*d - 1), pk:4*A/Math.PI*Math.sin(Math.PI*d)};
@@ -819,6 +820,14 @@ T.scope  = {nm:'ออสซิลโลสโคป 2 แชนเนล',     
               math:'off', vdivm:5, posm:0, cur:'off', cch:'1', ta:3, tb:7, va:2, vb:-2, px1:1, px2:1, tmode:'auto'},
             pins:[[-1,2,'CH1'],[0,2,'CH2'],[2,2,'⏚']], box:[-2.6,-2,2.6,2]};
 T.pmeter = {nm:'พาวเวอร์มิเตอร์ 1 เฟส',         ic:'kW', pre:'PM', d:{tar:4.2, fit:2.2, hpd:8}, pins:[[-1,-1,'L'],[1,-1,'N'],[-1,1,'L'],[1,1,'N']], box:[-1.6,-1,1.6,1]};
+// ขับมอเตอร์ / สเต็ปเปอร์ / DC-DC
+T.l298   = {nm:'โมดูลขับมอเตอร์ L298N (H-bridge คู่)', ic:'H', pre:'DRV', d:{ron:1.2, Imax:2, reg5:true},
+  pins:[[-3,-2,'OUT1'],[-2,-2,'OUT2'],[2,-2,'OUT3'],[3,-2,'OUT4'],[-4,2,'+12V'],[-3,2,'GND'],[-2,2,'+5V'],[-1,2,'ENA'],[0,2,'IN1'],[1,2,'IN2'],[2,2,'IN3'],[3,2,'IN4'],[4,2,'ENB']], box:[-4.6,-2,4.6,2]};
+T.uln2003= {nm:'ไอซีขับ ULN2003 (ดาร์ลิงตัน 7 ช่อง)', ic:'⊥', pre:'U', d:{},
+  pins:[...[0,1,2,3,4,5,6].map(k => [k - 4, 1, 'IN' + (k + 1)]), [3,1,'GND'], ...[0,1,2,3,4,5,6].map(k => [k - 4, -1, 'OUT' + (k + 1)]), [3,-1,'COM']], box:[-4.6,-1,3.6,1], nolab:true};
+T.step5  = {nm:'สเต็ปเปอร์มอเตอร์ 28BYJ-48 (ยูนิโพลาร์ 5 สาย)', ic:'⟳', pre:'M', d:{V:5, R:50, spr:2048, pps:600}, pins:[[-2,1,'A'],[-1,1,'B'],[0,1,'C'],[1,1,'D'],[2,1,'COM']], box:[-2.6,-2.2,2.6,1]};
+T.step4  = {nm:'สเต็ปเปอร์มอเตอร์ไบโพลาร์ (NEMA 17, 4 สาย)', ic:'⟳', pre:'M', d:{R:8, I:0.6, spr:200, pps:1000}, pins:[[-2,1,'A+'],[-1,1,'A−'],[1,1,'B+'],[2,1,'B−']], box:[-2.6,-2.2,2.6,1]};
+T.dcdc   = {nm:'โมดูลแปลงไฟ DC-DC (บัก/บูสต์)', ic:'⎍', pre:'PS', d:{kind:'buck', Vo:5, eff:0.88, Imax:3, vmin:4.5, drop:1.5}, pins:[[-2,-1,'IN+'],[-2,1,'IN−'],[2,-1,'OUT+'],[2,1,'OUT−']], box:[-2.6,-1.4,2.6,1.4]};
 // ฟิลด์ใหม่ของอุปกรณ์เดิม (ค่าเริ่มต้น)
 Object.assign(T.mcb.d, {curve:'C'}); Object.assign(T.fuse.d, {inst:3, tc:15});
 Object.assign(T.motor1.d, {Ist:5}); Object.assign(T.pump.d, {Ist:4}); Object.assign(T.motor3.d, {Ist:6, conn:'Y'}); for (const t of ['motor1', 'pump', 'motor3', 'motor6']) if (T[t]) T[t].d.load = 100;
@@ -1064,6 +1073,25 @@ const MODELS = {
     {id:'m20', nm:'20 W 12 V (แผงเล็ก)', sh:'20W', p:{Pmax:20, Voc:22.0, Isc:1.22, Vmp:18.0, Imp:1.11, bv:-0.3, ai:0.05}},
     {id:'m2', nm:'6 V 2 W (ไมโครคอนโทรลเลอร์)', sh:'6V2W', p:{Pmax:2, Voc:7.2, Isc:0.4, Vmp:6.0, Imp:0.33, bv:-0.35, ai:0.05}},
   ],
+  l298: [
+    {id:'l298n', nm:'L298N (ไบโพลาร์, 2 A/ช่อง)', sh:'L298N', p:{ron:1.2, Imax:2}, spec:{'ไฟมอเตอร์':'5–35 V', 'แรงดันตกรวม':'≈ 2.4 V @ 1 A'}},
+    {id:'l293d', nm:'L293D (0.6 A/ช่อง)', sh:'L293D', p:{ron:1.6, Imax:0.6}, spec:{'ไฟมอเตอร์':'4.5–36 V'}},
+  ],
+  step5: [
+    {id:'b5', nm:'28BYJ-48 5 V', sh:'5V', p:{V:5, R:50, spr:2048, pps:600}, spec:{'เกียร์':'1:64', 'แรงบิด':'≈ 34 mN·m', 'ความเร็วสูงสุด':'≈ 15 rpm'}},
+    {id:'b12', nm:'28BYJ-48 12 V', sh:'12V', p:{V:12, R:130, spr:2048, pps:600}},
+  ],
+  step4: [
+    {id:'s2408', nm:'NEMA 17 12 V 0.6 A (เหมาะกับ L298N)', sh:'0.6A', p:{R:8, I:0.6, spr:200, pps:1000}},
+    {id:'s4401', nm:'NEMA 17 1.7 A 1.5 Ω (ต้องใช้ไดรเวอร์จำกัดกระแส)', sh:'1.7A', p:{R:1.5, I:1.7, spr:200, pps:1200}},
+    {id:'s23', nm:'NEMA 23 2.8 A', sh:'N23', p:{R:0.9, I:2.8, spr:200, pps:800}},
+  ],
+  dcdc: [
+    {id:'lm2596', nm:'บัก LM2596 3 A', sh:'LM2596', p:{kind:'buck', Vo:5, Imax:3, vmin:4.5, drop:1.5, eff:0.88}, spec:{'Vin':'4.5–40 V', 'สวิตชิ่ง':'150 kHz'}},
+    {id:'xl4015', nm:'บัก XL4015 5 A', sh:'XL4015', p:{kind:'buck', Vo:12, Imax:5, vmin:8, drop:1, eff:0.92}},
+    {id:'mt3608', nm:'บูสต์ MT3608', sh:'MT3608', p:{kind:'boost', Vo:12, Imax:1, vmin:2, drop:0, eff:0.9}, spec:{'Vin':'2–24 V', 'Vout สูงสุด':'28 V'}},
+    {id:'xl6009', nm:'บัก-บูสต์ XL6009', sh:'XL6009', p:{kind:'bb', Vo:12, Imax:2, vmin:3.5, drop:0, eff:0.86}},
+  ],
   pvinv: [
     {id:'i3', nm:'ออนกริด 3 kW 1 เฟส', sh:'3kW', p:{Pac:3, eff:0.97, vmin:80, vmax:550, vstart:100}},
     {id:'i5', nm:'ออนกริด 5 kW 1 เฟส (ขีดจำกัดบ้าน 1 เฟส)', sh:'5kW', p:{Pac:5, eff:0.975, vmin:120, vmax:550, vstart:150}},
@@ -1303,6 +1331,36 @@ function nameMap(){
   for (const c of S.comps) if (c.n && (c.t==='coil'||c.t==='tmr'||c.t==='tank')) m[c.n] = c;
   return m;
 }
+// ไดรเวอร์มอเตอร์: อินพุตลอจิก (เกณฑ์ + ฮิสเทอรีซิส) และดิวตี้ PWM ของขาไมโครคอนโทรลเลอร์ที่ต่อถึง (ค่าเฉลี่ย)
+function pwmAt(node){ if (!node || !RES.net) return null; const net = RES.net[node]; if (net == null) return null;
+  for (const m of S.comps){ const B = MCU[m.t], vm = m._vm; if (!B || !vm || !m._n || vm.err) continue;
+    for (const p in vm.pins){ const st = vm.pins[p]; if (st.mode !== 1 || st.pwm == null || st.servo) continue; const k = B.map[p];
+      if (k !== undefined && RES.net[m._n[k]] === net) return st.pwm; } }
+  return null; }
+const DRV_IN = {l298:{g:5, ins:[7, 8, 9, 10, 11, 12], hi:2.3, lo:1.5}, uln2003:{g:7, ins:[0, 1, 2, 3, 4, 5, 6], hi:2.0, lo:1.4}};
+const L298_CH = [[0, 0, 1], [1, 0, 2], [2, 5, 3], [3, 5, 4]];   // [ขา OUT, ดัชนี EN, ดัชนี IN] ใน c._du
+function drvInputs(c){ const D = DRV_IN[c.t], R = RES.comp[c.id]; if (!R || !R.pv) return false; const vg = R.pv[D.g].d; let ch = false;
+  c._ib = c._ib || []; c._du = c._du || [];
+  D.ins.forEach((k, i) => { const v = R.pv[k].d - vg, b = c._ib[i] ? (v >= D.lo ? 1 : 0) : (v >= D.hi ? 1 : 0), p = b ? pwmAt(c._n[k]) : null, du = p != null ? p : b;
+    if (b !== (c._ib[i] || 0) || Math.abs(du - (c._du[i] ?? 0)) > 0.004){ c._ib[i] = b; c._du[i] = du; ch = true; } });
+  if (c.t === 'l298'){ const vs = R.pv[4].d - vg, v5 = c.reg5 ? Math.max(0, Math.min(5, vs - 2)) : 0;
+    if (Math.abs(v5 - (c._v5 || 0)) > 0.02){ c._v5 = v5; ch = true; }
+    const pw = (R.pv[6].d - vg) >= 4.3; if (pw !== !!c._pw){ c._pw = pw; ch = true; } }
+  return ch; }
+// สเต็ปเปอร์: เวกเตอร์สนามจากกระแสขดลวด → โรเตอร์กระโดดตามทีละสเต็ป (90° ไฟฟ้า = 1 สเต็ปเต็ม) · ห่าง > 1.5 สเต็ป หรือเร็วเกิน pps → สเต็ปหลุด
+function stepVec(c){ const R = RES.comp[c.id]; if (!R || !R.ic) return null; const I = R.ic;
+  return c.t === 'step5' ? [I[0] - I[2], I[1] - I[3], (+c.V || 5)/Math.max(1, +c.R || 50)] : [I[0], I[1], +c.I || 0.6]; }
+const stepDeg = c => (c._e || 0)/90*360/Math.max(1, +c.spr || 200);
+function stepUpd(c, t){ const v = stepVec(c); if (!v) return; const [x, y, ir] = v; c._hold = Math.hypot(x, y) >= 0.3*ir; if (!c._hold) return;
+  const th = Math.atan2(y, x)*180/Math.PI, e = c._e || 0, d = ((th - e) % 360 + 540) % 360 - 180;
+  if (Math.abs(d) < 5) return;
+  const miss = () => { if (c._last !== th){ c._miss = (c._miss || 0) + 1; c._mt = t; c._last = th; } };
+  if (Math.abs(d) > 140) return miss();                                                 // ห่างเกิน 1.5 สเต็ป → โรเตอร์ไม่รู้ทิศ
+  if (t - (c._lt ?? -1e9) < (Math.abs(d)/90)/Math.max(1, +c.pps || 600)*0.999) return miss();   // สั่งเร็วเกินกว่าโรเตอร์ตามทัน
+  c._e = e + d; c._lt = t; c._last = th; c._nst = (c._nst || 0) + 1; }
+const EDGE_T = new Set(['dff', 'step5', 'step4']);
+function mcuEdge(vm){ if (!S.comps.some(o => DIG[o.t] || EDGE_T.has(o.t))) return; vm.dirty = false; solveAll();
+  const t = (vm.t0s ?? simT) + vm.ms/1000; for (const o of S.comps) if (o.t === 'step5' || o.t === 'step4') stepUpd(o, t); }
 // โหมดหาจุดเสีย: ฟิลด์ hf (บันทึกได้, ไม่แสดงบนภาพ) — 'open' วงจรเปิด / 'weld' หน้าสัมผัสเชื่อมติด / สาย 'hiR' จุดต่อหลวม
 function k3Cl(c){ return c.hf === 'open' ? false : c.hf === 'weld' ? true : contactClosed(c.ref); }
 function wG(w){ return w.hf === 'open' ? GOFF : w.hf === 'hiR' ? 1/50 : GW; }
@@ -1749,6 +1807,25 @@ function solveAll(){
           else { M(k, k, 1, 0); M(k, j, -c.beta, 0); }
         } break;
         case 'nmos': Y(n[0], n[2], 1e-7, 0); Y(n[1], n[2], (c._mg || 0) > 0 ? (c._mg/Math.max(c.Ron, 1e-3)) : GOFF, 0); break;
+        case 'l298': { const g = n[5], vs = n[4], G = 1/Math.max(0.05, +c.ron || 1.2), du = c._du || [];
+          for (let k = 7; k <= 12; k++) Y(n[k], g, 1/50e3, 0);
+          Y(vs, g, 1/20e3, 0);
+          if (c.reg5){ Y(n[6], g, 2, 0); if (!ac){ const v = c._v5 || 0; if (n[6]) zr[n[6]-1] += 2*v; if (g) zr[g-1] -= 2*v; } } else Y(n[6], g, 1/10e3, 0);
+          if (c._pw) for (const [o, e, i] of L298_CH){ const en = du[e] || 0; if (en <= 0) continue;
+            const h = en*(du[i] || 0), a = [[n[o], -1], [vs, h], [g, 1 - h]];                // ครึ่งบริดจ์เฉลี่ยตามดิวตี้: แหล่ง h·Vs ผ่าน ron (กระแสจาก Vs = h·I)
+            for (const [pp, ap] of a) for (const [qq, aq] of a) if (pp && qq) M(pp-1, qq-1, G*ap*aq, 0); }
+        } break;
+        case 'uln2003': { const g = n[7], du = c._du || [];
+          for (let k = 0; k < 7; k++){ Y(n[k], g, 1/3800, 0); const d = du[k] || 0, o = n[8 + k];
+            if (d > 0){ const G2 = d/1.0; Y(o, g, G2, 0); if (!ac){ if (o) zr[o-1] += 0.8*G2; if (g) zr[g-1] -= 0.8*G2; } } }   // V_CE(sat) ≈ 0.8 V + 1 Ω
+        } break;
+        case 'step5': for (let k = 0; k < 4; k++) Y(n[4], n[k], 1/Math.max(1, +c.R || 50), 0); break;
+        case 'step4': Y(n[0], n[1], 1/Math.max(0.1, +c.R || 8), 0); Y(n[2], n[3], 1/Math.max(0.1, +c.R || 8), 0); break;
+        case 'dcdc': { const ip = n[0], im = n[1], op = n[2], om = n[3];
+          Y(im, om, GW, 0); Y(ip, im, 1/1e5, 0);
+          if (c._on){ V(op, om, j, ac ? 0 : (c._vt || 0), 0, 0.05, 0); if (!ac){ const ii = c._ii || 0; if (ip) zr[ip-1] -= ii; if (im) zr[im-1] += ii; } }
+          else Z(j);
+        } break;
         case 'reg': {
           const ip = n[0], g = n[1], op = n[2];
           Y(ip, g, 1/2000, 0);
@@ -1808,12 +1885,17 @@ function solveAll(){
 
   let xd, xr, xi, it;
   const trOn = TR.active && trApplicable();     // โหมดตามเวลา: สถานะลอจิก/ออปแอมป์ให้ trRun ดูแล (ผล DC ของ solver ปกติไม่ถูกต้องเมื่อมีตัวเก็บประจุ)
+  // เส้นสาย (net): จุดที่ต่อถึงกันด้วยสายไฟล้วน — ใช้ตรวจการต่อสายสื่อสาร RS-485 / หา PWM ของขาที่ต่อเข้าไดรเวอร์ (คำนวณก่อนลูปสถานะ)
+  const par = Array.from({length:nn+1}, (_, i) => i), find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (const wr of S.wires) if (wr.hf !== 'open') par[find(wr._a)] = find(wr._b);
+  for (const [a, b] of lblPairs(c => c._n[0])) par[find(a)] = find(b);
+  const NET = par.map((_, i) => find(i));
   for (it = 0; it < 12; it++){
     const a = stamp(true);  [xr, xi] = csolve(a.Ar, a.Ai, a.zr, a.zi, N);
     const d = stamp(false); xd = rsolve(d.Ar, d.zr, N);
     const nvv = k => k ? {d:xd[k-1], r:xr[k-1], i:xi[k-1]} : {d:0, r:0, i:0};
     const vv = j => ({d:xd[j], r:xr[j], i:xi[j]});
-    RES = {comp:{}, wire:[], src:{}, nv:[], nvv:[], ok:true, nn, f, nm};
+    RES = {comp:{}, wire:[], src:{}, nv:[], nvv:[], ok:true, nn, f, nm, net:NET};
     for (let k = 0; k <= nn; k++){ const v = nvv(k); RES.nvv[k] = v; RES.nv[k] = rms(v); if (!isFinite(RES.nv[k])) RES.ok = false; }
     for (const wr of S.wires){
       const v = sub(nvv(wr._a), nvv(wr._b));
@@ -1873,6 +1955,14 @@ function solveAll(){
         case 'npn': case 'pnp': { const sg = c.t === 'npn' ? 1 : -1;
           R.ib = j >= 0 ? xd[j] : 0; R.ic = j >= 0 ? xd[j + 1] : 0; c._ic = R.ic;
           R.vbe = sg*(R.pv[0].d - R.pv[2].d); R.vce = sg*(R.pv[1].d - R.pv[2].d); } break;
+        case 'l298': { const vg = R.pv[5].d, G = 1/Math.max(0.05, +c.ron || 1.2), du = c._du || [];
+          R.vs = R.pv[4].d - vg; R.v5 = R.pv[6].d - vg;
+          R.io = L298_CH.map(([o, e, i]) => { const en = du[e] || 0; if (!c._pw || en <= 0) return 0; const h = en*(du[i] || 0); return G*(h*R.pv[4].d + (1 - h)*vg - R.pv[o].d); });
+          R.is = L298_CH.reduce((a, [o, e, i], k) => a + (du[e] || 0)*(du[i] || 0)*R.io[k], 0); R.ploss = R.io.reduce((a, x) => a + x*x/G, 0); } break;
+        case 'uln2003': { const vg = R.pv[7].d, du = c._du || []; R.io = [0,1,2,3,4,5,6].map(k => (du[k] || 0) > 0 ? Math.max(0, (du[k])*(R.pv[8 + k].d - vg - 0.8)) : 0); } break;
+        case 'step5': R.ic = [0, 1, 2, 3].map(k => (R.pv[4].d - R.pv[k].d)/Math.max(1, +c.R || 50)); break;
+        case 'step4': R.ic = [(R.pv[0].d - R.pv[1].d)/Math.max(0.1, +c.R || 8), (R.pv[2].d - R.pv[3].d)/Math.max(0.1, +c.R || 8)]; break;
+        case 'dcdc': R.vin = R.pv[0].d - R.pv[1].d; R.vout = R.pv[2].d - R.pv[3].d; R.iout = c._on ? -xd[j] : 0; R.iin = c._on ? (c._ii || 0) : 0; R.pin = R.vin*R.iin; R.pout = R.vout*R.iout; break;
         case 'nmos': R.vgs = R.pv[0].d - R.pv[2].d; R.vds = R.pv[1].d - R.pv[2].d; R.id = R.vds*((c._mg || 0) > 0 ? c._mg/Math.max(c.Ron, 1e-3) : GOFF); break;
         case 'rcd': case 'pmeter': {
           const iL = sub(R.pv[0], R.pv[2]), iN = sub(R.pv[1], R.pv[3]);
@@ -1933,6 +2023,14 @@ function solveAll(){
           else if (st === 'sat' && R.ic > c.beta*R.ib) ns = 'act';
           if (ns !== st){ c._bj = ns; ch = true; }
         } break;
+        case 'l298': case 'uln2003': if (drvInputs(c)) ch = true; break;
+        case 'dcdc': { const vin = R.vin, k = c.kind || 'buck', set = Math.max(0, +c.Vo || 0), vmin = +c.vmin || 0, ocp = (c._ocp || 0) > simT;
+          const sw = !ocp && (c._sw ? vin >= vmin*0.95 : vin >= vmin), on = sw || (k === 'boost' && !ocp && vin > 0.5);   // บูสต์ไม่สวิตช์: ไฟผ่านขดลวด + ไดโอด
+          let vt = !sw ? Math.max(0, vin - 0.4) : k === 'buck' ? Math.min(set, vin - (+c.drop || 0)) : k === 'boost' ? Math.max(set, vin - 0.4) : set; vt = Math.max(0, vt);
+          if (on !== !!c._on || sw !== !!c._sw){ c._on = on; c._sw = sw; ch = true; }
+          if (Math.abs(vt - (c._vt || 0)) > 0.002){ c._vt = vt; ch = true; }
+          const po = on ? Math.max(0, R.vout*R.iout) : 0, ii = !on ? 0 : sw ? (po/Math.max(0.3, Math.min(0.99, +c.eff || 0.9)) + 0.005*vin)/Math.max(0.5, vin) : Math.max(0, R.iout);
+          const o = c._ii || 0, ni = o + (ii - o)*0.6; if (Math.abs(ni - o) > 1e-4 + 0.002*Math.abs(ni)){ c._ii = ni; ch = true; } } break;
         case 'nmos': {
           // เกตไม่พอ (Vth < Vgs < Vfull) → นำบางส่วน ความต้านทานสูงกว่า Rds(on)
           const g = Math.max(0, Math.min(1, (R.vgs - c.Vth)/Math.max(0.1, c.Vfull - c.Vth))), old = c._mg || 0;
@@ -1983,11 +2081,7 @@ function solveAll(){
     if (!ch) break;
   }
   RES.iter = it;
-  // เส้นสาย (net): จุดที่ต่อถึงกันด้วยสายไฟล้วน — ใช้ตรวจการต่อสายสื่อสาร RS-485
-  const par = Array.from({length:nn+1}, (_, i) => i), find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
-  for (const wr of S.wires) if (wr.hf !== 'open') par[find(wr._a)] = find(wr._b);
-  for (const [a, b] of lblPairs(c => c._n[0])) par[find(a)] = find(b);
-  RES.net = par.map((_, i) => find(i)); RES.nodeAt = nm;
+  RES.net = NET; RES.nodeAt = nm;
   harmSolve(nn, w);
   for (const k in RES.comp) for (const q of ['Vr','Ir','P']) if (RES.comp[k][q] !== undefined && !isFinite(RES.comp[k][q])) RES.ok = false;
 }
@@ -2448,6 +2542,8 @@ function discrete(dt){
         c._dir = r.dir;
       } break;
       case 'motor1': case 'pump': c._run = !c.hf && r.Vr >= 0.8*c.V; break;
+      case 'step5': case 'step4': { stepUpd(c, simT); const a = stepDeg(c); if (dt > 0){ const w = (a - (c._pa ?? a))/dt/6; c._rpm = (c._rpm || 0) + (w - (c._rpm || 0))*Math.min(1, dt/0.4); } c._pa = a; } break;
+      case 'dcdc': if ((r.iout || 0) > 1.5*(+c.Imax || 3) && !((c._ocp || 0) > simT)){ c._ocp = simT + 1; needSolve = true; } else if (c._ocp && c._ocp <= simT){ c._ocp = 0; needSolve = true; } break;
       case 'fluo': c._lit = r.Vr >= 180; break;
       case 'buzzer': c._snd = r.Ir > 0.005; break;
       case 'ne555': {
@@ -2610,7 +2706,8 @@ function cToJs(src){
   // String ของ Arduino: s.length() → s.length, s.trim(); / toUpperCase(); แก้ค่าในตัวแปรเอง
   s = s.replace(/\.length\(\)/g, '.length').replace(/\b([A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
   s = s.replace(/\bconst\s+char\s*\*\s*/g, 'const ').replace(/\bchar\s*\*\s*(?=[A-Za-z_])/g, 'let ');
-  s = s.replace(/\b(DHT|Servo|SoftwareSerial|ModbusRTUSlave|IPAddress|WiFiClient|ModbusTCPClient|LiquidCrystal_I2C)\s+([A-Za-z_]\w*)\s*(?:\(([^;]*)\))?\s*;/g, (m, cls, n, a) => 'const ' + n + ' = new ' + cls + '(' + (a || '') + ');');
+  const stepNs = [];
+  s = s.replace(/\b(DHT|Servo|SoftwareSerial|ModbusRTUSlave|IPAddress|WiFiClient|ModbusTCPClient|LiquidCrystal_I2C|Stepper)\s+([A-Za-z_]\w*)\s*(?:\(([^;]*)\))?\s*;/g, (m, cls, n, a) => (cls === 'Stepper' && stepNs.push(n), 0) || 'const ' + n + ' = new ' + cls + '(' + (a || '') + ');');
   s = wrapInts(s);
   s = s.replace(new RegExp('^[ \\t]*(?:static\\s+)?(?:void|' + CTYPES + ')\\s+\\w+\\s*\\([^)]*\\)\\s*;', 'gm'), '');
   const fns = [];
@@ -2625,6 +2722,7 @@ function cToJs(src){
   s = s.replace(new RegExp('\\b(const\\s+)?(?:static\\s+)?(?:volatile\\s+)?' + CTYPES + '\\s+(?=[A-Za-z_])', 'g'), (m, cst) => cst ? 'const ' : 'let ');
   s = wrapCalls(s, fns, 'yield*');
   s = wrapCalls(s, ['delay', 'delayMicroseconds'], 'yield');
+  for (const n of stepNs) s = s.replace(new RegExp('\\b' + n + '\\.step\\s*\\(', 'g'), 'yield* ' + n + '.step(');   // Stepper.step() รอจนครบสเต็ป
   s = guardLoops(s);
   return s.replace(/__S(\d+)__/g, (m, i) => strs[+i]);
 }
@@ -3053,7 +3151,7 @@ function mcuApi(c, vm){
       const st = pin(p); if (st.mode !== m){ st.mode = m; st.v = 0; st.pwm = null; needSolve = vm.dirty = true; } },
     digitalWrite(p, v){ chk(p); const st = pin(p), nv = v ? 1 : 0; if (st.mode !== 1) return;
       if (st.v !== nv || st.pwm != null){ st.v = nv; st.pwm = null; needSolve = vm.dirty = true;
-        if (S.comps.some(o => DIG[o.t] || o.t === 'dff')){ vm.dirty = false; solveAll(); } } },   // ไอซีที่จับขอบสัญญาณนาฬิกา: แก้วงจรทันทีทุกครั้งที่ขาเปลี่ยน
+        mcuEdge(vm); } },   // ไอซีที่จับขอบสัญญาณนาฬิกา: แก้วงจรทันทีทุกครั้งที่ขาเปลี่ยน
     MSBFIRST:1, LSBFIRST:0,
     shiftOut(dp, cp, order, val){ for (let i = 0; i < 8; i++){ const b = order ? (val >> (7 - i)) & 1 : (val >> i) & 1; A.digitalWrite(dp, b); A.digitalWrite(cp, 1); A.digitalWrite(cp, 0); } },
     digitalRead(p){ chk(p); const st = pin(p); if (st.mode === 1 || p === B.led && B.map[p] === undefined) return st.v; return volt(p) > B.vcc*0.5 ? 1 : 0; },
@@ -3155,6 +3253,16 @@ function mcuApi(c, vm){
       readTemperature(f){ const t = this._r('temp'); return f ? t*9/5 + 32 : t; }
       readHumidity(){ return this._r('hum'); } },
     // เซอร์โว: ขาสัญญาณเป็นพัลส์ 50 Hz กว้าง 1.0–2.0 ms ตามมุม (0–180°) → สโคปเห็นจริง, ค่าเฉลี่ยไฟฟ้า = Vcc × ดิวตี้
+    // ไลบรารี Stepper: Stepper(สเต็ปต่อรอบ, ขา1, ขา2, ขา3, ขา4) · setSpeed(rpm) · step(n) รอจนครบ (บล็อก) — ลำดับ 4 สายแบบเต็มสเต็ปเหมือนไลบรารีจริง
+    Stepper: class { constructor(n, a, b, c2, d){ this.n = Math.max(1, Math.round(+n || 200)); this.P = [a, b, c2, d].filter(x => x !== undefined); this.k = 0; this.dl = 60e3/this.n; this.lt = -1e9;
+        for (const q of this.P){ chk(q); const st = pin(q); st.mode = 1; st.v = 0; st.pwm = null; } needSolve = vm.dirty = true; }
+      setSpeed(rpm){ this.dl = 60e3/(this.n*Math.max(1e-3, +rpm || 0)); }
+      *step(m){ m = Math.trunc(+m || 0); const dir = m > 0 ? 1 : -1;
+        for (let i = 0; i < Math.abs(m); i++){ const w = this.dl - (vm.ms - this.lt); if (w > 0) yield w;
+          this.k = (this.k + dir + this.n) % this.n; this.lt = vm.ms;
+          A.__wrN(this.P, this.P.length === 4 ? [[1,0,1,0],[0,1,1,0],[0,1,0,1],[1,0,0,1]][this.k % 4] : [[0,1],[1,1],[1,0],[0,0]][this.k % 4]); } } },
+    __wrN(P, s2){ let ch = false; P.forEach((q, i) => { const st = pin(q); st.mode = 1; const nv = s2[i] ? 1 : 0; if (st.v !== nv || st.pwm != null){ st.v = nv; st.pwm = null; ch = true; } });
+      if (ch){ needSolve = vm.dirty = true; mcuEdge(vm); } },
     Servo: class { _out(){ const st = pin(this.p), d = (1 + (this.a ?? 90)/180)/20; st.mode = 1; st.servo = true; if (st.pwm !== d){ st.pwm = d; st.v = 1; needSolve = vm.dirty = true; } }
       attach(p){ chk(p); this.p = p; this.a = this.a ?? 90; vm.servos[p] = this; this._out(); return 1; }
       write(a){ this.a = Math.max(0, Math.min(180, +a || 0)); if (this.p != null) this._out(); } writeMicroseconds(us){ this.write((us - 1000)/1000*180); }
@@ -3178,7 +3286,7 @@ function mcuBoot(c){
 }
 function runVm(c, dt){
   const vm = c._vm || mcuBoot(c); if (vm.err) return;
-  const end = vm.ms + dt*1000; let n = 0, loops = 0;
+  const end = vm.ms + dt*1000; let n = 0, loops = 0; vm.t0s = simT - dt - vm.ms/1000;
   try {
     while (n++ < 5000){
       if (vm.wake > end) break;
@@ -3586,6 +3694,84 @@ void loop() {
     W([9,2],[9,0],[10,0]); C('res', 11, 0, {n:'R1', R:220}); W([12,0],[13,0]); C('led', 14, 0, {n:'D1'});
     W([15,0],[16,0],[16,8],[4,8],[4,6]);
     C('pot', 7, 11, {n:'RV1', pos:70}); W([6,10],[6,8]); W([7,10],[7,6]); W([8,10],[8,9],[2,9],[2,6]);
+  })},
+  l298dc: {nm:'L298N ขับมอเตอร์ DC: pot ปรับความเร็ว (PWM ที่ ENA) + สวิตช์ S1 กลับทิศ', f:() => build((C,W) => {
+    C('uno', 8, 10, {n:'U1', code:`// ขับมอเตอร์ DC ด้วย L298N
+// pot ที่ A0 ปรับความเร็ว (PWM ที่ ENA), สวิตช์ S1 ที่ขา 4 กลับทิศ
+const int ENA = 9;
+const int IN1 = 10;
+const int IN2 = 11;
+const int DIR = 4;
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(DIR, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int pwm = map(analogRead(A0), 0, 1023, 0, 255);
+  bool rev = digitalRead(DIR) == LOW;   // S1 ต่อลงกราวด์ = ถอยหลัง
+  digitalWrite(IN1, rev ? LOW : HIGH);
+  digitalWrite(IN2, rev ? HIGH : LOW);
+  analogWrite(ENA, pwm);
+  Serial.print("PWM = ");
+  Serial.print(pwm);
+  Serial.println(rev ? "  ถอยหลัง" : "  เดินหน้า");
+  delay(300);
+}
+`});
+    C('l298', 10, 3, {n:'MD1', ron:1.2, Imax:2, reg5:true, model:'l298n'});
+    W([9,5],[9,8]); W([10,5],[10,8]); W([11,5],[11,8]);
+    C('bat', 0, 3, {r:1, n:'B1', V:12});
+    W([6,5],[3,5],[3,2],[0,2]); W([0,4],[0,6]);
+    W([7,5],[7,6],[-1,6],[-1,13],[4,13],[4,12]);
+    C('dcm', 8, -2, {n:'M1', V:12, R:8});
+    W([7,1],[7,-2]); W([8,1],[8,-1],[9,-1],[9,-2]);
+    C('pot', 7, 15, {n:'RV1', R:10000, pos:70});
+    W([7,14],[7,12]); W([6,14],[5,14],[5,12]); W([8,14],[8,16],[2,16],[2,12]);
+    C('sw', 2, 7, {n:'S1', on:false});
+    W([1,7],[-1,7]); W([3,7],[4,7],[4,8]);
+  })},
+  stepper: {nm:'สเต็ปเปอร์ 28BYJ-48 + ULN2003: ไลบรารี Stepper หมุน 90° ไป-กลับ', f:() => build((C,W) => {
+    C('uno', 8, 10, {n:'U1', code:`// สเต็ปเปอร์ 28BYJ-48 (2048 สเต็ปต่อรอบ) ผ่าน ULN2003
+// ลำดับขาแบบไลบรารี Stepper: IN1, IN3, IN2, IN4
+#include <Stepper.h>
+const int STEPS = 2048;
+Stepper motor(STEPS, 8, 10, 9, 11);
+
+void setup() {
+  motor.setSpeed(10);   // รอบต่อนาที (เกิน ~15 rpm สเต็ปหลุด)
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println("ตามเข็ม 90 องศา");
+  motor.step(512);
+  delay(1000);
+  Serial.println("ทวนเข็ม 90 องศา");
+  motor.step(-512);
+  delay(1000);
+}
+`});
+    C('uln2003', 12, 5, {n:'U2'});
+    for (let k = 0; k < 4; k++){ W([8 + k, 6],[8 + k, 8]); W([8 + k, 4],[8 + k, 2]); }
+    C('step5', 10, 1, {n:'M1', V:5, R:50, spr:2048, pps:600, model:'b5'});
+    C('bat', 18, 4, {r:1, n:'B1', V:5});
+    W([12,2],[12,3],[18,3]); W([15,4],[15,3]);
+    W([18,5],[18,13],[5,13],[5,12]); W([15,6],[15,7],[18,7]);
+  })},
+  dcdc: {nm:'โมดูล DC-DC: บัก 12 → 5 V และบูสต์ 3.7 → 12 V (เทียบกระแสขาเข้า/ขาออก)', f:() => build((C,W) => {
+    C('bat', 1, 3, {r:1, n:'B1', V:12});
+    C('dcdc', 6, 3, {n:'PS1', kind:'buck', Vo:5, eff:0.88, Imax:3, vmin:4.5, drop:1.5, model:'lm2596'});
+    W([1,2],[4,2]); W([1,4],[4,4]);
+    C('res', 10, 3, {r:1, n:'RL1', R:10, Pr:5}); W([8,2],[10,2]); W([8,4],[10,4]);
+    C('bat', 1, 9, {r:1, n:'B2', V:3.7});
+    C('dcdc', 6, 9, {n:'PS2', kind:'boost', Vo:12, eff:0.9, Imax:1, vmin:2, drop:0, model:'mt3608'});
+    W([1,8],[4,8]); W([1,10],[4,10]);
+    C('res', 10, 9, {r:1, n:'RL2', R:24, Pr:10}); W([8,8],[10,8]); W([8,10],[10,10]);
   })},
   esp32: {nm:'ESP32: ปุ่มกดสลับไฟ + อ่าน pot', f:() => build((C,W) => {
     C('esp32', 8, 4, {n:'U1', code:`// กดปุ่มที่ขา 4 (INPUT_PULLUP) เพื่อสลับ LED ที่ขา 16
@@ -5548,6 +5734,30 @@ function drawBlock(c, ghost){
       }
       text({off:'หยุด', act:'ขยาย', sat:'อิ่มตัว', on:'นำ'}[st], X + 0.55*G, Y, 8.5, on ? K.ok : K.muted, 'left', '600');
     } break;
+    case 'l298': { const du = c._du || [], ch = (e, a, b2) => !c._pw ? '—' : !((du[e] || 0) > 0) ? 'ปิด' : (du[a] > 0) === (du[b2] > 0) ? 'เบรก' : ((du[a] > 0 ? '▶ ' : '◀ ') + Math.round((du[e] || 0)*Math.max(du[a] || 0, du[b2] || 0)*100) + '%');
+      ctx.fillStyle = '#b91c1c'; ctx.globalAlpha = 0.12; ctx.fillRect(bx + 2, by + 2, bw - 4, bh - 4); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#1f2937'; ctx.fillRect(X - 1.1*G, Y - 1.45*G, 2.2*G, 1.1*G); for (let k = -4; k <= 4; k++) line(X + k*0.24*G, Y - 1.45*G, X + k*0.24*G, Y - 1.75*G);
+      text('L298N', X, Y - 0.9*G, 11, '#e5e7eb', 'center', '700', true);
+      text('A ' + ch(0, 1, 2), X - 2.6*G, Y - 0.2*G, 11, K.text, 'center', '600', true); text('B ' + ch(5, 3, 4), X + 2.6*G, Y - 0.2*G, 11, K.text, 'center', '600', true);
+      text(c._pw ? (c.reg5 ? '5V จากเร็กกูเลเตอร์' : '5V ภายนอก') : 'ไม่มีไฟ 5V', X, Y + 0.6*G, 9, c._pw ? K.muted : K.bad, 'center', '600', true);
+      if ((R.ploss || 0) > 1) text('🔥 ' + fmt(R.ploss, 'W'), X + 3.2*G, Y + 0.6*G, 9, R.ploss > 20 ? K.bad : K.warn, 'center', '600', true); } break;
+    case 'uln2003': { const du = c._du || [];
+      ctx.fillStyle = '#111827'; ctx.fillRect(X - 3.9*G, Y - 0.55*G, 6.8*G, 1.1*G); text('ULN2003', X - 0.5*G, Y, 11, '#e5e7eb', 'center', '700', true);
+      for (let k = 0; k < 7; k++){ const px = X + (k - 4)*G; text(String(k + 1), px, Y + 0.72*G, 9, K.muted, 'center', '600', true); text(String(k + 1), px, Y - 0.72*G, 9, K.muted, 'center', '600', true);
+        if ((du[k] || 0) > 0){ ctx.fillStyle = '#ef4444'; ctx.globalAlpha = 0.35 + 0.65*du[k]; dot(px, Y - 0.38*G, 3.5); ctx.globalAlpha = 1; } }
+      text('⏚', X + 3*G, Y + 0.7*G, 10, K.muted, 'center', '700'); text('COM', X + 3*G, Y - 0.72*G, 8, K.muted, 'center', '600', true); } break;
+    case 'step5': case 'step4': { const cx = X, cy = Y - 0.6*G, r0 = 0.95*G, a = stepDeg(c)*Math.PI/180, hold = !!c._hold;
+      ctx.fillStyle = K.compfill; ctx.beginPath(); ctx.arc(cx, cy, r0, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = hold ? K.accent : K.comp; ctx.stroke();
+      ctx.strokeStyle = K.comp; ctx.lineWidth = 3; line(cx, cy, cx + Math.sin(a)*r0*0.8, cy - Math.cos(a)*r0*0.8); ctx.lineWidth = 2; ctx.fillStyle = K.comp; dot(cx, cy, 4);
+      text((stepDeg(c)).toFixed(1) + '°', cx + 1.05*G, cy - 0.7*G, 10, K.text, 'left', '600', true);
+      if (Math.abs(c._rpm || 0) > 0.05) text((c._rpm).toFixed(1) + ' rpm', cx + 1.05*G, cy - 0.3*G, 9, K.muted, 'left', '600', true);
+      if (c._mt != null && simT - c._mt < 2) text('สเต็ปหลุด', cx - 1.05*G, cy - 0.7*G, 9, K.bad, 'right', '700', true);
+      if (c.t === 'step5'){ ['#f97316', '#eab308', '#ec4899', '#3b82f6', '#ef4444'].forEach((col, k) => { ctx.fillStyle = col; dot(X + (k - 2)*G, Y + G - 5, 3); }); } } break;
+    case 'dcdc': { const k = c.kind || 'buck';
+      ctx.fillStyle = '#1d4ed8'; ctx.globalAlpha = 0.12; ctx.fillRect(bx + 2, by + 2, bw - 4, bh - 4); ctx.globalAlpha = 1;
+      text(k === 'buck' ? 'BUCK ↓' : k === 'boost' ? 'BOOST ↑' : 'BUCK-BOOST', X, Y - 0.45*G, 11, K.text, 'center', '700', true);
+      text(c._on ? fmt(R.vout || 0, 'V') : 'ปิด', X, Y + 0.05*G, 10, c._on ? K.accent : K.muted, 'center', '600', true);
+      if (c._on && (R.pin || 0) > 0.01) text('η ' + Math.round((R.pout || 0)/(R.pin || 1)*100) + '%', X, Y + 0.5*G, 9, K.muted, 'center', '600', true); } break;
     case 'reg': {
       ctx.fillStyle = '#334155'; ctx.fillRect(X - 26, by + 3, 52, 12);
       text('78' + String(Math.round(c.V)).padStart(2, '0'), X, Y - 10, 12, K.text, 'center', '600', true);
@@ -6075,6 +6285,11 @@ const F = {
   npn:[NMF,['beta','อัตราขยาย β (hFE)','num',''],['Vbe','V<sub>BE</sub>','num','V'],['Imax','Ic สูงสุด','num','A']],
   pnp:[NMF,['beta','อัตราขยาย β (hFE)','num',''],['Vbe','V<sub>EB</sub>','num','V'],['Imax','Ic สูงสุด','num','A']],
   nmos:[NMF,['Vth','แรงดันเกตเริ่มนำ (Vth)','num','V'],['Vfull','Vgs ที่นำเต็มที่','num','V'],['Ron','Rds(on)','num','Ω'],['Imax','Id สูงสุด','num','A']],
+  l298:[NMF,['reg5','จัมเปอร์ 5V (เร็กกูเลเตอร์บนบอร์ด ใช้เมื่อ +12V ≥ 7 V)','bool','ต่อ'],['ron','ความต้านทานทรานซิสเตอร์ต่อข้าง','num','Ω'],['Imax','กระแสสูงสุดต่อช่อง','num','A']],
+  uln2003:[NMF],
+  step5:[NMF,['V','แรงดันพิกัด','num','V'],['R','ความต้านทานขดลวดต่อเฟส','num','Ω'],['spr','สเต็ปต่อรอบ (เต็มสเต็ป, รวมเกียร์)','num',''],['pps','อัตราสเต็ปสูงสุด','num','สเต็ป/s']],
+  step4:[NMF,['R','ความต้านทานขดลวด','num','Ω'],['I','กระแสพิกัด','num','A'],['spr','สเต็ปต่อรอบ','num',''],['pps','อัตราสเต็ปสูงสุด','num','สเต็ป/s']],
+  dcdc:[NMF,['kind','ชนิด','sel',{buck:'บัก (ลดแรงดัน)', boost:'บูสต์ (เพิ่มแรงดัน)', bb:'บัก-บูสต์'}],['Vo','แรงดันขาออก (ทริมพอต)','num','V'],['Imax','กระแสขาออกสูงสุด','num','A'],['eff','ประสิทธิภาพ','num',''],['vmin','แรงดันขาเข้าต่ำสุด','num','V'],['drop','แรงดันตกต่ำสุด (บัก)','num','V']],
   reg:[NMF,['V','แรงดันขาออก','num','V'],['drop','แรงดันตกคร่อมต่ำสุด (dropout)','num','V'],['Imax','กระแสสูงสุด','num','A']],
   opto:[NMF],
   ne555:[NMF,['R1','R1','num','Ω'],['R2','R2','num','Ω'],['C','C','num','µF']],
@@ -6185,6 +6400,11 @@ const NOTES = {
   scope:'ออสซิลโลสโคปวาดแรงดันตามเวลา: ต่อโพรบ CH1/CH2 กับจุดที่ต้องการวัด และคลิปกราวด์ (⏚) กับจุดอ้างอิง · คลิกที่ตัวเครื่องเพื่อเปิดหน้าจอเต็ม · ใช้ Auto Set ให้ปรับสเกลเอง · ⚠ เครื่องตั้งโต๊ะต่อกราวด์โพรบลงสายดิน ห้ามคลิปกราวด์กับสาย L — จะลัดวงจรผ่านสายดิน (ใช้หม้อแปลงแยกวงจรหรือโพรบดิฟเฟอเรนเชียล)',
   pmeter:'พาวเวอร์มิเตอร์วัดแรงดัน กระแส กำลังจริง (W) กำลังรีแอกทีฟ (var) ตัวประกอบกำลัง และพลังงานสะสม (kWh) · ต่อ L และ N เข้าด้านบน ออกด้านล่าง',
   nmos:'MOSFET N-channel: เกตแทบไม่กินกระแส นำเมื่อ Vgs ≥ Vth (ชนิด logic-level ขับจาก Arduino ได้) ความต้านทาน D–S ต่ำมาก เหมาะขับมอเตอร์/หลอด · จำลองเป็นสวิตช์เปิด/ปิด (PWM ที่เกตถือว่าเปิด)',
+  l298:'L298N: H-bridge 2 ชุด (มอเตอร์ไฟตรง 2 ตัว หรือสเต็ปเปอร์ไบโพลาร์ 1 ตัว) · ENA/ENB = เปิดช่อง (ต่อ PWM คุมความเร็ว) · IN1/IN2 = ทิศ (10 เดินหน้า, 01 ถอยหลัง, 00/11 เบรก) · ทรานซิสเตอร์ไบโพลาร์ตกคร่อมรวม ≈ 2.4 V ที่ 1 A จึงร้อน · ไฟ +12V ต่ำกว่า 7 V ต้องถอดจัมเปอร์แล้วจ่าย 5 V เข้าขา +5V · GND ต้องต่อร่วมกับบอร์ดควบคุม',
+  uln2003:'ULN2003: ดาร์ลิงตัน 7 ช่องแบบจมกระแส (สวิตช์ฝั่ง −) — อินพุต 3.3/5 V สั่งขาออกลง GND (V<sub>CE(sat)</sub> ≈ 0.9 V, ≤ 500 mA ต่อช่อง) · ต่อ COM เข้าไฟเลี้ยงโหลดเพื่อใช้ไดโอดกันไฟย้อนในตัว (รีเลย์/สเต็ปเปอร์)',
+  step5:'28BYJ-48: สเต็ปเปอร์ยูนิโพลาร์มีเกียร์ 1:64 (2048 สเต็ปต่อรอบ) · สายแดง COM ต่อไฟ +5 V, A B C D จมลง GND ผ่าน ULN2003 ตามลำดับ · ไลบรารี Stepper(2048, IN1, IN3, IN2, IN4) · เร็วเกิน ≈ 15 rpm สเต็ปหลุด มอเตอร์สั่นแต่ไม่หมุน',
+  step4:'สเต็ปเปอร์ไบโพลาร์ 200 สเต็ปต่อรอบ (1.8°): ขดลวด A และ B ต้องกลับทิศกระแสได้ → ใช้ H-bridge (L298N) หรือไดรเวอร์ A4988/DRV8825 · Stepper(200, IN1, IN2, IN3, IN4)',
+  dcdc:'โมดูลแปลงไฟแบบสวิตชิ่ง: กำลังขาเข้า ≈ กำลังขาออก ÷ ประสิทธิภาพ (ไม่ทิ้งส่วนต่างแรงดันเป็นความร้อนแบบ 78xx) · บักลดแรงดัน กระแสขาเข้าน้อยกว่าขาออก · บูสต์เพิ่มแรงดัน กระแสขาเข้ามากกว่าขาออก · IN− ต่อถึง OUT− · เกินพิกัดกระแสมาก → ตัดแล้วลองใหม่ทุก 1 s',
   reg:'เร็กกูเลเตอร์เชิงเส้น 78xx: คุมแรงดันขาออกคงที่ (7805 = 5 V) ต้องการแรงดันขาเข้าสูงกว่าขาออกอย่างน้อย 2 V · ส่วนต่างแรงดัน × กระแส กลายเป็นความร้อน',
   opto:'ออปโตคัปเปลอร์: LED ภายใน (A–K) ส่องแสงไปยังโฟโตทรานซิสเตอร์ (C–E) → แยกวงจรสองฝั่งทางไฟฟ้า ใช้เชื่อมไมโครคอนโทรลเลอร์กับไฟ 24 V อย่างปลอดภัย',
   ne555:'NE555 แบบ astable สร้างพัลส์ต่อเนื่อง: เวลา HIGH = 0.693(R1+R2)C, LOW = 0.693·R2·C · ถ้าเร็วกว่า 10 Hz แผงจะแสดงเป็นค่าเฉลี่ย',
@@ -6462,6 +6682,16 @@ function compHTML(c){
     case 'npn': case 'pnp': st.push({off:tag('warn','หยุดนำ (cut-off)'), act:tag('ok','ย่านขยาย (active)'), sat:tag('ok','อิ่มตัว (สวิตช์ปิด)')}[c._bj || 'off']);
       add('กระแสเบส Ib', fmt(R.ib, 'A')); add('กระแสคอลเลกเตอร์ Ic', fmt(R.ic, 'A')); add('V<sub>BE</sub> / V<sub>CE</sub>', R.vbe.toFixed(2) + ' / ' + R.vce.toFixed(2) + ' V');
       if (R.ib > 1e-7) add('Ic / Ib', (R.ic/R.ib).toFixed(0)); break;
+    case 'l298': add('ไฟมอเตอร์ +12V', fmt(R.vs, 'V')); add('ไฟลอจิก +5V', fmt(R.v5, 'V')); add('กระแสจากไฟมอเตอร์', fmt(R.is, 'A'));
+      ['OUT1','OUT2','OUT3','OUT4'].forEach((nm, k) => add('กระแส ' + nm, fmt(R.io[k], 'A'))); add('ความร้อนที่ไอซี', fmt(R.ploss, 'W'));
+      st.push(c._pw ? tag('ok','มีไฟเลี้ยงลอจิก') : tag('bad','ไม่มีไฟ 5V')); break;
+    case 'uln2003': (R.io || []).forEach((x, k) => { if ((c._du || [])[k] > 0 || x > 1e-4) add('ช่อง ' + (k + 1), fmt(x, 'A') + ((c._du || [])[k] < 1 ? ' (PWM ' + Math.round((c._du || [])[k]*100) + '%)' : '')); }); break;
+    case 'step5': case 'step4': add('ตำแหน่งเพลา', stepDeg(c).toFixed(1) + '°'); add('สเต็ปที่เดิน', String(c._nst || 0)); add('ความเร็ว', (c._rpm || 0).toFixed(1) + ' rpm');
+      (R.ic || []).forEach((x, k) => add('กระแสขด ' + (c.t === 'step5' ? 'ABCD'[k] : 'AB'[k]), fmt(x, 'A'))); if (c._miss) add('สเต็ปหลุด', String(c._miss));
+      st.push(c._hold ? tag('ok','มีแรงบิดยึด') : tag('warn','ไม่มีกระแส (ปล่อยว่าง)')); break;
+    case 'dcdc': add('แรงดันขาเข้า', fmt(R.vin, 'V')); add('กระแสขาเข้า', fmt(R.iin, 'A')); add('แรงดันขาออก', fmt(R.vout, 'V')); add('กระแสขาออก', fmt(R.iout, 'A'));
+      add('กำลังเข้า / ออก', fmt(R.pin, 'W') + ' / ' + fmt(R.pout, 'W')); if ((R.pin || 0) > 0.01) add('ประสิทธิภาพ', Math.round(R.pout/R.pin*100) + '%');
+      st.push((c._ocp || 0) > simT ? tag('bad','ป้องกันกระแสเกิน — ตัด') : c._sw ? tag('ok','สวิตชิ่ง') : c._on ? tag('warn','ไม่สวิตชิ่ง (ไฟผ่านไดโอด)') : tag('warn','ปิด (ไฟเข้าต่ำ)')); break;
     case 'nmos': st.push(c._mon ? tag('ok','นำ') : tag('warn','ไม่นำ')); add('V<sub>GS</sub>', fmt(R.vgs, 'V')); add('กระแส I<sub>D</sub>', fmt(R.id, 'A')); add('V<sub>DS</sub>', fmt(R.vds, 'V')); break;
     case 'reg': add('แรงดันขาเข้า', fmt(R.vin, 'V')); add('แรงดันขาออก', fmt(R.vout, 'V')); add('กระแสขาออก', fmt(R.iout, 'A')); add('ความร้อนที่ตัวไอซี', fmt(Math.max(0, (R.vin - R.vout)*R.iout), 'W'));
       st.push(R.vin >= c.V + 2 ? tag('ok','คุมแรงดันได้') : tag('warn','แรงดันขาเข้าไม่พอ (dropout)')); break;
@@ -6595,6 +6825,16 @@ function warnList(){
     if (c.t === 'cap' && c.pol && R.v && R.v.d < -0.5) w.push(['bad', `ตัวเก็บประจุอิเล็กโทรไลต์ ${n} ต่อกลับขั้ว`]);
     if (c.t === 'cap' && c.pol && R.v && (R.Vac != null ? R.Vac*1.414 > R.v.d + 0.5 : Math.hypot(R.v.r, R.v.i) > 1)) w.push(['bad', `ตัวเก็บประจุอิเล็กโทรไลต์ ${n} ใช้กับไฟ AC ไม่ได้`]);
     if (c.t === 'sw' && R.Ir > c.In) w.push(['warn', `สวิตช์ ${n} กระแส ${fmt(R.Ir, 'A')} เกินพิกัด ${c.In} A`]);
+    if (c.t === 'l298' && R.vs > 3 && !c._pw) w.push(['warn', `${n}: ไม่มีไฟเลี้ยงลอจิก 5 V — ${R.vs < 7 && c.reg5 ? 'ไฟมอเตอร์ต่ำกว่า 7 V ให้ถอดจัมเปอร์แล้วจ่าย 5 V เข้าขา +5V' : 'ใส่จัมเปอร์ 5V หรือจ่าย 5 V เข้าขา +5V'}`]);
+    if (c.t === 'l298' && (R.io || []).some(x => Math.abs(x) > (+c.Imax || 2))) w.push(['warn', `${n}: กระแสขาออกเกิน ${c.Imax} A ต่อช่อง`]);
+    if (c.t === 'l298' && (R.ploss || 0) > 20) w.push(['bad', `${n}: ร้อนเกิน (${fmt(R.ploss, 'W')}) — ต้องมีฮีตซิงก์/ลดกระแส หรือใช้ไดรเวอร์ MOSFET`]);
+    if (c.t === 'l298' && R.vs > 46) w.push(['bad', `${n}: ไฟมอเตอร์เกิน 46 V`]);
+    if (c.t === 'uln2003' && (R.io || []).some(x => x > 0.5)) w.push(['warn', `${n}: กระแสเกิน 500 mA ต่อช่อง`]);
+    if ((c.t === 'step5' || c.t === 'step4') && c._mt != null && simT - c._mt < 2) w.push(['warn', `${n}: สเต็ปหลุด — สั่งเร็วเกิน ${c.pps} สเต็ป/s หรือลำดับขดลวดผิด`]);
+    if (c.t === 'step4' && (R.ic || []).some(x => Math.abs(x) > 1.3*(+c.I || 0.6))) w.push(['warn', `${n}: กระแสขดลวดเกินพิกัด ${c.I} A — ใช้ไดรเวอร์จำกัดกระแส (A4988/DRV8825)`]);
+    if (c.t === 'dcdc' && (c._ocp || 0) > simT) w.push(['bad', `${n}: กระแสขาออกเกินมาก → วงจรป้องกันตัด (ลองใหม่ทุก 1 s)`]);
+    else if (c.t === 'dcdc' && (R.iout || 0) > (+c.Imax || 3)) w.push(['warn', `${n}: กระแสขาออก ${fmt(R.iout, 'A')} เกินพิกัด ${c.Imax} A`]);
+    if (c.t === 'dcdc' && c._sw && (c.kind || 'buck') === 'buck' && R.vin < (+c.Vo || 0) + (+c.drop || 0)) w.push(['warn', `${n}: ไฟเข้าต่ำเกิน — บักต้องการไฟเข้า ≥ ${(+c.Vo + +c.drop).toFixed(1)} V`]);
     if (c.t === 'k3' && (c._ov || 0) > 5) w.push(['warn', `คอนแทกเตอร์ ${esc(c.ref)} กระแสเกินพิกัด AC-3 ${c.In} A`]);
     if (c.t === 'diode' && R.Ir > c.Imax) w.push(['bad', `ไดโอด ${n}${rated} กระแสเกิน ${c.Imax} A`]);
     if (c.t === 'zener' && R.Vr*R.Ir > c.Pmax) w.push(['bad', `ซีเนอร์ ${n} กินกำลังเกิน ${c.Pmax} W`]);
@@ -6948,6 +7188,7 @@ const AC_CORE = [
   ['DHT22', 'DHT22', 'c', 'ชนิดเซนเซอร์ DHT22'], ['DHT11', 'DHT11', 'c', 'ชนิดเซนเซอร์ DHT11'],
   ['LiquidCrystal_I2C', 'LiquidCrystal_I2C lcd(0x27, 16, 2);', 'k', 'จอ LCD I2C (แอดเดรส, คอลัมน์, แถว)'], ['Wire', 'Wire', 'm', 'บัส I2C'],
   ['SoftwareSerial', 'SoftwareSerial mySerial(10, 11);', 'k', 'พอร์ตอนุกรมเสริม (RX, TX)'],
+  ['Stepper', 'Stepper motor(2048, 8, 10, 9, 11);', 'k', 'สเต็ปเปอร์ (#include <Stepper.h>) — สเต็ปต่อรอบ, IN1, IN3, IN2, IN4 สำหรับ 28BYJ-48'],
   ['ModbusRTUSlave', 'ModbusRTUSlave modbus(Serial, 2);', 'k', 'สเลฟ Modbus RTU (พอร์ต, ขา DE)'],
   ['WiFi', 'WiFi', 'm', 'Wi-Fi (ESP32)', 'esp32'], ['WL_CONNECTED', 'WL_CONNECTED', 'c', 'สถานะเชื่อมต่อ Wi-Fi แล้ว', 'esp32'],
   ['ModbusTCPClient', 'ModbusTCPClient mb(client);', 'k', 'ไคลเอนต์ Modbus TCP (ESP32)', 'esp32'], ['WiFiClient', 'WiFiClient client;', 'k', 'ไคลเอนต์ TCP', 'esp32'],
@@ -6958,6 +7199,7 @@ const AC_MEM = {
     ['available', 'available()', 'จำนวนไบต์ที่รออ่าน'], ['read', 'read()', 'อ่าน 1 อักขระ (−1 = ไม่มี)'], ['peek', 'peek()', 'ดูอักขระถัดไปโดยไม่อ่านออก'], ['readString', 'readString()', 'อ่านข้อความทั้งหมด'],
     ['readStringUntil', "readStringUntil('\\n')", 'อ่านจนถึงอักขระที่กำหนด'], ['parseInt', 'parseInt()', 'อ่านเป็นจำนวนเต็ม'], ['parseFloat', 'parseFloat()', 'อ่านเป็นทศนิยม'], ['flush', 'flush()', 'รอส่งข้อมูลให้หมด']],
   Servo:[['attach', 'attach(9)', 'ผูกกับขา PWM'], ['write', 'write(90)', 'หมุนไปที่มุม 0–180°'], ['writeMicroseconds', 'writeMicroseconds(1500)', 'กำหนดความกว้างพัลส์ µs'], ['read', 'read()', 'มุมล่าสุด'], ['detach', 'detach()', 'ปลดขา']],
+  Stepper:[['setSpeed', 'setSpeed(10)', 'ความเร็ว rpm'], ['step', 'step(512)', 'หมุน n สเต็ป (ลบ = ถอยกลับ) — รอจนครบ']],
   DHT:[['begin', 'begin()', 'เริ่มเซนเซอร์'], ['readTemperature', 'readTemperature()', 'อุณหภูมิ °C'], ['readHumidity', 'readHumidity()', 'ความชื้น %RH']],
   LiquidCrystal_I2C:[['init', 'init()', 'เริ่มจอ'], ['backlight', 'backlight()', 'เปิดไฟพื้นหลัง'], ['noBacklight', 'noBacklight()', 'ปิดไฟพื้นหลัง'], ['clear', 'clear()', 'ล้างจอ'], ['home', 'home()', 'เคอร์เซอร์กลับมุมซ้ายบน'],
     ['setCursor', 'setCursor(0, 0)', 'ตั้งเคอร์เซอร์ (คอลัมน์, แถว)'], ['print', 'print("Hello")', 'แสดงข้อความ/ตัวเลข'], ['write', 'write(c)', 'แสดง 1 อักขระ']],
@@ -6972,7 +7214,7 @@ const AC_MEM = {
     ['equals', 'equals("ON")', 'เท่ากับข้อความหรือไม่'], ['indexOf', 'indexOf(",")', 'ตำแหน่งที่พบ (−1 = ไม่พบ)'], ['substring', 'substring(0, 3)', 'ตัดข้อความ'], ['startsWith', 'startsWith("P=")', 'ขึ้นต้นด้วย'], ['charAt', 'charAt(0)', 'อักขระที่ตำแหน่ง']],
 };
 AC_MEM.SoftwareSerial = AC_MEM.Serial.concat([['listen', 'listen()', 'ให้พอร์ตนี้รับข้อมูล']]);
-const AC_CLS = ['Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusTCPClient','ModbusRTUSlave','String','WiFiClient','IPAddress'];
+const AC_CLS = ['Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusTCPClient','ModbusRTUSlave','String','WiFiClient','IPAddress'];
 // ตัวแปร/ฟังก์ชัน/ออบเจ็กต์ที่ผู้ใช้ประกาศในโค้ด
 function acUser(code){
   const vars = new Map(), fns = new Set(), objs = new Map([['Serial','Serial'],['Serial1','Serial'],['Serial2','Serial'],['WiFi','WiFi'],['Wire','Wire']]);
@@ -7079,7 +7321,7 @@ function acAttach(ta, c){
    = ในเงื่อนไข, ไม่มี setup/loop และไวยากรณ์จากการคอมไพล์จริง (หาบรรทัดด้วยสคริปต์ทดลอง เพราะ cToJs รักษาเลขบรรทัด) */
 const ED_KW = new Set(['if','else','for','while','do','switch','case','default','break','continue','return','goto','sizeof','new','delete','true','false','NULL','nullptr','static','volatile','const','struct','enum','typedef','class','public','private']);
 const ED_TY = new Set(['void','int','long','float','double','bool','boolean','byte','char','short','unsigned','signed','word','String','uint8_t','uint16_t','uint32_t','int8_t','int16_t','int32_t','size_t','auto']);
-const ED_OBJ = new Set(['Serial','Serial1','Serial2','WiFi','Wire','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusRTUSlave','ModbusTCPClient','WiFiClient','IPAddress']);
+const ED_OBJ = new Set(['Serial','Serial1','Serial2','WiFi','Wire','Stepper','Servo','DHT','LiquidCrystal_I2C','SoftwareSerial','ModbusRTUSlave','ModbusTCPClient','WiFiClient','IPAddress']);
 let ED_FN = null, ED_CT = null;
 function edKnown(){
   if (ED_FN) return; ED_FN = new Set(); ED_CT = new Set();
@@ -9942,6 +10184,8 @@ function ohmMeasure(na, nb){
       case 'sst': if (c._ss === 'byp') for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
       case 'rcd': if (c.on){ e(n[0], n[2], GW); e(n[1], n[3], GW); } break;
       case 'pmeter': e(n[0], n[2], GW); e(n[1], n[3], GW); break;
+      case 'step5': for (let k = 0; k < 4; k++) e(n[4], n[k], 1/Math.max(1, +c.R || 50)); break;
+      case 'step4': e(n[0], n[1], 1/Math.max(0.1, +c.R || 8)); e(n[2], n[3], 1/Math.max(0.1, +c.R || 8)); break;
       case 'k3': if (k3Cl(c)) for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
       case 'ol': for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); if (!c._trip && !c.hf) e(n[6], n[7], GW); break;
       case 'swint': { const x = c.pos === 'X'; e(n[0], n[x ? 3 : 2], GW); e(n[1], n[x ? 2 : 3], GW); } break;
@@ -10353,7 +10597,7 @@ setInterval(() => { if (!TS.on || TS.mode !== 'play' || TS.done) return;
   if (!tsFaults().length){ TS.done = true; TS.tEnd = performance.now(); tsCard(); return; }
   const e = $('#tstime'); if (e) e.textContent = '⏱ ' + tsClock(); }, 1000);
 const PAL = [
-  ['แหล่งจ่ายไฟ', ['bat','src1','src3','acs','fgen','psu','xfmr','reg','gnd','lbl']],
+  ['แหล่งจ่ายไฟ', ['bat','src1','src3','acs','fgen','psu','xfmr','reg','dcdc','gnd','lbl']],
   ['ป้องกันและเดินสาย', ['mcb','rcd','fuse','ol','cable']],
   ['ความปลอดภัย / ระบบสายดิน', ['erod','appl','human','rcd','gnd']],
   ['พลังงานแสงอาทิตย์', ['pv','pvinv','pmeter','bat']],
@@ -10361,6 +10605,7 @@ const PAL = [
   ['สวิตช์และปุ่มกด', ['sw','spdt','swint','pb','pbnc','estop','sel3','limit']],
   ['โหลดไฟฟ้า', ['res','lamp','fluo','cap','ind','capbank','nl1','nl3','human']],
   ['มอเตอร์', ['motor1','motor3','motor6','dcm','pump','servo']],
+  ['ขับมอเตอร์ / สเต็ปเปอร์ / DC-DC', ['l298','uln2003','dcm','step5','step4','servo','dcdc']],
   ['ขับเคลื่อนมอเตอร์ (อินเวอร์เตอร์)', ['vfd']],
   ['ควบคุมมอเตอร์ (รีเลย์/คอนแทกเตอร์)', ['coil','tmr','no','nc','k3']],
   ['เครื่องวัด', ['am','vm','pmeter','scope','pfcr']],
