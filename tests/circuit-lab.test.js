@@ -595,6 +595,19 @@ const path = require('path');
     && Math.abs(tcc.If - 1375) < 40 && JSON.stringify(tcc.sc.slice(0, 3)) === '[false,false,true]' && tcc.sc[3] > 0.4
     && tcc.ns[0] === false && Math.abs(tcc.ns[1] - 630) < 15 && tcc.ns[2] && JSON.stringify(tcc.ns2) === '[false,false]' && JSON.stringify(tcc.sd) === '[false,true,true]'
     && Math.abs(tcc.ovl[0] - tcc.ovl[1]) < 0.15 && Math.abs(tcc.ovl[0] - 10.3) < 0.5 && tcc.closed, JSON.stringify(tcc)]);
+  const thy = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id], f = x => +(+x).toPrecision(4);
+    s.load('dimmer'); s.solveNow(); s.run(0.5); const Q = s.find('Q1'); o.trans = s.RES.trans;
+    o.sw = [5, 30, 50, 70, 90].map(p => { s.find('RV1').pos = p; s.solveNow(); s.run(0.4); const a = Q._fa*Math.PI/180;
+      return [p, f(Q._fa), f(R('H1').P), f(R('H1').Vr), f(230*Math.sqrt(Math.max(0, 1 - a/Math.PI + Math.sin(2*a)/(2*Math.PI)))), !!R('Q1').on]; });
+    s.load('scrlatch'); s.solveNow(); s.run(0.2); o.l = [f(R('H1').Ir)];
+    s.find('S1')._pr = true; s.poke(); s.run(0.2); o.l.push(f(R('H1').Ir)); s.find('S1')._pr = false; s.poke(); s.run(0.3); o.l.push(f(R('H1').Ir));
+    s.find('S2')._pr = true; s.poke(); s.run(0.2); s.find('S2')._pr = false; s.poke(); s.run(0.3); o.l.push(f(R('H1').Ir));
+    s.find('H1').P = 0.12; s.find('S1')._pr = true; s.poke(); s.run(0.2); s.find('S1')._pr = false; s.poke(); s.run(0.3); o.l.push(f(R('H1').Ir));   // 10 mA < Ih 20 mA → ไม่สลัก
+    return o; });
+  checks.push(['TRIAC + DIAC หรี่ไฟ (ตามเวลา): RV1 5/30/50/70% → α ≈ 25/72/104/144° หลอด 97/70/35/5 W, แรงดันหลอดตรงสูตร √(1 − α/π + sin2α/2π) ± 3%, 90% → ไม่จุดชนวน · SCR สลัก DC: กด S1 → 229 mA ค้างหลังปล่อย, S2 ตัด → ดับ, โหลด 10 mA < Ih → ไม่สลัก',
+    thy.trans && thy.sw.slice(0, 4).every((r, i) => r[5] && Math.abs(r[1] - [25, 72, 104, 144][i]) < 10 && Math.abs(r[3] - r[4]) < 0.03*230) && thy.sw[0][2] > 95 && thy.sw[3][2] < 10
+    && thy.sw[1][1] < thy.sw[2][1] && thy.sw[4][2] < 0.1 && !thy.sw[4][5]
+    && thy.l[0] < 1e-6 && Math.abs(thy.l[1] - 0.229) < 0.005 && Math.abs(thy.l[2] - 0.229) < 0.005 && thy.l[3] < 1e-6 && thy.l[4] < 1e-6, JSON.stringify(thy)]);
   const tr = await page.evaluate(() => { const s = __sim, o = {}, R = n => s.RES.comp[s.find(n).id];
     s.load('rectifier'); s.run(1); let cap = s.scope('OSC1');
     o.rect = [s.RES.trans, R('V1').v.d, cap.ch[1].max - cap.ch[1].min, cap.ch[1].f, s.find('D1')._on];

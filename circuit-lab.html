@@ -431,7 +431,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.23-2';
+const APP_VER = '2026.12.23-3';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -613,6 +613,18 @@ Object.assign(NV, {diode:1, zener:2, seg7:8, rgb:3, opto:1, npn:2, pnp:2, reg:1,
 // บริดจ์เรียงกระแส: ไดโอด 4 ตัว ~1→+, ~2→+, −→~1, −→~2
 JUNC.bridge = c => [[0, 2, c.Vf, 0.05], [1, 2, c.Vf, 0.05], [3, 0, c.Vf, 0.05], [3, 1, c.Vf, 0.05]];
 T.bridge = {nm:'ไดโอดบริดจ์ (เรียงกระแสเต็มคลื่น)', ic:'◇', pre:'BR', d:{Vf:0.9, Imax:2, Vrrm:600}, pins:[[-1,-2,'~1'],[1,-2,'~2'],[-1,2,'+'],[1,2,'−']], box:[-1.6,-2,1.6,2]};
+// ไทริสเตอร์: รอยต่อ piecewise ที่มีตัวเลือก {von แรงดันเริ่มนำ, ih กระแสคงสภาพ, gate ดัชนีรอยต่อเกต, igt} — ขาหลักเริ่มนำเมื่อมีกระแสเกต ≥ Igt (และไบแอสตรง)
+// แล้วนำต่อเอง (สลัก) จนกระแสต่ำกว่า Ih · TRIAC นำได้สองทิศ (เกตบวก/ลบ) · DIAC นำเมื่อ |V| ≥ Vbo แล้วแรงดันตกเหลือ Vbo − dV
+T.scr   = {nm:'SCR (ไทริสเตอร์)', ic:'▷|', pre:'Q', d:{Vt:1.0, ron:0.03, Igt:0.01, Ih:0.02, Vgt:0.75, Itrms:8, Vdrm:600}, pins:[[0,-2,'A'],[0,2,'K'],[1,1,'G']], box:[-1,-2,1,2]};
+T.triac = {nm:'TRIAC', ic:'⧓', pre:'Q', d:{Vt:1.1, ron:0.04, Igt:0.035, Ih:0.035, Vgt:0.8, Itrms:4, Vdrm:600}, pins:[[0,-2,'MT2'],[0,2,'MT1'],[1,1,'G']], box:[-1,-2,1,2]};
+T.diac  = {nm:'DIAC', ic:'⧖', pre:'D', d:{Vbo:32, dV:6, Ih:0.002}};
+const THY = new Set(['scr', 'triac', 'diac']);
+JUNC.scr = c => { const o = {ih:+c.Ih || 0.02, gate:[0], igt:+c.Igt || 0.01}; return [[2, 1, +c.Vgt || 0.75, 10], [0, 1, +c.Vt || 1, +c.ron || 0.03, o]]; };
+JUNC.triac = c => { const o = {ih:+c.Ih || 0.035, gate:[0, 1], igt:+c.Igt || 0.035}, vg = +c.Vgt || 0.8, vt = +c.Vt || 1.1, r = +c.ron || 0.04;
+  return [[2, 1, vg, 15], [1, 2, vg, 15], [0, 1, vt, r, o], [1, 0, vt, r, o]]; };
+JUNC.diac = c => { const vb = +c.Vbo || 32, vh = Math.max(1, vb - (+c.dV || 6)), o = {von:vb, ih:+c.Ih || 0.002}; return [[0, 1, vh, 30, o], [1, 0, vh, 30, o]]; };
+Object.assign(NV, {scr:2, triac:4, diac:2});
+const thyI = c => c.t === 'scr' ? 1 : c.t === 'triac' ? 2 : 0;   // ดัชนีรอยต่อขาหลัก (ทิศบวก)
 // ---------- ลอจิกเกต / ฟลิปฟล็อป / ออปแอมป์ ----------
 // ขาเรียง: เกต A B Y VCC GND · D-FF: D CLK Q Q̄ VCC GND · ออปแอมป์: IN− IN+ OUT V+ V−
 T.gate  = {nm:'ลอจิกเกต (AND/OR/NOT/NAND/NOR/XOR)', ic:'&', pre:'U', d:{fn:'AND', fam:'HC', st:false}, nolab:true,
@@ -1035,6 +1047,20 @@ const MODELS = {
     {id:'tr160', nm:'หม้อแปลง 160 kVA 22 kV/400 V Uk 4%', sh:'160kVA', p:{V:400, f:50, kva:160, zpct:4, xr:3}, spec:{'Isc ที่ขั้ว':'≈ 5.8 kA', 'กระแสพิกัด':'231 A'}},
     {id:'tr500', nm:'หม้อแปลง 500 kVA 22 kV/400 V Uk 4%', sh:'500kVA', p:{V:400, f:50, kva:500, zpct:4, xr:5}, spec:{'Isc ที่ขั้ว':'≈ 18 kA', 'กระแสพิกัด':'722 A'}},
     {id:'tr1000', nm:'หม้อแปลง 1000 kVA 22 kV/400 V Uk 6%', sh:'1000kVA', p:{V:400, f:50, kva:1000, zpct:6, xr:7}, spec:{'Isc ที่ขั้ว':'≈ 24 kA', 'กระแสพิกัด':'1443 A'}},
+  ],
+  scr: [
+    {id:'bt151', nm:'SCR 12 A 650 V (BT151)', sh:'BT151', p:{Vt:1.0, ron:0.03, Igt:0.015, Ih:0.02, Vgt:0.75, Itrms:12, Vdrm:650}, spec:{'Itsm':'120 A', 'Igt สูงสุด':'15 mA'}},
+    {id:'c106', nm:'SCR ไวเกต 4 A 400 V (C106D)', sh:'C106D', p:{Vt:1.1, ron:0.08, Igt:0.0002, Ih:0.003, Vgt:0.6, Itrms:4, Vdrm:400}, spec:{'Igt':'200 µA (ขับจาก MCU ได้)'}},
+    {id:'tyn612', nm:'SCR 12 A 600 V (TYN612)', sh:'TYN612', p:{Vt:1.1, ron:0.035, Igt:0.015, Ih:0.04, Vgt:1.0, Itrms:12, Vdrm:600}},
+  ],
+  triac: [
+    {id:'bt136', nm:'TRIAC 4 A 600 V (BT136-600)', sh:'BT136', p:{Vt:1.1, ron:0.07, Igt:0.035, Ih:0.035, Vgt:0.8, Itrms:4, Vdrm:600}, spec:{'Itsm':'25 A', 'ใช้งาน':'หรี่ไฟ/พัดลม ≤ 800 W'}},
+    {id:'bt139', nm:'TRIAC 16 A 600 V (BT139-600)', sh:'BT139', p:{Vt:1.2, ron:0.025, Igt:0.035, Ih:0.04, Vgt:0.9, Itrms:16, Vdrm:600}, spec:{'Itsm':'155 A'}},
+    {id:'bta41', nm:'TRIAC 40 A 600 V (BTA41-600B)', sh:'BTA41', p:{Vt:1.3, ron:0.01, Igt:0.05, Ih:0.08, Vgt:1.3, Itrms:40, Vdrm:600}, spec:{'Itsm':'400 A', 'ฉนวน':'2500 V'}},
+  ],
+  diac: [
+    {id:'db3', nm:'DIAC DB3 (32 V)', sh:'DB3', p:{Vbo:32, dV:6, Ih:0.002}, spec:{'Vbo':'28–36 V', 'ใช้งาน':'จุดชนวน TRIAC วงจรหรี่ไฟ'}},
+    {id:'db4', nm:'DIAC DB4 (40 V)', sh:'DB4', p:{Vbo:40, dV:7, Ih:0.002}},
   ],
   bridge: [
     {id:'kbp206', nm:'บริดจ์ 2 A 600 V (KBP206)', sh:'2A 600V', p:{Vf:0.9, Imax:2, Vrrm:600}, spec:{'กระแสเฉลี่ย':'2 A', 'แรงดันย้อนกลับ':'600 V', 'แรงดันตก':'≈ 0.9 V ต่อไดโอด (ผ่าน 2 ตัว ≈ 1.8 V)'}},
@@ -1913,7 +1939,7 @@ function solveAll(){
       if (isTwo(c)){
         const v = sub(nvv(n[0]), nvv(n[1]));
         let i;
-        if (j >= 0) i = c.t === 'zener' ? sub(vv(j), vv(j + 1)) : vv(j);
+        if (j >= 0) i = c.t === 'zener' || c.t === 'diac' ? sub(vv(j), vv(j + 1)) : vv(j);
         else { const yd = admit(c,false,w), ya = admit(c,true,w); i = mulY(yd, ya, v); }
         R.v = v; R.i = i; R.Vr = rms(v); R.Ir = rms(i);
         const p = pw(v, i); R.P = p.P; R.Q = p.Q; R.ac = acm(v) > 0.01 || acm(i) > 1e-6;
@@ -2011,11 +2037,14 @@ function solveAll(){
       if (JUNC[c.t]){
         if (!c._js) c._js = [];
         JUNC[c.t](c).forEach((J, i) => {
-          const cur = xd[c._kv + i], v = RES.nvv[c._n[J[0]]].d - RES.nvv[c._n[J[1]]].d;
-          if (c._js[i] && cur < 0){ c._js[i] = false; ch = true; }
-          else if (!c._js[i] && v > J[2]){ c._js[i] = true; ch = true; }
+          const cur = xd[c._kv + i], v = RES.nvv[c._n[J[0]]].d - RES.nvv[c._n[J[1]]].d, o = J[4];
+          const g = o && o.gate ? o.gate.some(k => c._js[k] && xd[c._kv + k] >= o.igt) : !o || !o.gate;   // ไทริสเตอร์: ต้องมีกระแสเกต
+          if (c._js[i] && cur < (o && !(o.gate && g) ? o.ih : 0)){ c._js[i] = false; ch = true; }
+          else if (!c._js[i] && v > (o && o.von ? o.von : J[2]) && g){ c._js[i] = true; ch = true; }
         });
         R.jI = JUNC[c.t](c).map((J, i) => c._js[i] ? xd[c._kv + i] : 0);
+        if (c.t === 'scr' || c.t === 'triac'){ const m = thyI(c); R.Ir = Math.abs(R.jI[m] - (c.t === 'triac' ? R.jI[m + 1] : 0)); R.Ig = R.jI[0] - (c.t === 'triac' ? R.jI[1] : 0);
+          R.Vr = Math.abs(RES.nvv[c._n[0]].d - RES.nvv[c._n[1]].d); R.P = R.Ir*R.Vr; R.on = c._js[m] || (c.t === 'triac' && c._js[m + 1]); }
         if (c.t === 'opto'){ const on = R.jI[0] > 0.001; if (on !== !!c._ot){ c._ot = on; ch = true; } }
         continue;
       }
@@ -3401,7 +3430,7 @@ function spDirty(c, tg){ const sp = c._sp || 0; if (Math.abs(sp - (c._spS || 0))
    แยกตัวประกอบ LU แคชตามสถานะไดโอด · เก็บรูปคลื่นแรงดันทุกโหนดย้อนหลัง 1 s ให้สโคป (TR.tw)
    ============================================================ */
 const TR_OK = new Set(['res','lamp','sw','pb','pbnc','fuse','mcb','am','vm','cap','ind','human','cable','ldr','ntc','buzzer','limit','estop',
-  'diode','zener','led','bridge','bat','acs','src1','xfmr','scope','gnd','erod','appl','spdt','pot','fgen','lbl','gate','dff','opamp','cd4017','hc595','cnt4','cd4511']);
+  'diode','zener','led','bridge','scr','triac','diac','bat','acs','src1','xfmr','scope','gnd','erod','appl','spdt','pot','fgen','lbl','gate','dff','opamp','cd4017','hc595','cnt4','cd4511']);
 const TR = {active:false, tw:null, sig:''};
 function trApplicable(){
   let dyn = false, ac = false, jn = false;
@@ -3456,7 +3485,7 @@ function trRun(dt){
     if (c.t === 'cap'){ const Cf = c.C*1e-6, G = 1.5*Cf/hh; Y(n[0], n[1], G); caps.push({c, G, k:Cf/(2*hh)}); if (c._vc == null) c._vc = c._vc2 = 0; if (c._vc2 == null) c._vc2 = c._vc; continue; }
     if (c.t === 'ind'){ const R = Math.max(c.R, 0.01), k = c.Lh/(2*hh), G = 1/(R + 3*k); Y(n[0], n[1], G); inds.push({c, G, k}); if (c._il == null) c._il = c._il2 = 0; if (c._il2 == null) c._il2 = c._il; continue; }
     if (NLT.has(c.t)){ nls.push(c); if (c._x == null) c._x = 0; continue; }
-    const J = trJ(c); if (J){ J.forEach((q, i) => juns.push({c, i, a:n[q[0]], k:n[q[1]], Vf:q[2], R:q[3]})); if (!c._tj || c._tj.length !== J.length) c._tj = J.map(() => 0); continue; }
+    const J = trJ(c); if (J){ c._trj = J.map((q, i) => { const o = {c, i, a:n[q[0]], k:n[q[1]], Vf:q[2], R:q[3], o:q[4]}; juns.push(o); return o; }); if (!c._tj || c._tj.length !== J.length) c._tj = J.map(() => 0); continue; }
     const y = isTwo(c) ? admit(c, false, w) : null; if (y){ Y(n[0], n[1], y[0]); lin.push({c, G:y[0]}); continue; }
     switch (c.t){
       case 'bat': Vs(n[0], n[1], c._tj2, Math.max(c.ri, 1e-4)); break;
@@ -3502,8 +3531,13 @@ function trRun(dt){
       juns.forEach(J => { if (J.c._tj[J.i]){ const I = J.Vf/J.R; if (J.a) z[J.a-1] += I; if (J.k) z[J.k-1] -= I; } });
       x = luSolve(F, z);
       let ch = false; const V = k => k ? x[k-1] : 0;
-      for (const J of juns){ const v = V(J.a) - V(J.k), on = J.c._tj[J.i];
-        if (on && (v - J.Vf)/J.R < -1e-9){ J.c._tj[J.i] = 0; ch = true; } else if (!on && v > J.Vf + 1e-6){ J.c._tj[J.i] = 1; ch = true; } }
+      const flip = [];   // ตัดสินจากสถานะที่ใช้แก้สมการรอบนี้ก่อน แล้วค่อยเปลี่ยน (กระแสเกตต้องมาจากรอยต่อเกตที่นำอยู่จริง ไม่ใช่โหนดลอย)
+      for (const J of juns){ const v = V(J.a) - V(J.k), on = J.c._tj[J.i], o = J.o;
+        // เกตไทริสเตอร์: ประจุเกตในหนึ่งก้าว ≥ Igt × 20 µs (พัลส์ DIAC สั้นกว่าก้าวเวลา) หรือกระแสเกตต่อเนื่อง ≥ Igt
+        const g = o && o.gate ? o.gate.some(k => { const G2 = J.c._trj[k]; return J.c._tj[k] && (V(G2.a) - V(G2.k) - G2.Vf)/G2.R >= o.igt*Math.min(1, 2e-5/hh); }) : true;
+        if (on && (v - J.Vf)/J.R < (o ? (o.gate && g ? -1e-9 : o.ih) : -1e-9)) flip.push([J, 0]);
+        else if (!on && v > (o && o.von ? o.von : J.Vf + 1e-6) && g) flip.push([J, 1]); }
+      for (const [J, nv] of flip){ J.c._tj[J.i] = nv; ch = true; if (nv && J.o && J.o.gate) J.c._fa = ((w*t) % Math.PI)*180/Math.PI; }
       for (const c of nls){ if (c.t === 'opamp' && opUnstable(c, N, dz => luSolve(F, dz), hh*2*Math.PI*c.gbw*1e6/(1 + hh*2*Math.PI*c.gbw*1e6/c.A))){ ch = true; continue; }
         if (nlUpdate(c, V, hh, true)) ch = true; }
       if (!ch) break;
@@ -3525,7 +3559,8 @@ function trRun(dt){
       for (const J of juns){ const v = V(J.a) - V(J.k), i = J.c._tj[J.i] ? (v - J.Vf)/J.R : GOFF*v; jc.set(J.c.id + ':' + J.i, i); }
       for (const c of S.comps){ const J = trJ(c); if (!J) continue; const n = c._n;
         if (c.t === 'bridge'){ acc(c, 0, V(n[0]) - V(n[1]), jc.get(c.id + ':0') - jc.get(c.id + ':2')); acc(c, 1, V(n[2]) - V(n[3]), jc.get(c.id + ':0') + jc.get(c.id + ':1')); }
-        else { const v = V(n[0]) - V(n[1]), i = c.t === 'zener' ? jc.get(c.id + ':0') - jc.get(c.id + ':1') : (jc.get(c.id + ':0') || 0); acc(c, 0, v, i); } }
+        else { const v = V(n[0]) - V(n[1]), jj = k => jc.get(c.id + ':' + k) || 0;
+          acc(c, 0, v, c.t === 'zener' || c.t === 'diac' ? jj(0) - jj(1) : c.t === 'scr' ? jj(1) : c.t === 'triac' ? jj(2) - jj(3) : jj(0)); } }
       for (const c of vs){ const n = c._n, i = x[c._tj2]; if (c.t === 'xfmr'){ acc(c, 0, V(n[0]) - V(n[1]), i*c.V2/c.V1); acc(c, 1, V(n[2]) - V(n[3]), i); } else { const a = acc(c, 0, V(n[0]) - V(n[1]), i); a[5] += i*sn; a[6] += i*cs; } }
     }
   }
@@ -3550,6 +3585,7 @@ function trRun(dt){
       R.V = q.vr; R.I = q.ir; R.P = -q.P; R.Q = -(vv.i*ii.r - vv.r*ii.i); R.i = [{d:q.im, r:ii.r, i:ii.i}]; RES.src[c.id] = {P:R.P, Q:R.Q, I:R.I}; }
     else if (c.t === 'xfmr'){ const b2 = st(devAcc.get(c.id + ':1')); R.Vp = q.vr; R.Vs = b2.vr; R.Is = b2.ir; R.Ip = q.ir; }
     else if (c.t === 'bridge'){ const b2 = st(devAcc.get(c.id + ':1')); R.Vac = q.vr; R.Iac = q.ir; R.Vdc = b2.vm; R.Idc = b2.im; R.Vrip = b2.vac; }
+    else if (c.t === 'scr' || c.t === 'triac'){ R.Vr = q.vr; R.Ir = q.ir; R.Iav = q.im; R.P = q.P; R.on = q.ir > 1e-3; }
   }
   TR.active = true; TR.dt = dt;
 }
@@ -3663,6 +3699,26 @@ const EX = {
     C('res', 8, 15, {r:1, n:'จุดลัดวงจร', R:0.05, Pr:100000}); W([8,16],[8,17]);
     C('mcb', 12, 9, {r:1, n:'F3', In:10, curve:'C', icu:6, model:'c10'}); W([12,7],[12,8]);
     C('lamp', 12, 13, {r:1, n:'H1', V:230, P:100}); W([12,10],[12,12]); W([12,14],[12,17]);
+  })},
+  dimmer: {nm:'หรี่ไฟด้วย TRIAC + DIAC (ควบคุมมุมเฟส): หมุน RV1 → มุมจุดชนวน α เปลี่ยน หลอดหรี่/สว่าง ดูรูปคลื่นที่สโคป', f:() => build((C,W) => {
+    C('src1', 2, 1, {n:'การไฟฟ้า'});
+    C('lamp', 7, 4, {n:'H1', V:230, P:100}); W([2,2],[2,4],[6,4]);
+    C('triac', 12, 6, {n:'Q1', model:'bt136', Vt:1.1, ron:0.07, Igt:0.035, Ih:0.035, Vgt:0.8, Itrms:4, Vdrm:600});
+    W([8,4],[12,4]); W([12,8],[12,10],[3,10],[3,2]);
+    C('pot', 16, 5, {n:'RV1', R:470000, pos:30}); W([12,4],[15,4]); W([16,4],[16,3],[18,3],[18,7]);
+    C('cap', 18, 8, {r:1, n:'C1', C:0.1, Vr:400});
+    C('diac', 15, 7, {n:'D1', model:'db3', Vbo:32, dV:6, Ih:0.002}); W([13,7],[14,7]); W([16,7],[18,7]);
+    W([18,9],[18,10],[12,10]);
+    C('scope', 24, 6, {n:'OSC1', vdiv1:100, pos1:0, vdiv2:0.2, pos2:0, tdiv:0.005, trig:'1', cp2:'H1'});
+    W([23,8],[23,1],[12,1],[12,4]); W([26,8],[26,10],[18,10]);
+  })},
+  scrlatch: {nm:'SCR วงจรสลัก (DC): กด S1 สั้น ๆ → หลอดติดค้างแม้ปล่อยปุ่ม, กด S2 (NC) ตัดกระแสหลัก → ดับ', f:() => build((C,W) => {
+    C('bat', 2, 5, {r:1, n:'B1', V:12});
+    C('pbnc', 5, 2, {n:'S2'}); C('lamp', 9, 2, {n:'H1', V:12, P:3});
+    C('scr', 12, 5, {n:'Q1', model:'bt151', Vt:1.0, ron:0.03, Igt:0.015, Ih:0.02, Vgt:0.75, Itrms:12, Vdrm:650});
+    W([2,4],[2,2],[4,2]); W([6,2],[8,2]); W([10,2],[12,2],[12,3]); W([12,7],[12,8],[2,8],[2,6]);
+    C('res', 15, 6, {n:'R1', R:470}); C('pb', 16, 5, {r:1, n:'S1'});
+    W([13,6],[14,6]); W([7,2],[7,0],[16,0],[16,4]);
   })},
   dol: {nm:'สตาร์ทมอเตอร์ 3 เฟส (DOL) (มีฉาก 3D)', f:() => Object.assign(build((C,W) => {
     C('src3', 2, 1, {n:'การไฟฟ้า'});
@@ -5359,6 +5415,12 @@ function drawTwo(c, ghost){
       ctx.lineWidth = 2.5; line(9,-9,9,9);
       if (c.t === 'zener'){ line(9,-9,4,-12); line(9,9,14,12); }
     } break;
+    case 'diac': {
+      lead(8); const on = (c._tj && c._tj.some(Boolean)) || (c._js && c._js.some(Boolean)); ctx.fillStyle = on ? K.ok : K.comp; ctx.strokeStyle = K.comp;
+      ctx.lineWidth = 2.5; line(-8, -12, -8, 12); line(8, -12, 8, 12); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-8, -11); ctx.lineTo(-8, -1); ctx.lineTo(8, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, 1); ctx.lineTo(8, 11); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } break;
     case 'dcm': {
       lead(15); ctx.fillStyle = K.compfill; ctx.strokeStyle = (c._sp || 0) > 0.05 ? K.ok : K.comp; circ(0,0,15,true);
       const a = c._ang || 0; ctx.strokeStyle = K.accent; ctx.beginPath(); ctx.arc(0,0,11,a,a+1.4); ctx.stroke();
@@ -5399,6 +5461,7 @@ function valText(c){
     case 'limit': return c.mode + (c.act ? ' · กด' : '');
     case 'presw': case 'flowsw': case 'tstat': { const u = PSWU[c.t]; return `${+(+c.pv).toFixed(2)} ${u} · ตั้ง ${c.sp}`; }
     case 'diode': return (modelOf(c) || {}).sh || 'Vf ' + c.Vf + ' V';
+    case 'diac': return (modelOf(c) || {}).sh || 'Vbo ' + c.Vbo + ' V';
     case 'cable': return c.A + ' mm² · ' + c.len + ' m';
     case 'human': return fmt(c.R, 'Ω');
     case 'estop': return c.act ? 'ถูกกด' : '';
@@ -5497,6 +5560,21 @@ function drawMcu(c){
   text('L', bx + bw - 36, Y, 8, '#e2e8f0', 'center', '600', true);
   if (c.n) text(c.n, bx, by - 9, 11, K.text, 'left', '600');
 }
+function drawThy(c, X, Y, R){
+  const lit = !!(R.on || (c._js && c._js.some((v, i) => v && i >= thyI(c)))), tri = c.t === 'triac';
+  ctx.strokeStyle = K.comp; ctx.lineWidth = 2; line(X, Y - 2*G, X, Y - 11); line(X, Y + 11, X, Y + 2*G);
+  ctx.fillStyle = lit ? K.ok : K.comp; ctx.lineWidth = 1.5;
+  const tg = (x1, y1, x2, y2, x3, y3) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  if (tri){ ctx.lineWidth = 2.5; line(X - 15, Y - 11, X + 15, Y - 11); line(X - 15, Y + 11, X + 15, Y + 11); ctx.lineWidth = 1.5;
+    tg(X - 14, Y - 11, X - 1, Y - 11, X - 7.5, Y + 11); tg(X + 1, Y + 11, X + 14, Y + 11, X + 7.5, Y - 11); }
+  else { tg(X - 11, Y - 11, X + 11, Y - 11, X, Y + 10); ctx.lineWidth = 2.5; line(X - 12, Y + 10, X + 12, Y + 10); }
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X + (tri ? 10 : 6), Y + 11); ctx.lineTo(X + 0.55*G, Y + G); ctx.lineTo(X + G, Y + G); ctx.stroke();
+  ctx.fillStyle = K.comp; for (const p of pinsOf(c)) dot(p[0]*G, p[1]*G, 3);
+  const pn = tri ? ['MT2', 'MT1'] : ['A', 'K']; text(pn[0], X + 6, Y - 2*G + 9, 9, K.muted, 'left', '600', true); text(pn[1], X + 6, Y + 2*G - 9, 9, K.muted, 'left', '600', true); text('G', X + G, Y + G - 10, 9, K.muted, 'center', '600', true);
+  const md = modelOf(c); text(c.n || '', X - 16, Y - 6, 11, K.text, 'right', '700', true); if (md) text(md.sh, X - 16, Y + 8, 9, K.muted, 'right', '600', true);
+  if (RES.trans && c._fa != null && R.on) text('α ' + Math.round(c._fa) + '°', X - 16, Y + 22, 10, K.accent, 'right', '700', true);
+  else if (lit) text('นำ', X - 16, Y + 22, 10, K.ok, 'right', '700', true);
+}
 function drawBlock(c, ghost){
   const t = T[c.t], b = t.box, X = c.x*G, Y = c.y*G, R = (!ghost && RES.comp[c.id]) || {};
   ctx.lineWidth = 2; ctx.strokeStyle = K.comp; ctx.fillStyle = K.compfill;
@@ -5512,6 +5590,7 @@ function drawBlock(c, ghost){
     ctx.lineWidth = 3.5; ctx.strokeStyle = '#b45309'; line(X, Y + 8, X, Y + 30); ctx.lineWidth = 2;
     text((c.n ? c.n + ' ' : '') + fmt(+c.R || 0, 'Ω'), X + 15, Y + 4, 10, K.text, 'left', '600', true);
     if (I > 1e-3) text('↓ ' + fmt(I, 'A'), X + 15, Y + 18, 9, I > 0.5 ? K.bad : K.muted, 'left', '600', true); return; }
+  if (c.t === 'scr' || c.t === 'triac'){ drawThy(c, X, Y, R); return; }
   const bx = X + b[0]*G, by = Y + b[1]*G, bw = (b[2]-b[0])*G, bh = (b[3]-b[1])*G;
   rrect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
   for (const p of pinsOf(c)){
@@ -6247,6 +6326,9 @@ const F = {
   opamp:[NMF,['A','อัตราขยายวงเปิด (A)','num',''],['gbw','แบนด์วิดท์ × อัตราขยาย (GBW)','num','MHz'],['ro','ความต้านทานขาออก','num','Ω'],
     ['hd','สวิงขาออกต่ำกว่า V+','num','V'],['ld','สวิงขาออกสูงกว่า V−','num','V'],['vmin','ไฟเลี้ยงต่ำสุด','num','V'],['vmax','ไฟเลี้ยงสูงสุด','num','V'],
     ['iq','กระแสนิ่ง','num','mA'],['isc','กระแสขาออกสูงสุด','num','mA'],['oc','ขาออก open collector','bool','คอมพาราเตอร์ (ต้องมี pull-up)']],
+  scr:[NMF,['Igt','กระแสเกตที่ทำให้นำ (Igt)','num','A'],['Ih','กระแสคงสภาพ (Ih)','num','A'],['Vt','แรงดันตกขณะนำ','num','V'],['Vgt','แรงดันเกต','num','V'],['Itrms','กระแสพิกัด RMS','num','A'],['Vdrm','แรงดันทนสูงสุด','num','V']],
+  triac:[NMF,['Igt','กระแสเกตที่ทำให้นำ (Igt)','num','A'],['Ih','กระแสคงสภาพ (Ih)','num','A'],['Vt','แรงดันตกขณะนำ','num','V'],['Vgt','แรงดันเกต','num','V'],['Itrms','กระแสพิกัด RMS','num','A'],['Vdrm','แรงดันทนสูงสุด','num','V']],
+  diac:[NMF,['Vbo','แรงดันพังทลาย (Vbo)','num','V'],['dV','แรงดันตกกลับหลังนำ','num','V'],['Ih','กระแสคงสภาพ','num','A']],
   bridge:[NMF,['Vf','แรงดันตกต่อไดโอด','num','V'],['Imax','กระแสเฉลี่ยสูงสุด','num','A'],['Vrrm','แรงดันย้อนกลับสูงสุด','num','V']],
   src1:[NMF,['V','แรงดัน','num','V'],['f','ความถี่','num','Hz'],['out','ไฟดับ (จำลอง)','bool','ดับ'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
   src3:[NMF,['V','แรงดันระหว่างสาย','num','V'],['f','ความถี่','num','Hz'],['out','ไฟดับ (จำลอง)','bool','ดับ'],['rb','หลักดินที่นิวทรัลหม้อแปลง (0 = ต่อตรง)','num','Ω'],['seq','ลำดับเฟส','sel',{'1':'L1→L2→L3','-1':'L1→L3→L2 (กลับ)'}],['kva','หม้อแปลงจ่าย (ว่าง = แหล่งอุดมคติ)','num','kVA'],['zpct','อิมพีแดนซ์ Uk','num','%'],['xr','อัตราส่วน X/R','num','']],
@@ -6408,6 +6490,9 @@ const NOTES = {
   gate:'ลอจิกเกต: อินพุต A, B เป็น HIGH เมื่อแรงดันเทียบ GND เกินครึ่งหนึ่งของ VCC (CMOS) หรือ ≈ 1.4 V (TTL) · ขาออก Y เป็นแหล่ง VCC/0 V ผ่านความต้านทานขาออก (74HC ≈ 50 Ω ขับ LED + R ได้) · ต้องต่อ VCC/GND · อินพุต CMOS ห้ามปล่อยลอย (ใส่ pull-up/pull-down 10 kΩ) · ชมิตต์ทริกเกอร์ (74HC14) มีเกณฑ์ขึ้น/ลงต่างกัน ใช้ทำออสซิลเลเตอร์ RC ได้',
   dff:'D ฟลิปฟล็อป: ตอนขอบขาขึ้นของ CLK จะจำค่า D ไว้ที่ Q (Q̄ = กลับค่า) และคงค่าไว้จนขอบถัดไป · ต่อ Q̄ กลับเข้า D = หารความถี่ด้วย 2 (toggle) · ต่อหลายตัวเป็นตัวนับ/ชิฟต์รีจิสเตอร์ได้',
   opamp:'ออปแอมป์: ขาออก = A × (V+ − V−) จนติดราง · มีป้อนกลับลบ (R จาก OUT ไป −) → ขยายตามอัตราส่วน R: ไม่กลับเฟส 1 + Rf/R1, กลับเฟส −Rf/R1, บัฟเฟอร์ = ต่อ OUT เข้า − · ไม่มีป้อนกลับ = คอมพาราเตอร์ (ขาออกติด V+ หรือ V−) · ป้อนกลับบวก = ชมิตต์ทริกเกอร์/ออสซิลเลเตอร์ · GBW จำกัดอัตราขยายที่ความถี่สูง (จำลองในโหมดตามเวลาและ AC) · LM358 ลงถึง 0 V ได้ แต่ขึ้นได้แค่ V+ − 1.5 V · LM393 ขาออก open collector ต้องมีตัวต้านทาน pull-up',
+  scr:'SCR: นำจาก A → K เมื่อมีกระแสเกต (G → K) ≥ Igt ขณะ A เป็นบวก แล้ว "สลัก" นำต่อเองแม้ปล่อยเกต จนกระแสต่ำกว่า Ih — ไฟ AC ดับเองทุกครึ่งคาบ, ไฟ DC ต้องตัดวงจรหลัก · ใช้เรียงกระแสควบคุมมุม, วงจรสลักสัญญาณเตือน, ป้องกันแรงดันเกิน (crowbar)',
+  triac:'TRIAC: SCR สองทิศต่อกลับขั้ว นำได้ทั้งครึ่งบวกและลบ จุดชนวนด้วยกระแสเกตทิศใดก็ได้ · ควบคุมมุมเฟส (หรี่ไฟ ปรับรอบพัดลม คุมฮีตเตอร์): จุดชนวนช้า (α มาก) แรงดัน RMS ที่โหลดต่ำลง · โหมดจำลองตามเวลาแสดงรูปคลื่นที่ถูกตัดบนสโคป และมุมจุดชนวน α บนสัญลักษณ์',
+  diac:'DIAC: ไม่นำจน |V| ถึง Vbo (≈ 32 V) แล้วนำทันทีพร้อมแรงดันตกกลับ dV → ปล่อยประจุตัวเก็บประจุเป็นพัลส์คมเข้าเกต TRIAC (วงจรหรี่ไฟ RC: R ยิ่งมาก ตัวเก็บประจุถึง Vbo ช้า → α มาก → ไฟหรี่)',
   bridge:'ไดโอดบริดจ์ (เรียงกระแสเต็มคลื่น): ขา ~ ต่อขดทุติยภูมิหม้อแปลง ได้ไฟกระเพื่อมความถี่ 2 เท่า (100 Hz) ที่ + และ − · ใส่ตัวเก็บประจุกรองขนานโหลดเพื่อลดริปเปิล (ริปเปิล ≈ I ÷ (2·f·C)) · ไฟผ่านไดโอด 2 ตัวจึงตก ≈ 1.4–2 V · วงจรที่มีแหล่ง AC + ไดโอด หรือมีตัวเก็บประจุ/ขดลวด จะจำลองตามเวลาจริงอัตโนมัติ (ก้าว 100 µs) สโคปเห็นรูปคลื่นจริง',
   rs485:'วัดแรงดันบัส: บัสว่างที่มีตัวต้านทานปลายสาย 120 Ω สองปลาย วัด A−B ได้ ≈ 0 V เป็นเรื่องปกติ (ไม่มีใครขับ) แต่ละเส้นเทียบ GND ราว 2.5 V · ไบแอส fail-safe (A ดึงขึ้น B ดึงลง) ทำให้บัสว่างเป็น "1" ชัดเจน ≈ 0.2 V · ขณะส่งตัวขับดัน A−B ±1.5–5 V · โมดูล RS-485 (ใช้กับ Modbus RTU ได้ — ดูตัวอย่าง "Modbus RTU"): แปลง UART (TTL) เป็นสัญญาณผลต่าง A–B บนสายคู่บิดเกลียว ส่งได้ไกล ~1200 m ต่อได้หลายตัวบนบัสเดียว (half-duplex) · DI ← TX ของบอร์ด, RO → RX ของบอร์ด, DE = HIGH ขณะส่ง, RE = LOW ขณะรับ (นิยมต่อ DE กับ RE เข้าขาเดียว) · ต่อ A–A, B–B (สลับ = ข้อมูลกลับบิต) และใส่ตัวต้านทานปลายสาย 120 Ω ที่ปลายบัสทั้งสองด้าน · MAX487 จำกัดความเร็ว 250 kbps แต่ต่อได้ 128 ตัว',
   rs232:'โมดูล MAX3232: แปลงระดับ TTL (0/3.3–5 V) ↔ RS-232 (±5–12 V) สำหรับพอร์ต COM ของคอมพิวเตอร์ เครื่องชั่ง PLC รุ่นเก่า · T1IN ← TX ของบอร์ด → T1OUT (DB9 ขา 3), R1IN (DB9 ขา 2) → R1OUT → RX ของบอร์ด · ต่อไขว้ TX → RX เสมอ (null-modem) · ห้ามต่อ RS-232 เข้าขาบอร์ดตรง ๆ',
@@ -6744,6 +6829,10 @@ function compHTML(c){
     case 'dcdc': add('แรงดันขาเข้า', fmt(R.vin, 'V')); add('กระแสขาเข้า', fmt(R.iin, 'A')); add('แรงดันขาออก', fmt(R.vout, 'V')); add('กระแสขาออก', fmt(R.iout, 'A'));
       add('กำลังเข้า / ออก', fmt(R.pin, 'W') + ' / ' + fmt(R.pout, 'W')); if ((R.pin || 0) > 0.01) add('ประสิทธิภาพ', Math.round(R.pout/R.pin*100) + '%');
       st.push((c._ocp || 0) > simT ? tag('bad','ป้องกันกระแสเกิน — ตัด') : c._sw ? tag('ok','สวิตชิ่ง') : c._on ? tag('warn','ไม่สวิตชิ่ง (ไฟผ่านไดโอด)') : tag('warn','ปิด (ไฟเข้าต่ำ)')); break;
+    case 'scr': case 'triac': add('กระแส RMS', fmt(R.Ir || 0, 'A')); add('แรงดันคร่อม' + (RES.trans ? ' RMS' : ''), fmt(R.Vr || 0, 'V')); add('กำลังสูญเสีย', fmt(R.P || 0, 'W'));
+      if (R.Ig != null) add('กระแสเกต', fmt(R.Ig, 'A'));
+      if (RES.trans && c._fa != null && R.on){ add('มุมจุดชนวน α', Math.round(c._fa) + '°'); add('มุมนำกระแส', Math.round(180 - c._fa) + '° ต่อครึ่งคาบ'); }
+      st.push(R.on ? tag('ok', RES.trans ? 'นำเป็นช่วง (ควบคุมมุม)' : 'นำ (สลักแล้ว)') : tag('warn', 'ไม่นำ')); break;
     case 'nmos': st.push(c._mon ? tag('ok','นำ') : tag('warn','ไม่นำ')); add('V<sub>GS</sub>', fmt(R.vgs, 'V')); add('กระแส I<sub>D</sub>', fmt(R.id, 'A')); add('V<sub>DS</sub>', fmt(R.vds, 'V')); break;
     case 'reg': add('แรงดันขาเข้า', fmt(R.vin, 'V')); add('แรงดันขาออก', fmt(R.vout, 'V')); add('กระแสขาออก', fmt(R.iout, 'A')); add('ความร้อนที่ตัวไอซี', fmt(Math.max(0, (R.vin - R.vout)*R.iout), 'W'));
       st.push(R.vin >= c.V + 2 ? tag('ok','คุมแรงดันได้') : tag('warn','แรงดันขาเข้าไม่พอ (dropout)')); break;
@@ -6890,6 +6979,8 @@ function warnList(){
     else if (c.t === 'dcdc' && (R.iout || 0) > (+c.Imax || 3)) w.push(['warn', `${n}: กระแสขาออก ${fmt(R.iout, 'A')} เกินพิกัด ${c.Imax} A`]);
     if (c.t === 'dcdc' && c._sw && (c.kind || 'buck') === 'buck' && R.vin < (+c.Vo || 0) + (+c.drop || 0)) w.push(['warn', `${n}: ไฟเข้าต่ำเกิน — บักต้องการไฟเข้า ≥ ${(+c.Vo + +c.drop).toFixed(1)} V`]);
     if (c.t === 'k3' && (c._ov || 0) > 5) w.push(['warn', `คอนแทกเตอร์ ${esc(c.ref)} กระแสเกินพิกัด AC-3 ${c.In} A`]);
+    if ((c.t === 'scr' || c.t === 'triac') && R.Ir > (+c.Itrms || 1e9)) w.push(['bad', `${n}: กระแส ${fmt(R.Ir, 'A')} เกินพิกัด ${c.Itrms} A RMS — ใช้รุ่นใหญ่ขึ้น/ฮีตซิงก์`]);
+    if ((c.t === 'scr' || c.t === 'triac') && RES.trans && R.Vr*1.41 > (+c.Vdrm || 1e9)) w.push(['bad', `${n}: แรงดันยอดเกิน Vdrm ${c.Vdrm} V`]);
     if (c.t === 'diode' && R.Ir > c.Imax) w.push(['bad', `ไดโอด ${n}${rated} กระแสเกิน ${c.Imax} A`]);
     if (c.t === 'zener' && R.Vr*R.Ir > c.Pmax) w.push(['bad', `ซีเนอร์ ${n} กินกำลังเกิน ${c.Pmax} W`]);
     if (DIG[c.t]){ const f = famOf(c), D = DIG[c.t], pl = T[c.t].pins;
@@ -10751,6 +10842,7 @@ const PAL = [
   ['ไมโครคอนโทรลเลอร์', ['uno','esp32','pico','lcd']],
   ['เซนเซอร์ (บอร์ด)', ['ldr','ntc','pir','sr04','dht','soil']],
   ['เรียงกระแส / จำลองตามเวลา', ['diode','bridge','cap','ind','zener','led']],
+  ['อิเล็กทรอนิกส์กำลัง (ไทริสเตอร์)', ['scr','triac','diac','bridge','diode']],
   ['ลอจิกเกต / ออปแอมป์', ['gate','dff','opamp']],
   ['ไอซี (ตัวนับ / ชิฟต์รีจิสเตอร์ / เร็กกูเลเตอร์ / เซนเซอร์)', ['cd4017','cnt4','cd4511','hc595','ne555','reg','lm317','lm35']],
   ['การสื่อสาร (RS-485 / RS-232 / LoRa / Ethernet / Wi-Fi)', ['rs485','rs232','lora','ethsw','wifiap','term']],

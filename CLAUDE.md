@@ -67,6 +67,11 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      ขอบขาขึ้น `r` จาก `c._pb`, ขาออกใน `c._ob`): `cd4017` (CLK EN RST → Q0–Q9 CO, `_cnt`), `hc595` (SER SRCLK RCLK OE̅ MR̅ → Q0–Q7 Q7S, `_sr`/`_lt`),
      `cnt4` (CD4518 BCD / CD4520 ฐานสอง ตาม `mode`, CLK EN RST → Q0–Q3), `cd4511` (ขาออก a–g ด้านบน — วาง seg7 ไว้เหนือไอซีต่อตรงได้; A–D LT̅ BI̅ LE ด้านล่าง, `_lt`, เลข 6/9 ไม่มีหาง)
      ไมโครคอนโทรลเลอร์ `digitalWrite` แก้วงจรทันทีเมื่อมีไอซีจับขอบ (DIG/dff) เพื่อไม่พลาดขอบนาฬิกา · `shiftOut(data, clock, MSBFIRST|LSBFIRST, ค่า)`
+   - **ไทริสเตอร์** (อิเล็กทรอนิกส์กำลัง): `scr` (A K G), `triac` (MT2 MT1 G), `diac` (2 ขั้ว) — รอยต่อใน `JUNC` มีตัวเลือกที่ 5 `{von, ih, gate:[ดัชนีรอยต่อเกต], igt}`:
+     ขาหลักเริ่มนำเมื่อไบแอสตรงและรอยต่อเกตนำด้วยกระแส ≥ Igt (`trRun` ใช้ Igt × min(1, 20 µs/ก้าว) = ประจุเกตของพัลส์ DIAC ที่สั้นกว่าก้าวเวลา), นำค้าง (สลัก) จนกระแส < Ih;
+     DIAC เริ่มนำเมื่อ V ≥ `von` (Vbo) แล้วตกเหลือ Vbo − dV · `trRun` ตัดสินสถานะทุกรอยต่อจากผลรอบเดียวกันก่อนแล้วจึงเปลี่ยน (`flip`) — กระแสเกตต้องมาจากรอยต่อเกตที่นำอยู่จริง
+     · มุมจุดชนวน `c._fa` (องศาในครึ่งคาบ) แสดงบนสัญลักษณ์/แผงขวา · `thyI(c)` ดัชนีรอยต่อขาหลัก · `drawThy` (ไม่มีกรอบ) · รุ่น BT151/C106D/TYN612, BT136/BT139/BTA41, DB3/DB4
+     · ตัวอย่าง `dimmer` (TRIAC + DIAC + RC 470 kΩ/0.1 µF + สโคป CH1 แรงดันสาย, CH2 ⊂ H1), `scrlatch` (SCR สลัก DC, S1 จุดชนวน, S2 NC ตัด)
    - ไอซีแอนะล็อก: `lm317` (IN ADJ OUT, NV 1, สถานะ `_rs` = reg: V(OUT) − V(ADJ) = `Vref` / do: V(IN) − V(OUT) = `drop` / off; กระแส ADJ 50 µA; รุ่น LM317T/LM317L/AMS1117-ADJ),
      `lm35` (+VS OUT GND; Norton `off + sl·temp` ผ่าน 100 Ω เมื่อไฟเลี้ยง ≥ `vmin`; รุ่น LM35DZ/TMP36)
    - โมดูลสื่อสาร (บล็อก, อยู่ใน `SENS` เพื่อตรวจไฟเลี้ยง `c._pw`): `rs485` (RO RE DE DI / VCC B A GND; รุ่น MAX485/MAX487/MAX3485 ต่างกันที่ `vmin`, `maxbd`),
@@ -195,7 +200,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, genats, softstart, solar, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -445,6 +450,8 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - l298dc: pot 70% → มอเตอร์ ≈ 7.3 V, 30% → ≈ 2.9 V, S1 → −2.9 V, ถอดจัมเปอร์ 5V → หยุด + เตือน · stepper: step(512) 10 rpm → 90° ใน 1.5 s แล้วกลับ 0°, ขด ≈ 84 mA, setSpeed(30) → สเต็ปหลุด + เตือน
   · dcdc: บัก 12 → 5 V 0.5 A ไฟเข้า ≈ 0.24 A, บูสต์ 3.7 → 12 V ไฟเข้า ≈ 1.8 A, บักไฟเข้า 6 V → 4.5 V + เตือน, บูสต์ต่ำกว่า vmin ไม่สวิตช์, ลัดวงจร → ตัด
 - selectivity (TCC): เลือกตัดได้ถึง Isc 1.79 kA, ลัดวงจร 1.38 kA → เฉพาะ F2 ตัด H1 ยังติด · เมน MCB C63 → ตัดพร้อมกัน ≈ 630 A · MCCB sd 0.1 s → เลือกตัดได้ · 2 × In → ตัด ≈ 10 s ตรงกราฟ
+- dimmer (ตามเวลา): RV1 5/30/50/70% → α ≈ 25/72/104/144° หลอด 97/70/35/5 W แรงดันหลอดตรงสูตร √(1 − α/π + sin2α/2π), 90% → ไม่จุดชนวน
+  · scrlatch: กด S1 → 229 mA ค้างหลังปล่อย, S2 ตัด → ดับ, โหลด 10 mA < Ih → ไม่สลัก
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้
