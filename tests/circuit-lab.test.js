@@ -1105,6 +1105,18 @@ const path = require('path');
       checks.push(['ปุ่ม 📲 ติดตั้งแอปที่ส่วนหัว + แถบชวนติดตั้งบนโทรศัพท์: iPhone → วิธีเพิ่มไปยังหน้าจอโฮม, Android → หน้าต่างติดตั้งของเบราว์เซอร์ แล้วปุ่มหายไป, เปิดจากไฟล์ไม่แสดง',
         inst.ios.every(Boolean) && inst.and.every(Boolean) && inst.file.every(Boolean), JSON.stringify(inst)]);
     } finally { await pctx.close(); srv.close(); } }
+  { const r = await page.evaluate(() => {
+      const keys = EXCAT.flatMap(c => c[1]), opts = [...document.querySelectorAll('#ex optgroup option')].map(o => o.value);
+      const miss = Object.keys(EX).filter(k => k !== 'blank' && !keys.includes(k)), extra = keys.filter(k => !EX[k]);
+      const bad = [];
+      for (const k of ['rectifier', 'home', 'pfc']){ __sim.load(k); __sim.solveNow(); const lines = __sim.spNetlist().split('\n').filter(l => /^[A-Za-z]/.test(l));
+        const names = lines.map(l => l.split(/\s+/)[0].toLowerCase()); if (new Set(names).size !== names.length || lines.some(l => /Rser=/.test(l))) bad.push(k); }
+      const cab = ph => cableAmp({A:2.5, ph, mat:'Cu', meth:'B', amb:30, grp:1});
+      return {miss, extra, dup:keys.length - new Set(keys).size, n:opts.length, total:Object.keys(EX).length - 1, bad, cab:[cab('1'), cab('3')]};
+    });
+    checks.push(['เมนูตัวอย่างเป็นหมวด: ทุกตัวอย่างอยู่หมวดเดียว ไม่ตกหล่น', !r.miss.length && !r.extra.length && !r.dup && r.n === r.total, JSON.stringify(r)]);
+    checks.push(['netlist SPICE: ชื่อไม่ซ้ำ ไม่มี Rser (ngspice รันได้) · พิกัดสาย 2.5 mm² 30 °C ≈ 24 A (1 เฟส) / 21 A (3 เฟส)',
+      !r.bad.length && Math.abs(r.cab[0] - 24) < 0.5 && Math.abs(r.cab[1] - 21) < 0.5, JSON.stringify([r.bad, r.cab])]); }
   checks.push(['ไม่มี error ในหน้าเว็บ', errors.length === 0, errors.join(' | ')]);
 
   let fail = 0;

@@ -11,6 +11,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
   ฟอนต์จาก Google Fonts: IBM Plex Sans Thai, IBM Plex Mono
 - เปิดดูได้โดยตรงในเบราว์เซอร์ (file://)
 - `tests/circuit-lab.test.js` — ชุดทดสอบ Playwright
+- `tests/validate.js` → `VALIDATION.md` — เทียบผลจำลองกับค่าอ้างอิงแยกต่างหาก (สูตร, ngspice, แหล่งภายนอก); แก้แบบจำลองแล้วให้รันใหม่และอ่านแถว ⚠️ (อย่าแก้ค่าอ้างอิงให้ตรงโปรแกรม) · ห้ามแก้ `VALIDATION.md` ด้วยมือ
 - แอปบนโทรศัพท์ (PWA): `circuit-lab.webmanifest`, `circuit-lab-sw.js` (service worker: HTML เครือข่ายก่อน/ไฟล์อื่นสำเนาในเครื่องก่อน รวมฟอนต์ Google, แคช `circuit-lab-vN` — เพิ่มเลขเมื่อเปลี่ยนรายการ CORE),
   `icons/circuit-lab-{192,512,maskable-512,apple-180}.png` · `pwaInit()` ใส่ลิงก์ manifest/ไอคอนและลงทะเบียน SW เฉพาะเมื่อเปิดผ่าน http(s) ที่ไม่ใช่ claude.ai (`pwaHost`);
   ปุ่มติดตั้ง (`beforeinstallprompt` → `pwaInstall`, iOS แสดงวิธี "เพิ่มไปยังหน้าจอโฮม") ในเมนูไฟล์ `#finstall` และ ⋯ เมนู · standalone ใช้ safe-area ที่ส่วนหัว
@@ -44,7 +45,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      AC ฉีดกระแส j/k ที่ S1→S2 (`ctK` = ip/is) + รีแอกแตนซ์แม่เหล็ก `ctXm` = 2000/is Ω (เปิดวงจร → Is·Xm ≈ 1.4 kV, `ctOpen` เตือน), DC ไม่ผ่าน · แอมมิเตอร์ `k` = อัตราส่วน CT (หน้าปัดคูณ)
      `tr3` หม้อแปลง 3 เฟส (H1–H3 / X1–X3 X0, NV 3 + `_star`): `tr3W` ขดเฟส k คู่ขดปฐมภูมิ `pq[k]` (Dyn11 = Hk–Hk+1 → นำ 30°, Dyn1 = Hk–Hk+2, Yyn0 = Hk–สตาร์ + Y ลำดับศูนย์ 0.5 pu ลงดิน), `tr3Z` = Uk·V2²/S ต่อเฟส,
      แม่เหล็ก 1.5% · ผล `R.sh` เฟส VX1 − VH1, `R.I1` กระแส H, `R.I2`/`R.vw`/`R.iw` (กราฟสด), `R.In`, `R.S2` · `sysIsc` รวม tr3 · `passPairs(o)` = คู่ขาที่ต่อกันของ k3/ol/mpcb/ct ใช้ทุก union-find
-     **ขนาดสาย วสท.** (`cable`: `meth` A–E `CABLE_METH`, `amb` °C `cableFt`, `grp` `CABLE_GRP`, `ph` 1/3, `vdl` %): `cableAmp` = ตาราง × ตัวคูณ, `cableCheck` → {Ib, Iz, vd % (×2 หรือ ×√3), P/In อุปกรณ์ป้องกันที่กระแสเท่ากัน (`cableProt`), recA, recIn (`STD_IN`)}
+     **ขนาดสาย วสท.** (`cable`: `meth` A–E `CABLE_METH`, `amb` °C `cableFt`, `grp` `CABLE_GRP`, `ph` 1/3, `vdl` %): `cableAmp` = ตาราง (2 ตัวนำ) × ตัวคูณ × `cablePh` (3 เฟส 0.875), `cableCheck` → {Ib, Iz, vd % (×2 หรือ ×√3), P/In อุปกรณ์ป้องกันที่กระแสเท่ากัน (`cableProt`), recA, recIn (`STD_IN`)}
      → แผงขวา + `warnList` (Ib > Iz, In > Iz = ไม่ได้รับการป้องกัน, แรงดันตกเกิน) · ตัวอย่าง `mpanel`, `tr3`, `cablecalc` · หมวดแถบซ้าย "ตู้ควบคุมไฟฟ้ากำลัง"
    - ไทเมอร์ `mode` = TON/TOF; คอยล์ `dc` = คอยล์ไฟตรง (R = V²/P)
    - MOSFET นำบางส่วนเมื่อ Vth < Vgs < `Vfull` (`c._mg` 0–1); BJT ใช้ `Vbe`; 78xx ใช้ `drop`; มีการเตือนเมื่อเกินพิกัด (`Pr`, `Vr`, `In`, `Imax`, `Pmax`, ขนาดสาย)
@@ -63,7 +64,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      (diode 1, zener 2 = ตรง + ซีเนอร์, seg7 8, rgb 3, opto 1) · ทรานซิสเตอร์ BJT: สถานะ `c._bj` = off/act/sat, ตัวแปร 2 ตัว (Ib, Ic);
      AC (เฟเซอร์) ใช้แบบจำลองสัญญาณเล็ก rπ = β·Vt/Ic (`c._ic` จากผล DC, `c._icu` ค่าที่ใช้ — ต่างเกิน 2% → วนแก้ใหม่) + Ic = β·Ib จึงเห็นอัตราขยายบนสโคป
      MOSFET: สวิตช์ตาม Vgs ≥ Vth (`c._mon`) · 78xx: แหล่งแรงดัน `c._vs` = min(V, Vin − 2) ดึงกระแสจากขา IN · NE555: สลับ OUT ใน `discrete` ตาม `timing555()`, ถ้าคาบ < 0.1 s ใช้ค่าเฉลี่ย
-     ทุกตัวจำลองเฉพาะไฟ DC
+     ทุกตัวจำลองเฉพาะไฟ DC · BJT จำลองสดมีความต้านทานรั่ว B–E 10 MΩ (ค่าน้อยกว่านี้ทำจุดไบแอสเพี้ยน)
    - **ลอจิก/ออปแอมป์** (บล็อก 4×4 ช่อง, `nolab` = วาดป้ายขาเอง, ชุด `NLT`): `gate` (A B Y VCC GND; `fn` AND/OR/NOT/NAND/NOR/XOR/XNOR ตาม `GFN`, `fam` HC/4000/LS ตาม `LFAM`, `st` ชมิตต์),
      `dff` (D CLK Q Q̄ VCC GND; ขอบขาขึ้น, `c._ck`), `opamp` (IN− IN+ OUT V+ V−; `A`, `gbw` MHz, `ro`, `hd`/`ld` สวิงห่างราง, `vmin`/`vmax`, `iq`, `isc` mA, `oc` = คอมพาราเตอร์ open collector)
      ฟังก์ชันร่วมของทั้ง solver ปกติและ `trRun`: `nlStamp(c, n, add, rhs, md)` (md = {ac, w} หรือ {h}), `nlUpdate(c, V, h, edge)` (สถานะ `_pw`, `_ib` บิตอินพุตพร้อมฮิสเทอรีซิส `lthr`, `_q`;
@@ -227,7 +228,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` (ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -325,6 +326,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
       AC = จาโคเบียนที่จุดทำงาน + jωCm (แหล่งที่เลือก 1 V), ชั่วคราวขั้นคงที่ลดลง ÷4 เมื่อไม่ลู่เข้า, ฟูเรียร์จากคาบเต็มท้ายสุด (`spFourier`, THD), ค่าวัด `spMeas`
     - โพรบ (`spProbes`): `V(ชื่อ)` คร่อม 2 ขั้ว, `V(ชื่อ.ขา)` เทียบกราวด์, `I(ชื่อ)`, `P(ชื่อ)`, สโคป `V(OSC.CH1−⏚)` · ปุ่มกรองชนิด `AN_PT` (ทั้งหมด/V/I/P → `AN.pt`, `anPtOk`/`anPtApply`) · แหล่งจ่าย (`SP_SRC` bat/acs/src1/fgen) มี I/P เป็นบวกเมื่อจ่ายออก (`neg`) = กระแส/กำลังรวม · ค่าตั้งต้น: V ≤ 2 ตัว + I ของแหล่งจ่ายแรก (ไม่มี → โหลดแรก) · ปุ่ม "⧉ รวมช่อง" (`AN.ov`, ค่าเริ่มต้นเปิด): V/A/W ซ้อนในกราฟเดียว กริด 8 ช่องร่วม ศูนย์ร่วม สเกล 1-2-5 แยกหน่วย (`anOvScale`, ป้ายซ้าย = หน่วยแรก ขวา = ที่เหลือ) · `spMeas` เฉลี่ย/RMS เฉพาะคาบเต็ม (ระหว่างจุดตัดแรก–สุดท้าย ถ่วงตามเวลา) · ตารางจุดทำงาน `spOpTable` (ย่าน BJT/MOSFET/ออปแอมป์/ไดโอด)
     - ส่งออก CSV / PNG / netlist (`spNetlist`: ngspice/LTspice, .model ของไดโอด/BJT/MOSFET, ออปแอมป์เป็น G + RC + B-source, หม้อแปลงเป็น L คู่ K)
+      ต้องรันใน ngspice ได้: ชื่ออุปกรณ์ ASCII ไม่ซ้ำ (`uniq`), ไม่ใช้ `Rser=`, เร็กกูเลเตอร์ดึงกระแสโหลดจากขาเข้า (แหล่ง 0 V วัดกระแส)
     - พารามิเตอร์ SPICE แก้ได้ในแผงขวา (`SPX` ต่อท้าย `F`, เว้นว่าง = อัตโนมัติ `SPF`), ค่าตามรุ่นใน `SPMOD` · IS คำนวณจาก Vf ที่กระแสอ้างอิงเมื่อไม่ระบุ
     - เครื่องกำเนิดสัญญาณ `fgen` (OUT COM, `wave` sine/square/tri/saw/pulse, `f`, `vpp`, `off`, `duty`, `ph`, `zo` 50 Ω): solver ปกติใช้ฮาร์มอนิกหลัก (`fgenPh`), `trRun` ใช้ `fgenV(c, t)` จริง · คลื่นที่ไม่ใช่ไซน์บังคับโหมดตามเวลาเสมอ (ถ้าอุปกรณ์ทุกตัวรองรับ) · ดิวตี้บนสโคปโหมดตามเวลาคำนวณจากสัดส่วนคอลัมน์ที่สูงกว่าค่ากลาง
 
@@ -504,6 +506,7 @@ NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 - mpanel: รีเลย์เฟสปกติ → START มอเตอร์ 7.5 kW 14.2 A, CT 20/5 → 3.55 A (หน้าปัด ×4), ปลด F2 → เฟสขาด K1 หลุด H2 ติด, ลำดับเฟสกลับ → สตาร์ทไม่ได้, เปิด S9 → CT ≈ 1.4 kV + เตือน, Q1 Ir 2 A → ทริป · MPCB 7.2 × Ir ≈ 10 s, 13 × In 5 ms
 - tr3 (Dyn11 22 kV/416 V 160 kVA): VX1 นำ VH1 30°, เฟส ≈ 239 V, เฉพาะฮีตเตอร์ X1–X0 → H1 = H2 ≈ 0.227 A, H3 ≈ 0, นิวทรัล 20.8 A · Dyn1 −30°, Yyn0 ≈ 0° (237–243 V)
 - cablecalc: W1 (C16 + 2.5 mm² 20 m, 12.8 A) ผ่าน 1.56% · W2 (C32 + 2.5 mm² 45 m, 24.9 A) → เกิน Iz 21 A, ไม่ได้รับการป้องกัน, แรงดันตก 6.8% → แนะนำ 6 mm²
+- เมนูตัวอย่าง: ทุกตัวอย่างอยู่หมวดเดียว · netlist ชื่อไม่ซ้ำ ไม่มี Rser · สาย 2.5 mm² 30 °C ≈ 24 A / 21 A (3 เฟส)
 - CTU นับ 3 → C0, RST ล้าง · แลดเดอร์ CTU + MOV `(AI0+10)*2` = 30 · AQ0 := (CV0 + 1) * 10 = 40
 
 ## งานที่วางแผนไว้

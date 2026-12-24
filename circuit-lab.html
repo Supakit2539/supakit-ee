@@ -439,7 +439,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.23-9';
+const APP_VER = '2026.12.24-1';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -888,11 +888,13 @@ Object.assign(NV, {});
 const CABLE = {1:11, 1.5:15, 2.5:21, 4:28, 6:36, 10:50, 16:66, 25:88, 35:109, 50:131, 70:167, 95:202, 120:234};
 const cableR = c => (c.mat === 'Al' ? 0.0282 : 0.0175)*c.len/Math.max(c.A, 0.1);
 // พิกัดกระแสตามตาราง วสท. (สาย PVC 70 °C, อุณหภูมิแวดล้อม 40 °C, ร้อยท่อ = ตารางอ้างอิง) × ตัวคูณวิธีเดินสาย × อุณหภูมิ × จำนวนวงจรในกลุ่ม (ค่าประมาณ)
+// CABLE = ตัวนำมีกระแส 2 เส้น (1 เฟส) · 3 เฟส (ตัวนำมีกระแส 3 เส้น) × 0.875 ตามอัตราส่วน BS 7671 ตาราง 4D1A ที่ 2.5/4 mm² (21/24, 28/32 A) · ขนาดอื่นยังไม่ได้เทียบกับตารางจริง
 const CABLE_METH = {A:['ร้อยท่อในผนังที่มีฉนวนความร้อน', 0.86], B:['ร้อยท่อเดินลอย/ฝังผนังปูน (ตารางอ้างอิง)', 1], C:['เดินเกาะผนัง/ตีกิ๊บ', 1.17], D:['ร้อยท่อฝังดิน', 1.05], E:['บนรางเคเบิลระบายอากาศ/อากาศอิสระ', 1.27]};
 const CABLE_GRP = [1, 1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
 const cableFt = c => Math.sqrt(Math.max(0.05, (70 - +(c.amb ?? 40))/30));
 const cableFg = c => CABLE_GRP[Math.min(9, Math.max(1, Math.round(+c.grp || 1)))];
-const cableAmp = c => (CABLE[c.A] || 10*c.A)*(c.mat === 'Al' ? 0.78 : 1)*(CABLE_METH[c.meth] || CABLE_METH.B)[1]*cableFt(c)*cableFg(c);
+const cablePh = c => c.ph === '3' ? 0.875 : 1;
+const cableAmp = c => (CABLE[c.A] || 10*c.A)*(c.mat === 'Al' ? 0.78 : 1)*(CABLE_METH[c.meth] || CABLE_METH.B)[1]*cableFt(c)*cableFg(c)*cablePh(c);
 
 const mot3 = (P, pf, eff, Ist, rpm) => ({p:{P, pf, eff, Ist}, spec:{'ความเร็ว':rpm + ' rpm', 'ประสิทธิภาพ':'IE3 ' + (eff*100).toFixed(1) + '%', 'กระแสพิกัด @400 V':(P*1000/(SQ3*400*pf*eff)).toFixed(2) + ' A', 'กระแสสตาร์ท':Ist + ' × In'}});
 const M3 = [[0.37,.70,.730,4.8],[0.55,.73,.775,5.0],[0.75,.74,.825,5.5],[1.1,.78,.841,6.0],[1.5,.80,.853,6.5],[2.2,.81,.867,7.0],[3,.82,.877,7.0],[4,.82,.886,7.2],[5.5,.83,.896,7.3],[7.5,.84,.904,7.5],[11,.85,.914,7.5],[15,.85,.921,7.5]];
@@ -2021,7 +2023,7 @@ function solveAll(){
         case 'npn': case 'pnp': {
           // BE = รอยต่อ 0.7 V (ตัวแปร j), CE: active → Ic = β·Ib, sat → Vce = 0.2 V (ตัวแปร j+1)
           const b = n[0], cc = n[1], e = n[2], st = c._bj || 'off', npn = c.t === 'npn';
-          Y(cc, e, GOFF, 0); Y(b, e, 1e-5, 0);   // 100 kΩ รั่ว B–E: เบสลอย = ไม่นำ
+          Y(cc, e, GOFF, 0); Y(b, e, 1e-7, 0);   // 10 MΩ รั่ว B–E: เบสลอย = ไม่นำ (ค่าน้อยกว่านี้ดึงกระแสเบสจนจุดไบแอสเพี้ยน)
           if (st === 'off'){ Z(j); Z(j + 1); break; }
           // AC (เฟเซอร์): แบบจำลองสัญญาณเล็ก rπ = β·Vt/Ic + Ic = β·Ib → มีอัตราขยายจริง
           const rpi = ac ? 1 + (c.beta || 100)*0.02585/Math.max(Math.abs(c._icu = c._ic || 1e-3), 1e-7) : 1, vb = ac ? 0 : (c.Vbe || 0.7);
@@ -7604,7 +7606,7 @@ function compHTML(c){
     if (Math.abs(P) > 1) add(P > 0 ? 'ใช้ได้อีกประมาณ' : 'เต็มในประมาณ', (P > 0 ? (+c.soc)/100 : (100 - (+c.soc))/100)*c.Ah*batV(c)/Math.abs(P) < 48 ? (((P > 0 ? (+c.soc)/100 : (100 - (+c.soc))/100)*c.Ah*batV(c)/Math.abs(P))).toFixed(1) + ' ชม. (เวลานาฬิกา)' : '> 48 ชม.');
     st.push(c._bms ? tag('bad', 'BMS ตัด — แบตหมด') : c.soc < 15 ? tag('warn', 'แบตใกล้หมด') : tag('ok', 'ปกติ')); }
   if (c.t === 'cable'){ const K2 = cableCheck(c), M = CABLE_METH[c.meth] || CABLE_METH.B; add('ความต้านทานสาย (1 เส้น)', fmt(cableR(c), 'Ω'));
-    add('พิกัดกระแสตามตาราง', fmt((CABLE[c.A] || 10*c.A)*(c.mat === 'Al' ? 0.78 : 1), 'A')); add('ตัวคูณ วิธีเดิน × อุณหภูมิ × กลุ่ม', M[1].toFixed(2) + ' × ' + cableFt(c).toFixed(2) + ' × ' + cableFg(c).toFixed(2));
+    add('พิกัดกระแสตามตาราง', fmt((CABLE[c.A] || 10*c.A)*(c.mat === 'Al' ? 0.78 : 1), 'A')); add('ตัวคูณ วิธีเดิน × อุณหภูมิ × กลุ่ม' + (c.ph === '3' ? ' × 3 เฟส' : ''), M[1].toFixed(2) + ' × ' + cableFt(c).toFixed(2) + ' × ' + cableFg(c).toFixed(2) + (c.ph === '3' ? ' × ' + cablePh(c) : ''));
     add('พิกัดกระแสสาย Iz', fmt(K2.Iz, 'A')); add('กระแสใช้งาน Ib', fmt(K2.Ib, 'A')); add('แรงดันตก (สายเส้นนี้)', fmt(R.Vr, 'V'));
     add('อุณหภูมิตัวนำ (PVC ≤ 70 °C)', (c._th ?? (+c.amb || 40)).toFixed(1) + ' °C · τ ' + (120*Math.pow(+c.A || 2.5, 0.6)/60).toFixed(1) + ' นาที');
     add('แรงดันตกทั้งวงจร (' + (c.ph === '3' ? '3 เฟส ×√3' : '1 เฟส ไป–กลับ ×2') + ')', K2.vd.toFixed(2) + '% (เกณฑ์ ≤ ' + K2.lim + '%)');
@@ -10542,7 +10544,9 @@ function spOpTable(net, x, Tk){
 // ---------- ส่งออก netlist (SPICE: ngspice / LTspice) ----------
 function spNetlist(){
   const net = spBuild(), nm = k => k ? 'N' + k : '0', L = ['* Circuit Lab — netlist SPICE (สร้างอัตโนมัติ)', '* หน่วย: SI · ใช้กับ ngspice / LTspice'], models = new Map();
-  const id = c => (c.n || c.t).replace(/[^\w]/g, '_');
+  // ชื่อใน SPICE ต้องไม่ซ้ำ (ไม่สนตัวพิมพ์) และใช้ได้เฉพาะ ASCII: ชื่อไทยล้วน → ชนิดอุปกรณ์ + เลขลำดับ
+  const uniq = set => base => { let v = base; for (let k = 2; set.has(v.toLowerCase()); k++) v = base + '_' + k; set.add(v.toLowerCase()); return v; };
+  const ids = new Map(), uid = uniq(new Set()), id = c => { if (!ids.has(c)) ids.set(c, uid((c.n || '').replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') || c.t)); return ids.get(c); };
   for (const el of net.els){ const c = el.c, nmC = c ? id(c) : 'TIE';
     switch (el.k){
       case 'R': L.push(`R${el.tie ? 'TIE' + el.a : nmC + '_' + el.a + '_' + el.b} ${nm(el.a)} ${nm(el.b)} ${(1/el.G).toPrecision(6)}`); break;
@@ -10551,7 +10555,7 @@ function spNetlist(){
       case 'POT': L.push(`R${nmC}a ${nm(el.n[0])} ${nm(el.n[1])} ${Math.max(1, c.R*c.pos/100)}`, `R${nmC}b ${nm(el.n[1])} ${nm(el.n[2])} ${Math.max(1, c.R*(1 - c.pos/100))}`); break;
       case 'SPDT': L.push(`R${nmC}a ${nm(el.n[0])} ${nm(el.n[1])} ${c.pos === 'A' ? '1m' : '1G'}`, `R${nmC}b ${nm(el.n[0])} ${nm(el.n[2])} ${c.pos === 'B' ? '1m' : '1G'}`); break;
       case 'C': L.push(`C${nmC} ${nm(el.a)} ${nm(el.b)} ${(el.Cf ?? c.C*1e-6).toPrecision(6)}`); break;
-      case 'L': L.push(`L${nmC} ${nm(el.a)} ${nm(el.b)} ${(el.Lh ?? c.Lh).toPrecision(6)} Rser=${el.Rs ?? Math.max(c.R || 0, 1e-4)}`); break;
+      case 'L': L.push(`L${nmC} ${nm(el.a)} N${nmC}_l ${(el.Lh ?? c.Lh).toPrecision(6)}`, `R${nmC}_l N${nmC}_l ${nm(el.b)} ${el.Rs ?? Math.max(c.R || 0, 1e-4)}`); break;   // ความต้านทานอนุกรมแยกตัว (Rser มีเฉพาะ LTspice)
       case 'V': { const rs = c.t === 'bat' ? Math.max(c.ri || 0, 1e-4) : c.t === 'fgen' ? (c.zo ?? 50) : 0.05, mid = 'N' + nmC + '_i';
         let src = c.t === 'bat' ? `DC ${+batV(c).toFixed(4)}` : c.t === 'fgen' ? fgenSpice(c) : `SIN(0 ${(c.V*Math.SQRT2).toPrecision(6)} ${c.f || 50} 0 0 ${c.ph || 0}) AC 1`;
         L.push(`V${nmC} ${mid} ${nm(el.b)} ${src}`, `R${nmC}_s ${nm(el.a)} ${mid} ${rs}`); } break;
@@ -10565,12 +10569,15 @@ function spNetlist(){
       case 'OA': { const A0 = c.A || 1e5, Cp = A0/(2*Math.PI*(c.gbw || 1)*1e6);
         L.push(`* ออปแอมป์ ${nmC} (มาโครโมเดล: ขั้วเดียว GBW, จำกัดสวิง)`, `R${nmC}in ${nm(el.ip)} ${nm(el.im)} ${c.rin || 1e7}`, `G${nmC}a 0 N${nmC}x ${nm(el.ip)} ${nm(el.im)} ${A0}`, `R${nmC}x N${nmC}x 0 1`, `C${nmC}x N${nmC}x 0 ${Cp.toPrecision(4)}`,
           `B${nmC}o N${nmC}o 0 V=min(max((V(${nm(el.vp)})+V(${nm(el.vn)}))/2+V(N${nmC}x), V(${nm(el.vn)})+${c.ld}), V(${nm(el.vp)})-${c.hd})`, `R${nmC}o N${nmC}o ${nm(el.o)} ${c.ro || 75}`); } break;
-      case 'REG': L.push(`* 78${String(c.V).padStart(2, '0')} ${nmC} (พฤติกรรม)`, `B${nmC} N${nmC}r ${nm(el.g)} V=min(${c.V}, max(V(${nm(el.i)},${nm(el.g)})-${c.drop ?? 2},0))`, `R${nmC}o N${nmC}r ${nm(el.o)} 0.05`); break;
-      case 'L317': L.push(`B${nmC} N${nmC}r ${nm(el.adj)} V=min(${c.Vref || 1.25}, max(V(${nm(el.i)},${nm(el.adj)})-${c.drop ?? 2},0))`, `R${nmC}o N${nmC}r ${nm(el.o)} 0.05`); break;
+      // เร็กกูเลเตอร์: กระแสโหลดต้องมาจากขาเข้า ไม่ใช่ขา GND/ADJ (วัดกระแสด้วยแหล่ง 0 V แล้วดึงจากขาเข้า)
+      case 'REG': case 'L317': { const lm = el.k === 'L317', i = nm(el.i), g = nm(lm ? el.adj : el.g), V = lm ? c.Vref || 1.25 : c.V, gp = g === '0' ? '' : `V(${g})+`, vig = g === '0' ? `V(${i})` : `V(${i},${g})`;
+        L.push(`* ${lm ? 'LM317' : '78' + String(c.V).padStart(2, '0')} ${nmC} (พฤติกรรม)`, `B${nmC} N${nmC}r 0 V=${gp}min(${V}, max(${vig}-${c.drop ?? 2},0))`,
+          `V${nmC}s N${nmC}r N${nmC}s DC 0`, `R${nmC}o N${nmC}s ${nm(el.o)} 0.05`, `B${nmC}i ${i} 0 I=i(V${nmC}s)`); if (lm) L.push(`I${nmC}adj ${i} ${g} DC 50u`); } break;   // กระแสขา ADJ 50 µA
       default: L.push(`* ${nmC}: ${T[c.t] ? T[c.t].nm : el.k} — ไม่รองรับการส่งออก (ลอจิก/ไทเมอร์ จำลองแบบผสมในแอปเท่านั้น)`);
     }
   }
-  return [...L, ...models.values(), '.op', '.tran 10u 100m', '.end'].join('\n');
+  const uel = uniq(new Set());                                     // เช่น โพรบสโคป 2 ช่องที่คร่อมจุดเดียวกัน
+  return [...L.map(t => /^[A-Za-z]/.test(t) ? t.replace(/^\S+/, uel) : t), ...models.values(), '.op', '.tran 10u 100m', '.end'].join('\n');
 }
 const fgenSpice = c => { const A = c.vpp/2, f = c.f || 1000, off = c.off || 0, d = (c.duty ?? 50)/100;
   if (c.wave === 'square') return `PULSE(${off - A} ${off + A} 0 1n 1n ${(d/f).toPrecision(6)} ${(1/f).toPrecision(6)}) AC 1`;
@@ -12473,7 +12480,25 @@ $('#bTheme').onclick = () => {
   try { localStorage.setItem('circuit-theme', r.dataset.theme); } catch (e) {}
   readColors();
 };
-$('#ex').innerHTML = '<option value="">— เปิดตัวอย่าง —</option>' + Object.entries(EX).map(([k, v]) => `<option value="${k}">${v.nm}</option>`).join('');
+// หมวดในเมนูตัวอย่าง (เมนูโทรศัพท์คัดลอก innerHTML จึงได้หมวดเดียวกัน) · ตัวอย่างที่ยังไม่จัดหมวดตกไปอยู่ "อื่น ๆ"
+const EXCAT = [
+  ['พื้นฐานวงจรไฟฟ้า', ['series','parallel','mixed','led','rccharge']],
+  ['ไฟบ้านและความปลอดภัย', ['home','stair','rcdtest','earthing','cablecalc']],
+  ['มอเตอร์และตู้ควบคุม', ['dol','stardelta','softstart','mpanel','thermal']],
+  ['ระบบไฟฟ้ากำลัง', ['tr3','pfc','pfcauto','harmonic','genats','selectivity']],
+  ['โซลาร์และแบตเตอรี่', ['solar','hybrid']],
+  ['PLC และระบบอุตสาหกรรม', ['plcpump','plcsense','indsense','pidtank']],
+  ['การสื่อสารและ IoT', ['rs485','lora','rs232','modbus','plc2port','hmimodbus','modbustcp','esp32wifi','mqtt','linealert']],
+  ['ไมโครคอนโทรลเลอร์และเซนเซอร์', ['arduino','esp32','pico','ardsense','espgarden','lcdi2c','i2cspi','l298dc','stepper','counter','motor']],
+  ['อิเล็กทรอนิกส์และอิเล็กทรอนิกส์กำลัง', ['rectifier','halfwave','semi','lm317','tempalarm','ceamp','opamp','opamposc','timer555','dimmer','scrlatch','dcdc']],
+  ['ดิจิทัลลอจิก', ['logic','flipflop','chaser','cnt7seg','shift595']],
+  ['ออสซิลโลสโคป', ['osc','oscxy','oscprobe']],
+  ['โรงงาน 3D', ['factory','seqconv','gate','pickplace','lift','elevator']],
+];
+const exOpt = k => `<option value="${k}">${EX[k].nm}</option>`;
+{ const used = new Set(['blank'].concat(...EXCAT.map(c => c[1]))), rest = Object.keys(EX).filter(k => !used.has(k));
+  const groups = EXCAT.concat(rest.length ? [['อื่น ๆ', rest]] : []);
+  $('#ex').innerHTML = '<option value="">— เปิดตัวอย่าง —</option>' + exOpt('blank') + groups.map(([h, ks]) => `<optgroup label="${h}">${ks.filter(k => EX[k]).map(exOpt).join('')}</optgroup>`).join(''); }
 $('#ex').onchange = e => { if (e.target.value) loadEx(e.target.value); e.target.value = ''; };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
 new ResizeObserver(resize).observe(cv);
