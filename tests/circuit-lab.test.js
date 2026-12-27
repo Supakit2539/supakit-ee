@@ -644,10 +644,10 @@ const path = require('path');
     && pw.loss[0] === 'loss' && !pw.loss[1] && pw.loss[2] < 1e-3 && pw.loss[3] && pw.loss[4] > 0 && Math.abs(pw.re - 14.2) < 0.3
     && pw.open[0] > 1000 && pw.open[1] > 0 && pw.trip[0] && pw.trip[1] < 1e-3 && Math.abs(pw.pt[0] - 10) < 0.5 && pw.pt[1] <= 0.005
     && pw.seq[0] === 'seq' && !pw.seq[1] && pw.seq[2] < 1e-3, JSON.stringify(pw)]);
-  checks.push(['หม้อแปลง Dyn11 22 kV/416 V: VX1 นำ VH1 30°, เฟส ≈ 239 V, โหลด 1 เฟส X1–X0 → กระแสปฐมภูมิไหลเฉพาะ H1/H2 (H3 ≈ 0), นิวทรัล = กระแสโหลด · Dyn1 −30°, Yyn0 ≈ 0° · สาย วสท.: W1 ผ่าน, W2 เตือนกระแสเกิน/ไม่ได้รับการป้องกัน/แรงดันตก → แนะนำ 6 mm²',
+  checks.push(['หม้อแปลง Dyn11 22 kV/416 V: VX1 นำ VH1 30°, เฟส ≈ 239 V, โหลด 1 เฟส X1–X0 → กระแสปฐมภูมิไหลเฉพาะ H1/H2 (H3 ≈ 0), นิวทรัล = กระแสโหลด · Dyn1 −30°, Yyn0 ≈ 0° · สาย วสท.: W1 ผ่าน, W2 เตือนกระแสเกิน/ไม่ได้รับการป้องกัน/แรงดันตก (สาย 70 °C) → แนะนำ 10 mm²',
     Math.abs(pw.tr[0] - 30) < 2 && Math.abs(pw.tr[1] - 239) < 3 && pw.tr[2] === 0 && Math.abs(pw.un[0][0] - pw.un[0][1]) < 0.01 && pw.un[0][2] < 1e-3 && pw.un[0][0] > 0.2
     && Math.abs(pw.un[2] - pw.un[1]) < 0.1 && Math.abs(pw.vg[0] + 30) < 2 && Math.abs(pw.vg[1]) < 3
-    && pw.cab[0][3] === 2.5 && pw.cab[0][1] < 3 && pw.cab[1][2] === 32 && pw.cab[1][3] === 6 && pw.cab[1][1] > 6 && pw.cw.slice(0, 3).every(x => x === 1) && pw.cw[3] === 0, JSON.stringify(pw)]);
+    && pw.cab[0][3] === 2.5 && Math.abs(pw.cab[0][1] - 1.84) < 0.05 && pw.cab[1][2] === 32 && pw.cab[1][3] === 10 && pw.cab[1][1] > 7.5 && pw.cw.slice(0, 3).every(x => x === 1) && pw.cw[3] === 0, JSON.stringify(pw)]);
   const ks = await page.evaluate(() => { const s = __sim, o = {};
     s.load('i2cspi'); s.run(2.2); const u = s.find('U1'), L = () => s.find('LCD1')._lcd.buf;
     o.ser = u._vm.serial.split('\n')[0]; o.lcd = L().map(r => r.trim()); const cap = s.scope('OSC1'); o.dec = cap && cap.uart ? [cap.uart.proto, cap.uart.text] : null;
