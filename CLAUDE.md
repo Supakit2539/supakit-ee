@@ -157,7 +157,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ผลลัพธ์อยู่ใน `RES.comp[id]` (`v`,`i` = {d,r,i}, `Vr`,`Ir` = RMS, `P`,`Q`, `ac`; บล็อกมีฟิลด์เฉพาะ เช่น `ph`, `Iph`, `pw`, `inp`),
      `RES.wire`, `RES.src`, `RES.nvv` (แรงดันโหนด), `RES.net` (เส้นสายที่ต่อถึงกันด้วยสายไฟล้วน ใช้ตรวจ RS-485)
 4. **PLC** — `compile()`/`ev()` สำหรับโหมดข้อความ, `runLadder()` สำหรับแลดเดอร์,
-   `validateLad()` ตรวจตำแหน่ง, `plcScan()` สแกนทุกเฟรม, อิมเมจหน่วยความจำจาก `newImage()` (I0–7, Q0–3, M0–31, T0–7, D0–31 รีจิสเตอร์ 16 บิต)
+   `validateLad()` ตรวจตำแหน่ง, `plcScan()` สแกนทุกเฟรม, อิมเมจหน่วยความจำจาก `newImage()` (I0–31, Q0–31 — I0–7/Q0–3 มีขั้ว ที่เหลือเป็นรีโมต I/O ของโรงงาน 3D, M0–31, T0–7, D0–31 รีจิสเตอร์ 16 บิต)
    - รีจิสเตอร์ D: `numA`/`setD` (0–65535) · เปรียบเทียบ `GT`/`LT` ใช้ AI0/AI1 หรือ Dn (`isNumA`) · ข้อความ `D8 := D0 / 4 + AI0` (นิพจน์ตัวเลข `evn`) · แลดเดอร์เอาต์พุต `MOV` (`{k:'MOV', a:'D8', p:ตัวเลข|'D0'|'AI0'}`)
    - **Modbus RTU 2 พอร์ต** (`plcPorts(p)`): #1 = A/B ฟิลด์ `mbOn`, `mbMode`, `mbId`, `mbBaud`, `mbList`; #2 = A2/B2 ฟิลด์ `mb2*` — แต่ละพอร์ตเป็นมาสเตอร์หรือสเลฟได้อิสระพร้อมกัน
      สถานะรันไทม์ต่อพอร์ตอยู่ใน `rt` (#1 = ตัว PLC เอง: `p._mb`, `p._mbs`, `p._mbrx`, `p._mbBusy`, `p._mbp`; #2 = `p._p2`) · `busPorts(o)` คืนจุดต่อบัสของแต่ละอุปกรณ์
@@ -178,7 +178,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      แดชบอร์ด (แผงขวาของโบรกเกอร์ = แอปบนโทรศัพท์ที่ subscribe #): `dash` บรรทัดละ `ป้าย | topic | ชนิด | เพิ่มเติม` (val หน่วย / led / sw ON/OFF retain / btn / num; `mqDash`, `mqDashAct`, `mqDashLive` ใน `liveUI`) + ช่อง publish อิสระ
      · เทรนด์ `MQ1.farm/temp` · `__sim.mqtt = {broker, act, pub, match}` · ตัวอย่าง `mqtt` (ESP32 + DHT22, PLC SUB farm/temp D0 10 → Q0 พัดลม → PUB farm/fan, แดชบอร์ดสั่ง farm/pump)
    - **มาสเตอร์**: `mbList` (บรรทัดละ `สเลฟ ฟังก์ชัน แอดเดรส จำนวน รีจิสเตอร์PLC`, ฟังก์ชัน 1 2 3 4 5 6 15 16; บิต ↔ M/Q, รีจิสเตอร์ ↔ D; `mbParse`)
-     **สเลฟ** (`mbMode = 'slave'`, `mbId`): `plcSlave` ตอบคำขอใน `p._mbrx` ผ่าน `mbServe` + `plcMbTables` — คอยล์ 0–31 = M, 100–103 = Q · อินพุต 0–7 = I · holding 0–31 = D · input reg 0–1 = AI×10; สถิติ `p._mbs`
+     **สเลฟ** (`mbMode = 'slave'`, `mbId`): `plcSlave` ตอบคำขอใน `p._mbrx` ผ่าน `mbServe` + `plcMbTables` — คอยล์ 0–31 = M, 100–131 = Q · อินพุต 0–31 = I · holding 0–31 = D · input reg 0–1 = AI×10; สถิติ `p._mbs`
      บัส RS-485 รวมที่ `busDeliver(src, A, B, data, baud, at)` (MAX485 → RO, PLC/HMI ที่เปิด Modbus → `_mbrx`) · `mbCheck` ตรวจคำตอบ (CRC, ID, ข้อยกเว้น)
      `plcModbus` ส่งทีละบรรทัด (`mbRequest` + `crc16`/`mbFrame`, `plcBusSend` → MAX485 บนบัส) รอคำตอบใน `p._mbrx` (ส่งเข้ามาจาก `rs485Tx`) หมดเวลา 0.3 s → `mbHandle` (CRC, ข้อยกเว้น `MB_EXC`), สถิติ `p._mb`
    - **ตัวนับ** C0–C7 (`img.C[n] = {pre, cv, q, last}`, `ctr`): ข้อความ `C0 := CTU(นับ, รีเซ็ต, ค่าตั้ง)` / `CTD(นับลง, โหลด, ค่าตั้ง)`, `RST C0 := expr`; แลดเดอร์เอาต์พุต `CTU` (`{k:'CTU', a:'C0', p}`) + `RST C0`
@@ -228,7 +228,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` (ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` (ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, fio_ab, fio_height, fio_wheel, fio_blank, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
@@ -283,6 +283,19 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
     - `facScene()` สร้างรูปทรงทั้งฉากทุกเฟรม, `fxDraw()` วาด + ป้ายชื่อ HTML ใน `#flab`, `fxHud()` แผงควบคุม/แก้ไขใน `#fhud` (สร้างใหม่เมื่อคีย์เปลี่ยน — เพิ่ม `fx.hv` เมื่อฉากเปลี่ยน)
     - โหมดแก้ไข (`fx.edit`): `fxPick` เลือกชิ้นจากรังสีเมาส์ (`fxRay`) ตัดระนาบ, ลากย้ายบนพื้น (สแนป 0.1 m), หมุน/ทำซ้ำ/ลบ/แก้ค่า → `facEdited()` (commit)
     - `setView('off'|'split'|'full')` สลับมุมมอง; โหลดตัวอย่างที่มี `fac` จะเปิดแบ่งจอและเล็งกล้องกลางฉาก (`fxFrame`)
+
+11b. **โรงงาน I/O (แท็กต่อ PLC ตรง ไม่ต้องลากสาย — แนวซอฟต์แวร์โรงงานเสมือน ออกแบบเอง ไม่ใช้โมเดล/ชื่อ/ฉากของผลิตภัณฑ์อื่น)**
+    - `FTAG[k]` = [[แท็ก, ชนิด, ป้าย]] ชนิด `in` (เซนเซอร์ → I/M) · `out` (Q/M → ตัวขับ) · `num` (→ D) · `disp` (D/CV/AI/AQ0 → จอในฉาก); `item.io = {แท็ก: ที่อยู่}`, `item.fail = {แท็ก:'off'|'on'}` (บันทึก),
+      `FXS.force['id.แท็ก']` บังคับค่า (ไม่บันทึก), `FXS.val` ค่าสด, `S.fac.plc` ชื่อ PLC (`fioPlc()`)
+    - `fout(i,t)` คืน null เมื่อไม่ได้ต่อแท็ก → ใช้การผูกอุปกรณ์บนแผงตามเดิม (`fcmd(i,t,ค่าบนแผง)`, `fon`); `fin`/`fnum` เขียนลง `FXS.bus` → `plc._fio` → `fioIn()` ใน `plcScan` (I0–7 = OR กับขั้ว)
+      ลำดับความสำคัญ: เซนเซอร์ = บังคับ > เสียค้าง > จริง · ตัวขับ = เสียค้าง > บังคับ > คำสั่ง
+    - ปุ่มแท่นที่ต่อแท็ก (`fioPress`, `FXS.press`) ไม่ต้องมีอุปกรณ์บนแผง (`b1`… เป็นป้าย); ปุ่มชื่อ STOP/หยุด/EMG เป็น NC (ปกติ = 1) · `fxBinds` ไม่นับปุ่มแท็กเป็นชื่อที่หาไม่เจอ
+    - ชิ้นใหม่: `turn` โต๊ะหมุน 90° (`side` 1/3, ชิ้นงานหมุนตาม, `det` กลางโต๊ะ), `sorter` ล้อป๊อปอัป (ดันข้างเมื่อกล่องอยู่กลาง), `height` (lo/hi/mm), `disp` จอตัวเลข ·
+      กล่องมีความสูง `hh` (`BOX_H`; ตัวปล่อย `size` std/mix/small/tall), ถัง `want` มี tall/small · โต๊ะหมุน/ตัวคัดแยกเป็นตัวพาที่มาก่อนสายพานใน `facCarrier`, ความเร็วเป็นเวกเตอร์ `facVel`
+    - ตัวปล่อยแบบแท็กปล่อยเมื่อตัวพาใต้มันวิ่ง (ระยะห่างกล่อง = every × ความเร็ว)
+    - หน้าต่าง `#iowin` (ปุ่ม I/O ในแผงโรงงาน, `fioUI`/`fioLive`): แก้ที่อยู่ (ตรวจชนิดด้วย `fioValid`), บังคับ, ความเสียหาย, เลือก PLC, `fioAuto` (in → I, out → Q, num → D20+ ที่ยังว่าง), ล้างแมป
+    - ฉาก `io_ab`, `io_height`, `io_wheel`, `io_bench` + ตัวอย่าง `fio_*` (`fioExample`: วงจรมีแค่ไฟบ้าน → PSU → PLC + โปรแกรมข้อความ)
+    - **เดินชม** (`fxWalk`, ปุ่ม "เดินชม"): ระยะกล้อง 1 m ตรึงตำแหน่งตา 1.65 m; W A S D/ลูกศร, Q/E, Shift, Esc (ใช้ `e.code` จึงใช้ได้แม้แป้นไทย), ปุ่มสัมผัส `#fpad`
 
 12. **ออสซิลโลสโคป** — อุปกรณ์ `scope` (ขา CH1, CH2, ⏚ กราวด์โพรบ; โพรบ 1 MΩ; `earth` = กราวด์โพรบต่อสายดินผ่าน 0.1 Ω) + หน้าต่าง `#scopewin`
     - ตั้งค่าเป็นฟิลด์ที่บันทึกได้: `vdiv1/2`, `pos1/2` (ช่อง), `cpl1/2` DC/AC, `on2`, `tdiv`, `trig` '1'/'2', `slope` up/down, `tlev`, `run`
@@ -471,6 +484,7 @@ GitHub Actions (`.github/workflows/test.yml`) รันชุดเดียว�
 - lift: เริ่มที่ชั้นล่าง (SQ1) → ยกกล่องถึง y = 2.15; ผ่านไป 120 s กล่องลงถัง ≥ 6 ใบ `floor` = 0 · กล่องตกจากสายพานสูงลงสายพานล่างได้
 - elevator: เรียกชั้น 3 แล้วเรียกชั้น 2 ระหว่างทาง → จอดชั้น 2 (H1 ประตูเปิด) → ชั้น 3; เรียกชั้น 1 → ลงจอด (ทั้งแลดเดอร์และข้อความ)
 - gate: OPEN → `FXS.rt[1].p` = 1 แล้ว SQ1 ตัด K1; STOP กลางทางหยุดนิ่ง; CLOSE → p = 0 แล้ว SQ2 ตัด K2
+- โรงงาน I/O: fio_ab กด START → กล่องถึงถัง, STOP (NC) หยุด · บังคับสายพาน OFF / เซนเซอร์เสียค้าง → PLC ไม่นับ · fio_height 80 s เตี้ย/สูง 5/5 คัดผิด 0 · fio_wheel โลหะ/กระดาษ ไม่หลุด ไม่ตกพื้น · I20 → Q12
 - 3D สมจริง: แผนที่เงาทำงาน, พื้นในเงาตู้ควบคุม (factory) มืดกว่าพื้นโดนแดด < 75%, มีอาคาร/ทางเดิน, ไม่มี GL error
 - osc: CH1 ไซน์ Vpp ≈ 33.8 V 50 Hz, CH2 พัลส์ NE555 0–8.85 V ≈ 687 Hz ดิวตี้ ≈ 52%; Auto Set → 10 V/div, 5 V/div, 5 ms/div; โหมดเลื่อนวัดพัลส์ช้าได้ ≈ 0.69 Hz
 - FFT: ไซน์ 50 Hz → ยอดเดียว 11.97 Vrms; พัลส์ NE555 → H1 3.97 V, H3 1.29 V, H5 0.74 V, DC 4.64 V (ตามอนุกรมฟูเรียร์) · oscxy: ผลต่างเฟส ≈ −46°; Math CH1−CH2 = แรงดันคร่อม R ≈ 8.64 Vrms
@@ -521,7 +535,8 @@ GitHub Actions (`.github/workflows/test.yml`) รันชุดเดียว�
 - ภาระทางกลแบบเส้นโค้ง (ปั๊ม/พัดลม/สายพาน) + ความเฉื่อย, VFD แบบเวกเตอร์/แรงบิด + เบรกต้านทาน, มอเตอร์สเต็ปเปอร์, ขนานเครื่องกำเนิด (ซิงโครไนซ์)/การไฟฟ้า, หม้อแปลง 3 เฟส
 - บล็อกหมุนได้ (ตอนนี้หมุนได้เฉพาะอุปกรณ์ 2 ขั้ว), หมุนชุดที่เลือกหลายชิ้น
 - ลอจิกแอนะไลเซอร์, สลับภาษา TH/EN, รายงาน PDF, บทเรียนเพิ่ม (PLC/MCU/ไฟฟ้ากำลังเชิงลึก), ตัวสร้างบทเรียนของครู
-- โรงงาน 3D: เครื่องจักรเพิ่ม (โต๊ะหมุน, แขนปัด, สายพานโค้ง), กล่องเอียงตามทางลาด, แขนหยิบวางต่างระดับ, หลังคาเต็ม + ฉากกลางคืน, ลายสายพานเคลื่อนที่, เสียงเครื่องจักร, ตัวนับ (CTU) ใน PLC, เซนเซอร์แอนะล็อกในฉาก
+- โรงงาน I/O: เครนจัดเก็บ + ชั้นคลังสินค้า, เครื่องประกอบฝา-ฐาน, จัดเรียงพาเลท, โหลดเซลล์ชั่งน้ำหนัก, เชื่อม PLC จริง (Modbus ผ่านเกตเวย์)
+- โรงงาน 3D: เครื่องจักรเพิ่ม (แขนปัด, สายพานโค้ง), กล่องเอียงตามทางลาด, แขนหยิบวางต่างระดับ, หลังคาเต็ม + ฉากกลางคืน, ลายสายพานเคลื่อนที่, เสียงเครื่องจักร, ตัวนับ (CTU) ใน PLC, เซนเซอร์แอนะล็อกในฉาก
 - ฮาร์มอนิก: หม้อแปลง/สายในโหมดตามเวลา, ฟิลเตอร์แอกทีฟ, ไดรฟ์ 12 พัลส์, ลำดับ 3 ใน N (4 สาย)
 - ออสซิลโลสโคป: FFT แบบ dB/Vrms สลับได้และหน้าต่างอื่น, สวิตชิ่งเร็วในโหมดเลื่อน, ตัวถอดรหัส I2C/SPI (ยังไม่มีอุปกรณ์ I2C/SPI), อินเวอร์เตอร์, โพรบดิฟเฟอเรนเชียล, กระแสขดลวดในโหมดตามเวลา
 - โหมดตามเวลา: ขยายให้ครอบคลุมทรานซิสเตอร์/MOSFET/78xx/NE555/MCU PWM, 3 เฟส, ความเหนี่ยวนำแม่เหล็กหม้อแปลง

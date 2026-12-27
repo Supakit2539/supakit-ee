@@ -170,6 +170,25 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 #scv{width:100%;height:300px;display:block;flex:none;touch-action:none}
 #trwin{position:absolute;left:10px;bottom:10px;width:min(760px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:6;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
 #trwin[hidden],#exwin[hidden],#tccwin[hidden],#rpt[hidden],#acpop[hidden]{display:none}
+#iowin{position:absolute;right:10px;top:10px;width:min(600px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:6;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
+#iowin[hidden]{display:none}
+#iowin .iobody{padding:0 8px 8px;overflow-x:auto;flex:none}
+#iowin table{width:100%;border-collapse:collapse;font-size:12.5px}
+#iowin td,#iowin th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+#iowin td:first-child{white-space:normal}
+#iowin tr.part th{background:var(--panel2);cursor:pointer;font-size:12px}
+#iowin input[data-a]{width:56px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase}
+#iowin input.bad{border-color:#dc2626;background:color-mix(in srgb,#dc2626 14%,transparent)}
+#iowin select{font-size:12px;max-width:112px}
+#iowin .dir{font-size:11px;color:var(--muted)}
+#iowin .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--line);vertical-align:-1px;margin-right:3px}
+#iowin .dot.on{background:#16a34a;box-shadow:0 0 6px #16a34a}
+#iowin .val{display:inline-block;min-width:36px}
+#iowin .sub{font-size:11.5px;color:var(--muted);padding:6px 2px;white-space:normal}
+#fpad{display:none;position:absolute;left:10px;bottom:10px;grid-template-columns:repeat(3,46px);grid-auto-rows:42px;gap:5px;z-index:2;touch-action:none}
+#fpad .btn{padding:0;font-size:17px;background:color-mix(in srgb,var(--panel) 85%,transparent);box-shadow:0 2px 8px rgba(0,0,0,.2);touch-action:none;user-select:none;-webkit-user-select:none}
+#fwrap.walk #fpad{display:grid}
+#fwrap.walk #fzoom{display:none}
 #tccwin{position:absolute;right:10px;bottom:10px;width:min(820px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:7;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:auto}
 #tccv{width:100%;height:330px;display:block;touch-action:none;flex:none}
 .tcct{width:100%;border-collapse:collapse;font-size:12px}.tcct td{padding:3px 6px;border-top:1px solid var(--line);vertical-align:top}.tcct i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px}
@@ -345,12 +364,12 @@ button,select,.pi,summary{touch-action:manipulation}
   #kbar button{flex:none;min-width:38px;min-height:36px;font:600 16px 'IBM Plex Mono',monospace;padding:0 8px}
   /* หน้าต่างลอย: หัวติดด้านบน ปุ่มเลื่อนแนวนอน */
   /* หัวหน้าต่างลอย: ตัดขึ้นบรรทัดใหม่ (ปุ่มหลักต้องเห็นเสมอ) ✕ ตรึงมุมขวาบน */
-  #scopewin .swh,#anwin .swh,#trwin .swh,#exwin .swh,#tccwin .swh{position:sticky;top:0;z-index:3;background:var(--panel);flex-wrap:wrap;row-gap:6px;overflow:visible;cursor:default;flex:none;min-height:54px;padding:6px 54px 6px 8px}
+  #scopewin .swh,#anwin .swh,#trwin .swh,#exwin .swh,#tccwin .swh,#iowin .swh{position:sticky;top:0;z-index:3;background:var(--panel);flex-wrap:wrap;row-gap:6px;overflow:visible;cursor:default;flex:none;min-height:54px;padding:6px 54px 6px 8px}
   .swh .anhint{display:none}
   .swh>*{flex:none}
   .swh>span[style*="flex:1"]{display:none}
   .swh>select{flex:1 1 150px;min-width:0}
-  .swh [data-tb="x"],.swh [data-eb="x"],.swh [data-sa="close"],.swh [data-aa="close"]{position:absolute;right:6px;top:6px;z-index:2}
+  .swh [data-tb="x"],.swh [data-eb="x"],.swh [data-io="x"],.swh [data-sa="close"],.swh [data-aa="close"]{position:absolute;right:6px;top:6px;z-index:2}
   .swh>b{font-size:14px;width:100%;line-height:1.2}
   #task .swh{flex-wrap:nowrap;min-height:0}
   #task .swh>b{width:auto;flex:1 1 auto}
@@ -362,7 +381,7 @@ button,select,.pi,summary{touch-action:manipulation}
   #lad.open ~ #ftools,#main.inspopen #ftools,#views.full ~ #ftools{display:none}
   #pbar{bottom:calc(66px + env(safe-area-inset-bottom))}
   #lgraph{left:4px;top:4px;width:calc(100% - 8px)} #lgcv{height:min(27vh,190px)} #lgval{font-size:10.5px}
-  #scopewin,#anwin,#trwin,#exwin,#tccwin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
+  #scopewin,#anwin,#trwin,#exwin,#tccwin,#iowin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
   #scv{height:38vh}
   .swc{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ladbody.mcu{grid-template-columns:1fr;grid-template-rows:1fr 140px}
@@ -423,14 +442,14 @@ button,select,.pi,summary{touch-action:manipulation}
 <div id="main">
   <nav id="pal"></nav>
   <div id="center">
-    <div id="views" class="off"><canvas id="cv"></canvas><div id="lgraph" hidden><div class="lgh"><b id="lgname"></b><span id="lgval"></span><button class="btn" id="lglock" title="ล็อกกราฟไว้ที่อุปกรณ์นี้ (แตะอุปกรณ์อื่น เช่น กดสวิตช์ กราฟไม่เปลี่ยน)">📌</button><button class="btn" id="lgx" title="ซ่อนกราฟสด (เปิดใหม่ได้จากปุ่ม กราฟสด)">✕</button></div><div class="lgt"><label>ช่วงเวลา <select id="lgwin"><option value="2c">2 คาบ (ภาพนิ่ง)</option><option value="0.04">40 ms (ไหล)</option><option value="0.1">0.1 s (ไหล)</option><option value="0.5">0.5 s (ไหล)</option><option value="2">2 s (ไหล)</option><option value="10">10 s (ไหล)</option></select></label><label>ความเร็ว <select id="lgspd"></select></label></div><canvas id="lgcv"></canvas></div><div id="fwrap"><canvas id="fx"></canvas><div id="fzoom"><button class="btn" data-z="in" title="ซูมเข้า">+</button><button class="btn" data-z="out" title="ซูมออก">−</button><button class="btn" data-z="fit" title="เล็งกล้องกลางฉาก">⤢</button></div><div id="flab"></div><div id="fhud"></div></div></div>
+    <div id="views" class="off"><canvas id="cv"></canvas><div id="lgraph" hidden><div class="lgh"><b id="lgname"></b><span id="lgval"></span><button class="btn" id="lglock" title="ล็อกกราฟไว้ที่อุปกรณ์นี้ (แตะอุปกรณ์อื่น เช่น กดสวิตช์ กราฟไม่เปลี่ยน)">📌</button><button class="btn" id="lgx" title="ซ่อนกราฟสด (เปิดใหม่ได้จากปุ่ม กราฟสด)">✕</button></div><div class="lgt"><label>ช่วงเวลา <select id="lgwin"><option value="2c">2 คาบ (ภาพนิ่ง)</option><option value="0.04">40 ms (ไหล)</option><option value="0.1">0.1 s (ไหล)</option><option value="0.5">0.5 s (ไหล)</option><option value="2">2 s (ไหล)</option><option value="10">10 s (ไหล)</option></select></label><label>ความเร็ว <select id="lgspd"></select></label></div><canvas id="lgcv"></canvas></div><div id="fwrap"><canvas id="fx"></canvas><div id="fzoom"><button class="btn" data-z="in" title="ซูมเข้า">+</button><button class="btn" data-z="out" title="ซูมออก">−</button><button class="btn" data-z="fit" title="เล็งกล้องกลางฉาก">⤢</button></div><div id="fpad" aria-label="ปุ่มเดินชม"><button class="btn" data-w="q" title="ลดระดับตา">⤓</button><button class="btn" data-w="w" title="เดินหน้า">▲</button><button class="btn" data-w="e" title="ยกระดับตา">⤒</button><button class="btn" data-w="a" title="ก้าวซ้าย">◀</button><button class="btn" data-w="s" title="ถอยหลัง">▼</button><button class="btn" data-w="d" title="ก้าวขวา">▶</button></div><div id="flab"></div><div id="fhud"></div></div></div>
     <div id="hint"></div>
     <div id="pbar" hidden aria-label="โหมดมิเตอร์"><button class="btn on" data-pm="v">V แรงดัน</button><button class="btn" data-pm="ohm">Ω ต่อเนื่อง</button><button class="btn" data-pm="ins">ฉนวน 500 V</button></div>
     <section id="lad"></section>
     <div id="scopewin" hidden></div>
     <div id="anwin" hidden></div>
     <div id="trwin" hidden></div><datalist id="trlist"></datalist>
-    <div id="exwin" hidden></div><div id="tccwin" hidden></div><datalist id="exlist"></datalist>
+    <div id="exwin" hidden></div><div id="tccwin" hidden></div><div id="iowin" hidden></div><datalist id="exlist"></datalist>
     <div id="task" hidden></div>
     <div id="ftools" aria-label="เครื่องมือ"><button class="btn" data-px="bSel">เลือก</button><button class="btn" data-px="bBox">⬚</button><button class="btn" data-px="bProbe">V</button><button class="btn" data-px="bWire">สายไฟ</button><button class="btn" data-px="bRot">หมุน</button><button class="btn" data-px="bDel">ลบ</button><button class="btn" data-px="bUndo">↶</button><button class="btn" data-px="bFit">⤢</button></div>
   </div>
@@ -439,7 +458,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.27-2';
+const APP_VER = '2026.12.27-3';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -2342,9 +2361,10 @@ function solveAll(){
 /* ============================================================
    4. PLC
    ============================================================ */
-const AREA = {I:8, Q:4, M:32, T:8, D:32, C:8};
+// I0–I7 / Q0–Q3 มีขั้วบนตัว PLC · I8–I31 / Q4–Q31 เป็นรีโมต I/O ของโรงงาน 3D (ไม่มีขั้ว)
+const AREA = {I:32, Q:32, M:32, T:8, D:32, C:8};
 function newImage(){
-  return {I:Array(8).fill(0), Q:Array(4).fill(0), M:Array(32).fill(0), AI:[0,0], D:Array(32).fill(0), AQ:[0],
+  return {I:Array(32).fill(0), Q:Array(32).fill(0), M:Array(32).fill(0), AI:[0,0], D:Array(32).fill(0), AQ:[0],
           T:Array.from({length:8}, () => ({pre:0, acc:0, q:0})), C:Array.from({length:8}, () => ({pre:0, cv:0, q:0, last:0}))};
 }
 function parseAddr(a){
@@ -2576,6 +2596,7 @@ function plcScan(p, dt){
   const run = p._pw && p.run !== false && !prog.err.length;
   if (run){
     for (let k = 0; k < 8; k++) img.I[k] = Math.abs(r.inp[k]) >= 15 ? 1 : 0;   // อินพุตแบบ sink/source
+    img.I.fill(0, 8); fioIn(p, img);                                            // สัญญาณจากโรงงาน 3D
     if (!img.AI) img.AI = [0,0];
     for (let k = 0; k < 2; k++) img.AI[k] = p.aim === '010' ? Math.round(r.aiv[k]*100)/10 : Math.round((r.ai[k]*1000 - 4)/16*1000)/10;
     if (!img.C) img.C = newImage().C; if (!img.AQ) img.AQ = [0];
@@ -3332,11 +3353,11 @@ function mbServe(b, T){
   }
   return {r:ex ? [b[0], fn | 0x80, ex] : r, ex, fn, addr};
 }
-// PLC เป็นสเลฟ: คอยล์ 0–31 = M0–M31, 100–103 = Q0–Q3 · อินพุตดิจิทัล 0–7 = I0–I7 · holding 0–31 = D0–D31 · input register 0–1 = AI0/AI1 × 10
+// PLC เป็นสเลฟ: คอยล์ 0–31 = M0–M31, 100–131 = Q0–Q31 · อินพุตดิจิทัล 0–31 = I0–I31 · holding 0–31 = D0–D31 · input register 0–1 = AI0/AI1 × 10
 function plcMbTables(p){
   const img = p._img;
-  return {c:{has:i => i < 32 || (i >= 100 && i < 104), get:i => i < 32 ? img.M[i] : img.Q[i - 100], set:(i, v) => { if (i < 32) img.M[i] = v ? 1 : 0; else img.Q[i - 100] = v ? 1 : 0; }},
-    di:{has:i => i < 8, get:i => img.I[i]}, hr:{has:i => i < 32, get:i => img.D[i], set:(i, v) => { img.D[i] = v & 0xFFFF; }},
+  return {c:{has:i => i < 32 || (i >= 100 && i < 132), get:i => i < 32 ? img.M[i] : img.Q[i - 100], set:(i, v) => { if (i < 32) img.M[i] = v ? 1 : 0; else img.Q[i - 100] = v ? 1 : 0; }},
+    di:{has:i => i < 32, get:i => img.I[i]}, hr:{has:i => i < 32, get:i => img.D[i], set:(i, v) => { img.D[i] = v & 0xFFFF; }},
     ir:{has:i => i < 2, get:i => Math.round((img.AI[i] || 0)*10)}};
 }
 function plcSlave(p, pt){
@@ -7672,7 +7693,7 @@ function compHTML(c){
       st.push(c._ol ? tag('bad','โหลดเกิน — ตัดชั่วคราว') : c._on ? tag('ok','จ่ายไฟ') : tag('warn','ไม่มีไฟเข้า')); break;
     case 'xfmr': add('แรงดันปฐมภูมิ', fmt(R.Vp, 'V')); add('แรงดันทุติยภูมิ', fmt(R.Vs, 'V')); add('กระแสทุติยภูมิ', fmt(R.Is, 'A')); add('ภาระ', ((R.Vs*R.Is)/c.S*100).toFixed(0) + '%'); break;
     case 'plc': { add('ไฟเลี้ยง L+/M', fmt(R.pw, 'V')); const img = c._img || newImage();
-      add('อินพุต I0–I7', img.I.join('')); add('AI0 / AI1', (img.AI || [0,0]).map(v => v.toFixed(1) + '%').join(' / ')); add('เอาต์พุต Q0–Q3', img.Q.join('')); add('M0–M7', img.M.slice(0,8).join(''));
+      add('อินพุต I0–I7', img.I.slice(0, 8).join('')); add('AI0 / AI1', (img.AI || [0,0]).map(v => v.toFixed(1) + '%').join(' / ')); add('เอาต์พุต Q0–Q3', img.Q.slice(0, 4).join('')); if (img.I.slice(8).some(x => x) || img.Q.slice(4).some(x => x)) add('รีโมต I8–I31 / Q4–Q31', img.I.slice(8).join('').replace(/0+$/, '') + ' / ' + img.Q.slice(4).join('').replace(/0+$/, '')); add('M0–M7', img.M.slice(0,8).join(''));
       add('D0–D7', (img.D || []).slice(0, 8).join(' · ')); add('AQ0', ((img.AQ || [0])[0]).toFixed(1) + '% · ' + fmt(R.aq || 0, 'V'));
       if (img.C && img.C.some(q => q.cv || q.pre)) add('ตัวนับ CV0–CV3', img.C.slice(0, 4).map(q => q.cv + (q.q ? '●' : '')).join(' · '));
       if (c.pidList){ const pc = c._pidc || pidParse(c.pidList); pc.err.forEach(e => st.push(tag('bad', esc(e))));
@@ -8196,7 +8217,7 @@ function ladMsg(){
   const p = ladPlc(), el = $('#ladmsg'); if (!p || !el) return;
   const e = getProg(p).err;
   el.innerHTML = e.length ? e.map(x => `<div class="e">${esc(x)}</div>`).join('') :
-    (p.prog.mode === 'lad' ? 'คลิกช่องเพื่อเลือก แล้วกดปุ่มคำสั่ง · ใส่ที่อยู่ I0–I7, Q0–Q3, M0–M31, T0–T7, D0–D31 (รีจิสเตอร์ 16 บิต) · MOV: ช่องเวลา/ค่า = ตัวเลข AI0 หรือ Dn · สีเขียว = มีไฟไหลผ่าน'
+    (p.prog.mode === 'lad' ? 'คลิกช่องเพื่อเลือก แล้วกดปุ่มคำสั่ง · ใส่ที่อยู่ I0–I31, Q0–Q31 (I8+ / Q4+ ใช้กับฉากโรงงาน), M0–M31, T0–T7, D0–D31 (รีจิสเตอร์ 16 บิต) · MOV: ช่องเวลา/ค่า = ตัวเลข AI0 หรือ Dn · สีเขียว = มีไฟไหลผ่าน'
       : 'รูปแบบ: <span class="mono">Q0 := (I0 OR Q0) AND NOT I1</span> · <span class="mono">T0 := TON(I2, 3)</span> · <span class="mono">SET Q1 := I3</span> · <span class="mono">RST Q1 := I4</span> · <span class="mono">D8 := D0 / 4 + 10</span> · <span class="mono">Q2 := D0 > 600</span>');
   const st = $('#lstat'); if (st) st.innerHTML = getProg(p).err.length ? '<span style="color:var(--bad)">ERR</span>' : p._run ? '<span style="color:var(--ok)">RUN</span>' : (p._pw ? 'STOP' : 'ไม่มีไฟเลี้ยง');
 }
@@ -8687,7 +8708,11 @@ const FKIND = {
   roller: {nm:'โต๊ะลูกกลิ้ง',       d:{len:1.1, h:0.8},         fp:i => [-i.len/2, i.len/2, -0.36, 0.36]},
   elev:   {nm:'ลิฟต์โดยสาร (หลายชั้น)', d:{fl:3, fh:1.5, m:'M1', l1:'SQ1', l2:'SQ2', l3:'SQ3', l4:'', dr:'H1'}, fp:() => [-0.8, 1.5, -0.9, 0.9]},
   lift:   {nm:'ลิฟต์ยกชิ้นงาน',     d:{h:0.8, h2:2, yu:'YU', yd:'YD', lo:'SQ1', hi:'SQ2', s:'PE1'}, fp:() => [-0.5, 0.5, -0.62, 0.62]},
-  emit:   {nm:'ตัวปล่อยกล่อง',      d:{every:3, metal:50, h:0.8}, fp:() => [-0.3, 0.3, -0.45, 0.45]},
+  emit:   {nm:'ตัวปล่อยกล่อง',      d:{every:3, metal:50, size:'std', h:0.8}, fp:() => [-0.3, 0.3, -0.45, 0.45]},
+  turn:   {nm:'โต๊ะหมุน 90°',        d:{side:'1', y:'', m:'', h:0.8}, fp:() => [-0.45, 0.45, -0.45, 0.45]},
+  sorter: {nm:'ตัวคัดแยกล้อป๊อปอัป',   d:{m:'', yl:'', yr:'', h:0.8}, fp:() => [-0.45, 0.45, -0.45, 0.45]},
+  height: {nm:'เซนเซอร์วัดความสูง',    d:{s:'', h:0.8},          fp:() => [-0.1, 0.1, -0.5, 0.5]},
+  disp:   {nm:'จอแสดงตัวเลข',        d:{},                       fp:() => [-0.15, 0.15, -0.35, 0.35]},
   push:   {nm:'กระบอกลมดัน',        d:{y:'Y1', h:0.8},          fp:() => [-0.9, 0.15, -0.3, 0.3]},
   stop:   {nm:'ตัวกั้นชิ้นงาน',      d:{y:'Y2', h:0.8},          fp:() => [-0.15, 0.15, -0.4, 0.4]},
   robot:  {nm:'แขนหยิบวาง (แกนทรี)', d:{y:'Y1', s:'RB1'},        fp:() => [-0.9, 2.45, -0.3, 0.3]},
@@ -8707,12 +8732,12 @@ const FKIND = {
 };
 const FFLD = {h:['ความสูง (m)','num'], h2:['ความสูงปลายทาง/ชั้นบน (m)','num'], yu:['คอยล์สั่งขึ้นบนแผง','bind'], yd:['คอยล์สั่งลงบนแผง','bind'], hi:['ลิมิตสวิตช์ชั้นบน','bind'],
   len:['ความยาว (m)','num'], spd:['ความเร็ว (m/s)','num'], every:['ปล่อยทุก (s)','num'], metal:['สัดส่วนโลหะ (%)','num'],
-  want:['รับชิ้นงาน','sel',{any:'ทุกชนิด', metal:'โลหะ', other:'ไม่ใช่โลหะ'}], m:['มอเตอร์บนแผง','bind'], y:['คอยล์/โซลินอยด์บนแผง','bind'],
+  want:['รับชิ้นงาน','sel',{any:'ทุกชนิด', metal:'โลหะ', other:'ไม่ใช่โลหะ', tall:'กล่องสูง', small:'กล่องเตี้ย'}], size:['ขนาดกล่อง','sel',{std:'มาตรฐาน', mix:'สุ่มเตี้ย/สูง', small:'เตี้ย', tall:'สูง'}], side:['ทิศหมุน','sel',{1:'ตามเข็มนาฬิกา', 3:'ทวนเข็มนาฬิกา'}], yl:['คอยล์ดันออกซ้าย','bind'], yr:['คอยล์ดันออกขวา','bind'], m:['มอเตอร์บนแผง','bind'], y:['คอยล์/โซลินอยด์บนแผง','bind'],
   s:['เซนเซอร์บนแผง','bind'], lg:['หลอด/อุปกรณ์ (เขียว)','bind'], ly:['หลอด/อุปกรณ์ (เหลือง)','bind'], lr:['หลอด/อุปกรณ์ (แดง)','bind'], tk:['ถังน้ำบนแผง','bind'],
   ag:['มอเตอร์ใบกวน (ถ้ามี)','bind'], lo:['ลิมิตสวิตช์เปิดสุด/ชั้นล่าง','bind'], lc:['ลิมิตสวิตช์ปิดสุด','bind'], b1:['ปุ่มที่ 1 บนแผง','bind'], b2:['ปุ่มที่ 2 บนแผง','bind'], b3:['ปุ่มที่ 3 บนแผง','bind'],
   fl:['จำนวนชั้น (2–4)','num'], fh:['ความสูงต่อชั้น (m)','num'], l1:['ลิมิตสวิตช์ชั้น 1','bind'], l2:['ลิมิตสวิตช์ชั้น 2','bind'], l3:['ลิมิตสวิตช์ชั้น 3','bind'], l4:['ลิมิตสวิตช์ชั้น 4','bind'],
   dr:['สัญญาณประตูเปิด (หลอด/คอยล์)','bind']};
-const FXS = {boxes:[], rt:{}, auto:true, seed:7, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}};
+const FXS = {boxes:[], rt:{}, auto:true, seed:7, force:{}, val:{}, press:{}, bus:null, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}};
 function facItem(k, x, z, r, p){ return Object.assign({k, x, z, r:r || 0}, clone(FKIND[k].d), p || {}); }
 function facPreset(name){
   const I = facItem;
@@ -8732,12 +8757,29 @@ function facPreset(name){
     fan: {btn:['START','STOP'], items:[I('fan',2,0,0,{m:'M1'}), I('cab',0,-1.6,0), I('station',0.8,-1.5,0), I('beacon',0,-1.1,0,{lg:'M1'})]},
     traffic: {btn:[], items:[I('traffic',2,0,2,{lr:'D1',ly:'D2',lg:'D3'})]},
     empty: {btn:['START','STOP'], items:[]},
+    // โรงงาน I/O: เซนเซอร์/ตัวขับต่อ PLC ผ่านแท็ก (io) ไม่ต้องลากสาย
+    io_ab: {plc:'PLC1', btn:[], items:[I('emit',0.3,0,0,{every:3, metal:0, io:{emit:'Q1'}}), I('conv',2.75,0,0,{len:5.5, m:'', io:{run:'Q0'}}),
+      I('photo',0.9,-0.45,1,{s:'', io:{det:'I2'}}), I('photo',4.9,-0.45,1,{s:'', io:{det:'I3'}}), I('bin',6.05,0,0,{want:'any', io:{count:'D0'}}),
+      I('station',0.2,-1.3,0,{io:{b1:'I0', b2:'I1'}}), I('light',-0.7,1.2,0,{lg:'', lr:'', io:{g:'Q2', r:'Q3'}}), I('disp',6.05,-1.1,1,{io:{val:'D1'}}), I('cab',-0.9,2.0,0)]},
+    io_height: {plc:'PLC1', btn:[], items:[I('emit',0.3,0,0,{every:4, metal:0, size:'mix', io:{emit:'Q5'}}), I('conv',1.5,0,0,{len:3, m:'', io:{run:'Q0'}}),
+      I('height',2.7,0,0,{io:{lo:'I2', hi:'I3', mm:'D10'}}), I('turn',3.45,0,0,{io:{turn:'Q1', fwd:'Q2', det:'I4', at0:'I5', at90:'I6'}}),
+      I('conv',5.4,0,0,{len:3, m:'', io:{run:'Q3'}}), I('bin',7.45,0,0,{want:'small', io:{count:'D0'}}),
+      I('conv',3.45,1.95,1,{len:3, m:'', io:{run:'Q4'}}), I('bin',3.45,4.0,0,{want:'tall', io:{count:'D1'}}),
+      I('station',0.2,-1.3,0,{io:{b1:'I0', b2:'I1'}}), I('light',-0.7,1.2,0,{lg:'', lr:'', io:{g:'Q6'}}), I('disp',7.45,-1.1,1,{io:{val:'D0'}}), I('disp',4.6,4.0,1,{io:{val:'D1'}}), I('cab',-0.9,2.0,0)]},
+    io_wheel: {plc:'PLC1', btn:[], items:[I('emit',0.3,0,0,{every:4, metal:50, io:{emit:'Q4'}}), I('conv',1.5,0,0,{len:3, m:'', io:{run:'Q0'}}),
+      I('prox',2.2,0,0,{s:'', io:{det:'I2'}}), I('sorter',3.45,0,0,{io:{run:'Q1', left:'Q2', det:'I3'}}),
+      I('conv',5.4,0,0,{len:3, m:'', io:{run:'Q3'}}), I('bin',7.45,0,0,{want:'other', io:{count:'D1'}}),
+      I('conv',3.45,-1.7,3,{len:2.5, m:'', io:{run:'Q5'}}), I('bin',3.45,-3.5,0,{want:'metal', io:{count:'D0'}}),
+      I('station',0.2,-1.3,0,{io:{b1:'I0', b2:'I1'}}), I('light',-0.7,1.2,0,{lg:'', lr:'', io:{g:'Q6'}}), I('disp',4.6,-3.5,1,{io:{val:'D0'}}), I('disp',7.45,-1.1,1,{io:{val:'D1'}}), I('cab',-0.9,2.0,0)]},
+    io_bench: {plc:'PLC1', btn:[], items:[I('emit',0.3,0,0,{every:3, size:'mix', io:{emit:'Q1'}}), I('conv',2,0,0,{len:4, m:'', io:{run:'Q0'}}),
+      I('photo',1.2,-0.45,1,{s:'', io:{det:'I2'}}), I('photo',3.4,-0.45,1,{s:'', io:{det:'I3'}}), I('bin',4.55,0,0,{want:'any', io:{count:'D0'}}),
+      I('station',0.2,-1.3,0,{io:{b1:'I0', b2:'I1'}}), I('light',-0.7,1.2,0,{lg:'', lr:'', io:{g:'Q2', r:'Q3'}}), I('cab',-0.9,2.0,0)]},
   }[name] || {btn:[], items:[]};
   P.items.forEach((it, n) => { it.id = n + 1; });
   return P;
 }
-const FPRE = {sort:'คัดแยกชิ้นงานโลหะ', seq:'สายพาน 2 ช่วง (สตาร์ทตามลำดับ)', pick:'แขนหยิบวางปลายสายพาน', lift:'ลิฟต์ + สายพาน 2 ระดับ + ทางลาด', elev:'ลิฟต์โดยสาร 3 ชั้น', tank:'สถานีสูบน้ำ', gate:'ประตูเลื่อนอัตโนมัติ', fan:'มอเตอร์ขับพัดลม', traffic:'ไฟจราจร', empty:'ฉากว่าง'};
-function facReset(){ Object.assign(FXS, {boxes:[], rt:{}, t:0, seed:7, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}}); }
+const FPRE = {sort:'คัดแยกชิ้นงานโลหะ', seq:'สายพาน 2 ช่วง (สตาร์ทตามลำดับ)', pick:'แขนหยิบวางปลายสายพาน', lift:'ลิฟต์ + สายพาน 2 ระดับ + ทางลาด', elev:'ลิฟต์โดยสาร 3 ชั้น', tank:'สถานีสูบน้ำ', gate:'ประตูเลื่อนอัตโนมัติ', fan:'มอเตอร์ขับพัดลม', traffic:'ไฟจราจร', empty:'ฉากว่าง', io_ab:'I/O: ลำเลียงจาก A ไป B', io_height:'I/O: คัดตามความสูง (โต๊ะหมุน)', io_wheel:'I/O: คัดโลหะ (ล้อป๊อปอัป)', io_bench:'I/O: โต๊ะฝึกว่าง'};
+function facReset(){ Object.assign(FXS, {boxes:[], rt:{}, t:0, seed:7, force:{}, val:{}, press:{}, bus:null, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}}); }
 function facRnd(){ FXS.seed = (FXS.seed*1103515245 + 12345) & 0x7fffffff; return FXS.seed/0x7fffffff; }
 const fcomp = n => n ? S.comps.find(c => c.n === n) : null;
 // อุปกรณ์บนแผง "ทำงานอยู่" หรือไม่: หลอด, LED, คอยล์, มอเตอร์ ฯลฯ
@@ -8758,8 +8800,10 @@ const fLoc = (i, x, z) => { const d = FDIR[i.r & 3], dx = x - i.x, dz = z - i.z;
 const fWorld = (i, a, b) => { const d = FDIR[i.r & 3]; return [i.x + a*d[0] - b*d[1], i.z + a*d[1] + b*d[0]]; };
 function facSpawn(metal, em){
   em = em || (S.fac && S.fac.items.find(i => i.k === 'emit')); if (!em) return;
-  FXS.boxes.push({x:em.x, y:fH(em) + FAC.bs/2, z:em.z, metal:!!metal, vx:0, vz:0, vy:0, fall:false, yaw:(facRnd() - 0.5)*0.2, tilt:0, w:0});
+  const sz = em.size === 'mix' ? (facRnd() < 0.5 ? BOX_H.small : BOX_H.tall) : BOX_H[em.size] || BOX_H.std;
+  FXS.boxes.push({x:em.x, y:fH(em) + sz/2, z:em.z, hh:sz, metal:!!metal, vx:0, vz:0, vy:0, fall:false, yaw:(facRnd() - 0.5)*0.2, tilt:0, w:0});
 }
+const BOX_H = {std:FAC.bs, small:0.2, tall:0.45};
 const fH = i => i.h ?? FAC.H;
 const fLen = i => i.k === 'lift' ? 0.9 : i.len;
 // ความสูงผิวบนของตัวพา ณ ตำแหน่ง a ตามแนวยาว (สายพานลาดเอียง: h → h2, ลิฟต์: ตามตำแหน่งแท่น)
@@ -8769,65 +8813,168 @@ function facSurf(i, a){
   return fH(i);
 }
 // ตัวพาที่อยู่ใต้กล่อง (ต้องอยู่ระดับเดียวกับกล่อง ยกเว้น any = ไม่สนความสูง); คืน [ตัวพา, ความสูงจุดกึ่งกลางกล่อง, a]
+// โต๊ะหมุน/ตัวคัดแยกมาก่อน เมื่อกล่องอยู่เหนือพื้นที่ของมัน
 function facCarrier(b, any){
-  for (const i of S.fac.items) if (i.k === 'conv' || i.k === 'roller' || i.k === 'lift'){
-    const [a, c] = fLoc(i, b.x, b.z);
-    if (Math.abs(a) > fLen(i)/2 + 0.05 || Math.abs(c) > 0.32) continue;
-    const y = facSurf(i, a) + FAC.bs/2;
-    if (any || Math.abs(b.y - y) < 0.2) return [i, y, a];
-  }
+  const hv = (b.hh || FAC.bs)/2;
+  const at = (i, half, wide) => { const [a, c] = fLoc(i, b.x, b.z); if (Math.abs(a) > half || Math.abs(c) > wide) return null;
+    const y = facSurf(i, a) + hv; return any || Math.abs(b.y - y) < 0.2 ? [i, y, a] : null; };
+  let r;
+  for (const i of S.fac.items) if ((i.k === 'turn' || i.k === 'sorter') && (r = at(i, 0.45, 0.45))) return r;
+  for (const i of S.fac.items) if ((i.k === 'conv' || i.k === 'roller' || i.k === 'lift') && (r = at(i, fLen(i)/2 + 0.05, 0.32))) return r;
   return null;
 }
-const facSpeed = i => i.k === 'roller' ? 0.7 : i.k === 'lift' ? (frt(i).dv || 0) : frt(i).v;
-const fNear = (i, b) => Math.abs(b.y - (fH(i) + FAC.bs/2)) < 0.3;
+const turnSign = i => String(i.side) === '3' ? -1 : 1;
+// ทิศตามแนวลูกกลิ้งของโต๊ะหมุน ณ มุมปัจจุบัน
+function turnAxis(i){ const d = FDIR[i.r & 3], a = frt(i).ang*turnSign(i), c = Math.cos(a), s = Math.sin(a); return [d[0]*c - d[1]*s, d[0]*s + d[1]*c]; }
+// ความเร็วที่ตัวพาส่งให้กล่อง [vx, vz]
+function facVel(i, b){
+  const rt = frt(i), d = FDIR[i.r & 3];
+  if (i.k === 'turn'){ const u = turnAxis(i); return [u[0]*rt.v, u[1]*rt.v]; }
+  if (i.k === 'sorter'){ const [a] = fLoc(i, b.x, b.z), side = (rt.R ? 1 : 0) - (rt.L ? 1 : 0);
+    if (side && Math.abs(a) < 0.05) return [-d[1]*side*0.6, d[0]*side*0.6];
+    return [d[0]*rt.v, d[1]*rt.v]; }
+  const v = i.k === 'lift' ? (rt.dv || 0) : rt.v;
+  return [d[0]*v, d[1]*v];
+}
+const fNear = (i, b) => Math.abs(b.y - (b.hh || FAC.bs)/2 - fH(i)) < 0.3;
 const ROBOT = [0, 0.35, 0.15, 0.35, 0.7, 0.35, 0.15, 0.35, 0.7];     // เวลาแต่ละจังหวะ: ลง จับ ขึ้น เคลื่อน ลง ปล่อย ขึ้น กลับ
+
+/* ---------- โรงงาน I/O: แท็กเซนเซอร์/ตัวขับต่อ PLC ตรง (item.io = {แท็ก: ที่อยู่}) ----------
+   'in' เซนเซอร์ → บิต I/M · 'out' บิต Q/M → ตัวขับ · 'num' ค่าเซนเซอร์ → D · 'disp' D → จอในฉาก
+   item.fail = {แท็ก: 'off'|'on'} อุปกรณ์เสียค้าง (บันทึก) · FXS.force['id.แท็ก'] = 0|1 บังคับค่า (ไม่บันทึก) */
+const FTAG = {
+  conv:[['run','out','เดินสายพาน'],['rev','out','ถอยหลัง']],
+  roller:[['run','out','หมุนลูกกลิ้ง']],
+  emit:[['emit','out','ปล่อยชิ้นงาน (ขณะสายพานวิ่ง)']],
+  bin:[['count','num','จำนวนชิ้นในถัง']],
+  push:[['ext','out','ดันออก'],['back','in','ก้านอยู่สุดหลัง'],['front','in','ก้านอยู่สุดหน้า']],
+  stop:[['pass','out','ลดตัวกั้น (เปิดทาง)']],
+  photo:[['det','in','ตัดลำแสง']],
+  prox:[['det','in','พบโลหะ']],
+  height:[['lo','in','มีชิ้นงานผ่าน'],['hi','in','ชิ้นงานสูง'],['mm','num','ความสูง (mm)']],
+  turn:[['turn','out','หมุนโต๊ะไป 90°'],['fwd','out','ลูกกลิ้งเดินหน้า'],['rev','out','ลูกกลิ้งถอยหลัง'],['det','in','ชิ้นงานอยู่กลางโต๊ะ'],['at0','in','โต๊ะอยู่ 0°'],['at90','in','โต๊ะอยู่ 90°']],
+  sorter:[['run','out','เดินตรง'],['left','out','ดันออกซ้าย'],['right','out','ดันออกขวา'],['det','in','ชิ้นงานบนชุดคัด']],
+  robot:[['go','out','เริ่มหยิบวาง'],['rdy','in','แขนพร้อม']],
+  lift:[['up','out','เลื่อนขึ้น'],['dn','out','เลื่อนลง'],['lo','in','อยู่ชั้นล่าง'],['hi','in','อยู่ชั้นบน'],['part','in','มีชิ้นงานบนแท่น']],
+  elev:[['up','out','ขึ้น'],['dn','out','ลง'],['door','out','เปิดประตู'],['f1','in','ถึงชั้น 1'],['f2','in','ถึงชั้น 2'],['f3','in','ถึงชั้น 3'],['f4','in','ถึงชั้น 4']],
+  gate:[['open','out','เปิดประตู'],['close','out','ปิดประตู'],['opened','in','เปิดสุด'],['closed','in','ปิดสุด']],
+  station:[['b1','in','ปุ่มที่ 1'],['b2','in','ปุ่มที่ 2'],['b3','in','ปุ่มที่ 3']],
+  light:[['g','out','ไฟเขียว'],['r','out','ไฟแดง']],
+  beacon:[['on','out','ไฟหมุน']],
+  traffic:[['r','out','ไฟแดง'],['y','out','ไฟเหลือง'],['g','out','ไฟเขียว']],
+  fan:[['run','out','เดินพัดลม']],
+  tank:[['lvl','num','ระดับน้ำ (%)']],
+  disp:[['val','disp','ค่าที่แสดง']],
+};
+const stationLabel = (i, t) => i[t] || {b1:'START', b2:'STOP', b3:'RESET'}[t];
+const stationNC = (i, t) => /STOP|หยุด|EMG/i.test(stationLabel(i, t));       // ปุ่มหยุดเป็น NC เหมือนงานจริง
+const fioPlc = () => { if (!S.fac) return null; const c = fcomp(S.fac.plc); return c && c.t === 'plc' ? c : S.comps.find(x => x.t === 'plc') || null; };
+const fioAddr = (i, t) => { const a = i.io && i.io[t]; return a ? String(a).toUpperCase() : ''; };
+function fioBit(a){ const p = fioPlc(); return p && p._img && parseAddr(a) ? getA(p._img, a) : 0; }
+// คำสั่งตัวขับ: null = ไม่ได้ต่อแท็ก (ใช้การผูกกับอุปกรณ์บนแผงตามเดิม) · เสียค้างชนะคำสั่ง
+function fout(i, t){
+  const k = i.id + '.' + t, a = fioAddr(i, t), fail = i.fail && i.fail[t];
+  let v = k in FXS.force ? FXS.force[k] : a ? fioBit(a) : null;
+  if (fail) v = fail === 'on' ? 1 : 0;
+  if (v != null) FXS.val[k] = v; else delete FXS.val[k];
+  return v;
+}
+const fcmd = (i, t, panel) => { const v = fout(i, t); return v == null ? !!panel : !!v; };
+const fon = (i, t, name) => fcmd(i, t, name && flit(name));
+// ค่าเซนเซอร์: บังคับค่า > เสียค้าง > ค่าจริง · ส่งเข้า PLC ถ้าต่อแท็กไว้
+function fin(i, t, real){
+  const k = i.id + '.' + t, fail = i.fail && i.fail[t], a = fioAddr(i, t);
+  const v = k in FXS.force ? FXS.force[k] : fail ? (fail === 'on' ? 1 : 0) : real ? 1 : 0;
+  FXS.val[k] = v;
+  if (a && FXS.bus) FXS.bus.I[a] = FXS.bus.I[a] || v;
+  return v;
+}
+function fnum(i, t, x){ const k = i.id + '.' + t, a = fioAddr(i, t), v = Math.max(0, Math.round(x)); FXS.val[k] = v; if (a && FXS.bus) FXS.bus.D[a] = v; }
+// เรียกจาก plcScan หลังอ่านขั้วอินพุต
+function fioIn(p, img){ const f = p._fio; if (!f) return;
+  for (const a in f.I){ const q = parseAddr(a); if (!q || (q.k !== 'I' && q.k !== 'M') ) continue; if (q.k === 'I') img.I[q.n] = f.I[a] || (q.n < 8 ? img.I[q.n] : 0); else img.M[q.n] = f.I[a]; }
+  for (const a in f.D) setD(img, a, f.D[a]); }
+function fioClear(){ for (const c of S.comps) if (c.t === 'plc') c._fio = null; }
+// ค่าที่จอในฉากแสดง
+function fioDisp(i){ const p = fioPlc(), a = fioAddr(i, 'val'); return p && p._img && isNumA(a) ? numA(p._img, a) : null; }
+// กดปุ่มแท็กบนแท่นปุ่มกด (ค้างอย่างน้อย 0.2 s ให้ PLC สแกนทัน)
+function fioPress(i, t){
+  const k = i.id + '.' + t, t0 = performance.now(); FXS.press[k] = 1;
+  const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    setTimeout(() => { delete FXS.press[k]; }, Math.max(0, 200 - (performance.now() - t0))); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+
 function facStep(dt){
   const f = S.fac; if (!f || dt <= 0) return;
   const st = FXS, h = FAC.bs/2;
   st.t = (st.t || 0) + dt;
+  st.bus = {I:{}, D:{}}; fioClear();
+  const lim = (n, on) => { const c = fcomp(n); if (c && 'act' in c && !!c.act !== on){ c.act = on; needSolve = true; } };
+  const det = (n, on) => { const c = fcomp(n); if (c && 'det' in c && !!c.det !== on){ c.det = on; needSolve = true; } };
+  const onTop = (i, wide) => st.boxes.filter(b => !b.fall && !b.held && fNear(i, b) && Math.abs(b.x - i.x) < wide && Math.abs(b.z - i.z) < wide);
   for (const i of f.items){
     const rt = frt(i);
     if (i.k === 'conv'){
       // เกียร์มอเตอร์สายพาน: เร่งตามมอเตอร์ แต่หยุดเร็ว (≈ 0.25 s) เมื่อตัดไฟ
-      const m = fcomp(i.m), tg = m && m._run ? (i.spd || 0.5)*(m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0;
+      const run = fout(i, 'run'), rev = fout(i, 'rev'), m = fcomp(i.m);
+      const tg = run != null || rev != null ? (i.spd || 0.5)*((run ? 1 : 0) - (rev ? 1 : 0))
+        : m && m._run ? (i.spd || 0.5)*(m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0;
       rt.v = tg !== 0 ? tg : rt.v - Math.sign(rt.v)*Math.min(Math.abs(rt.v), (i.spd || 0.5)*dt/0.25);
       rt.o += rt.v*dt;
     }
-    else if (i.k === 'push' || i.k === 'stop'){ const c = fcomp(i.y), tg = c && c._on ? 1 : 0, d = tg - rt.p; rt.p += Math.sign(d)*Math.min(Math.abs(d), dt/(i.k === 'push' ? 0.35 : 0.2)); }
-    else if (i.k === 'fan'){ const m = fcomp(i.m); rt.ang += (m ? (m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0)*dt*22; }
-    else if (i.k === 'tank'){ const m = fcomp(i.ag); rt.ang += (m ? (m._sp || 0) : 0)*dt*6; }
-    else if (i.k === 'beacon'){ if (flit(i.lg)) rt.ang += dt*7; }
-    else if (i.k === 'emit' && st.auto){
-      const cr = facCarrier({x:i.x, z:i.z, y:fH(i) + FAC.bs/2}), car = cr && cr[0];
-      if (car && Math.abs(facSpeed(car)) > 0.05){ rt.t += dt;
-        if (rt.t >= i.every && !st.boxes.some(b => !b.fall && Math.hypot(b.x - i.x, b.z - i.z) < 0.45)){ rt.t = 0; facSpawn(facRnd()*100 < i.metal, i); } }
+    else if (i.k === 'roller'){ const run = fout(i, 'run'); rt.v = run == null || run ? 0.7 : 0; }
+    else if (i.k === 'push' || i.k === 'stop'){ const c = fcomp(i.y); rt.on = fcmd(i, i.k === 'push' ? 'ext' : 'pass', c && c._on);
+      const d = (rt.on ? 1 : 0) - rt.p; rt.p += Math.sign(d)*Math.min(Math.abs(d), dt/(i.k === 'push' ? 0.35 : 0.2));
+      if (i.k === 'push'){ fin(i, 'back', rt.p <= 0.02); fin(i, 'front', rt.p >= 0.98); } }
+    else if (i.k === 'fan'){ const m = fcomp(i.m), v = fout(i, 'run'); rt.v = v != null ? (v ? 1 : 0) : m ? (m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0; rt.ang += rt.v*dt*22; }
+    else if (i.k === 'tank'){ const m = fcomp(i.ag); rt.ang += (m ? (m._sp || 0) : 0)*dt*6; const tk = fcomp(i.tk); fnum(i, 'lvl', tk ? tk.lvl || 0 : 0); }
+    else if (i.k === 'beacon'){ if (fon(i, 'on', i.lg)) rt.ang += dt*7; }
+    else if (i.k === 'emit'){
+      const tag = fout(i, 'emit');
+      if (tag != null ? tag : st.auto){
+        const cr = facCarrier({x:i.x, z:i.z, y:fH(i) + FAC.bs/2}), car = cr && cr[0];
+        if (car && Math.hypot(...facVel(car, {x:i.x, z:i.z})) > 0.05){ rt.t += dt;
+          if (rt.t >= i.every && !st.boxes.some(b => !b.fall && Math.hypot(b.x - i.x, b.z - i.z) < 0.45)){ rt.t = 0; facSpawn(facRnd()*100 < i.metal, i); } } }
+    } else if (i.k === 'turn'){
+      const c = fcomp(i.y), m = fcomp(i.m), sg = turnSign(i);
+      const tg = fcmd(i, 'turn', c && c._on) ? Math.PI/2 : 0, prev = rt.ang;
+      rt.ang += Math.sign(tg - rt.ang)*Math.min(Math.abs(tg - rt.ang), dt*(Math.PI/2)/0.8);
+      const da = (rt.ang - prev)*sg;
+      if (da){ const cs = Math.cos(da), sn = Math.sin(da);          // ชิ้นงานบนโต๊ะหมุนตาม
+        for (const b of onTop(i, 0.45)){ const dx = b.x - i.x, dz = b.z - i.z; b.x = i.x + dx*cs - dz*sn; b.z = i.z + dx*sn + dz*cs; b.yaw -= da; } }
+      const fw = fcmd(i, 'fwd', m && m._run && m._dir > 0), rv = fcmd(i, 'rev', m && m._run && m._dir < 0);
+      rt.v = ((fw ? 1 : 0) - (rv ? 1 : 0))*0.6; rt.o += rt.v*dt;
+    } else if (i.k === 'sorter'){
+      const m = fcomp(i.m), l = fcomp(i.yl), r = fcomp(i.yr);
+      rt.v = fcmd(i, 'run', m && m._run) ? 0.6 : 0; rt.L = fcmd(i, 'left', l && l._on); rt.R = fcmd(i, 'right', r && r._on);
+      rt.o += rt.v*dt; const up = rt.L || rt.R ? 1 : 0; rt.p += Math.sign(up - rt.p)*Math.min(Math.abs(up - rt.p), dt/0.15);
     } else if (i.k === 'lift'){
-      // ลิฟต์: คอยล์ขึ้น/ลง เลื่อนแท่น 0.5 m/s; สุดทางกดลิมิตสวิตช์; สายพานบนแท่นดึงกล่องเข้ากลาง (ชั้นล่าง) และส่งออก (ชั้นบน) เอง
-      const up = fcomp(i.yu), dn = fcomp(i.yd), v = (up && up._on ? 1 : 0) - (dn && dn._on ? 1 : 0), span = Math.max(0.2, (i.h2 ?? 2) - fH(i));
-      rt.p = Math.max(0, Math.min(1, rt.p + v*0.5*dt/span));
-      const lim = (n, on) => { const c = fcomp(n); if (c && 'act' in c && !!c.act !== on){ c.act = on; needSolve = true; } };
-      lim(i.lo, rt.p <= 0.005); lim(i.hi, rt.p >= 0.995);
+      // ลิฟต์: คอยล์ขึ้น/ลง เลื่อนแท่น 0.5 m/s; สุดทางกดลิมิตสวิตช์; สายพานบนแท่นดึงกล่องเข้ากลาง (ชั้นล่าง) และส่งออก (ชั้นบน)
+      const up = fcomp(i.yu), dn = fcomp(i.yd), v = (fcmd(i, 'up', up && up._on) ? 1 : 0) - (fcmd(i, 'dn', dn && dn._on) ? 1 : 0), span = Math.max(0.2, (i.h2 ?? 2) - fH(i));
+      rt.mv = v; rt.p = Math.max(0, Math.min(1, rt.p + v*0.5*dt/span));
+      lim(i.lo, !!fin(i, 'lo', rt.p <= 0.005)); lim(i.hi, !!fin(i, 'hi', rt.p >= 0.995));
       const on = st.boxes.filter(b => { if (b.fall || b.held) return false; const cr = facCarrier(b); return cr && cr[0] === i; });     // กล่องที่แท่นรับไว้แล้ว
       rt.dv = rt.p >= 0.995 && on.length ? 0.5 : (rt.p <= 0.005 && on.some(b => fLoc(i, b.x, b.z)[0] < -0.02)) ? 0.5 : 0;
-      const sc = fcomp(i.s); if (sc && 'det' in sc && !!sc.det !== on.length > 0){ sc.det = on.length > 0; needSolve = true; }
+      det(i.s, !!fin(i, 'part', on.length > 0));
     } else if (i.k === 'elev'){
-      // ลิฟต์โดยสาร: มอเตอร์ 3 เฟสกลับทางหมุน → ขึ้น/ลง 0.5 m/s ที่ความเร็วพิกัด; ลิมิตสวิตช์ประจำชั้นทำงานเมื่อห้องโดยสารอยู่ในช่วง ±6 cm ของระดับชั้น
-      const m = fcomp(i.m), v = m && m._run ? (m._sp || 0)*(m._dir < 0 ? -1 : 1)*0.5 : 0, n = Math.max(2, Math.min(4, Math.round(i.fl || 3))), top = (n - 1)*i.fh;
+      // ลิฟต์โดยสาร: มอเตอร์ 3 เฟสกลับทางหมุน → ขึ้น/ลง 0.5 m/s ที่ความเร็วพิกัด; ลิมิตสวิตช์ประจำชั้นทำงานเมื่อห้องโดยสารอยู่ระดับชั้น
+      const up = fout(i, 'up'), dn = fout(i, 'dn'), m = fcomp(i.m), n = Math.max(2, Math.min(4, Math.round(i.fl || 3))), top = (n - 1)*i.fh;
+      const v = up != null || dn != null ? ((up ? 1 : 0) - (dn ? 1 : 0))*0.5 : m && m._run ? (m._sp || 0)*(m._dir < 0 ? -1 : 1)*0.5 : 0;
       rt.over = (v > 0.05 && rt.p >= top) || (v < -0.05 && rt.p <= 0);
       rt.p = Math.max(0, Math.min(top, rt.p + v*dt)); rt.v = v;
-      const lim = (nm, on) => { const c = fcomp(nm); if (c && 'act' in c && !!c.act !== on){ c.act = on; needSolve = true; } };
-      for (let k = 0; k < n; k++) lim(i['l' + (k + 1)], Math.abs(rt.p - k*i.fh) < 0.06);
-      const at = Math.abs(rt.p - Math.round(rt.p/i.fh)*i.fh) < 0.06, want = at && Math.abs(v) < 0.01 && flit(i.dr) ? 1 : 0;
+      for (let k = 0; k < n; k++) lim(i['l' + (k + 1)], !!fin(i, 'f' + (k + 1), Math.abs(rt.p - k*i.fh) < 0.06));
+      const at = Math.abs(rt.p - Math.round(rt.p/i.fh)*i.fh) < 0.06, want = at && Math.abs(v) < 0.01 && fon(i, 'door', i.dr) ? 1 : 0;
       rt.ang += Math.sign(want - rt.ang)*Math.min(Math.abs(want - rt.ang), dt/0.8);      // ประตูห้องโดยสาร 0–1
     } else if (i.k === 'gate'){
-      const m = fcomp(i.m), v = m && m._run ? (m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0;
+      const op = fout(i, 'open'), cl = fout(i, 'close'), m = fcomp(i.m);
+      const v = op != null || cl != null ? (op ? 1 : 0) - (cl ? 1 : 0) : m && m._run ? (m._sp || 0)*(m._dir < 0 ? -1 : 1) : 0;
       rt.over = (v > 0.2 && rt.p >= 1) || (v < -0.2 && rt.p <= 0);
-      rt.p = Math.max(0, Math.min(1, rt.p + v*dt/4));
-      const lim = (n, on) => { const c = fcomp(n); if (c && 'act' in c && !!c.act !== on){ c.act = on; needSolve = true; } };
-      lim(i.lo, rt.p >= 0.995); lim(i.lc, rt.p <= 0.005);
+      rt.p = Math.max(0, Math.min(1, rt.p + v*dt/4)); rt.v = v;
+      lim(i.lo, !!fin(i, 'opened', rt.p >= 0.995)); lim(i.lc, !!fin(i, 'closed', rt.p <= 0.005));
     } else if (i.k === 'robot'){
       // แขนหยิบวาง: เริ่มรอบเมื่อคอยล์เปลี่ยนจาก OFF → ON ขณะว่างและมีกล่องที่จุดหยิบ
-      const c = fcomp(i.y), on = !!(c && c._on), up = 1.55, dn = FAC.H + FAC.bs + 0.02;
+      const c = fcomp(i.y), on = fcmd(i, 'go', c && c._on), up = 1.55, bh = rt.box ? rt.box.hh || FAC.bs : FAC.bs, dn = FAC.H + bh + 0.02;
       if (rt.ph === 0 && on && !rt.last){
         const b = st.boxes.find(b2 => !b2.fall && !b2.held && Math.hypot(b2.x - i.x, b2.z - i.z) < 0.3);
         if (b){ rt.ph = 1; rt.t = 0; rt.box = b; }
@@ -8838,14 +8985,17 @@ function facStep(dt){
         else if (rt.ph === 4) rt.ca = 1.6*e; else if (rt.ph === 8) rt.ca = 1.6*(1 - e);
         if (rt.ph === 2 && rt.box) rt.box.held = true;
         if (rt.ph === 6 && rt.box){ rt.box.held = false; rt.box.vx = rt.box.vz = 0; rt.box = null; }
-        if (rt.box && rt.box.held){ const w = fWorld(i, rt.ca, 0); rt.box.x = w[0]; rt.box.z = w[1]; rt.box.y = rt.gy - FAC.bs/2 - 0.02; rt.box.yaw = 0; }
+        if (rt.box && rt.box.held){ const w = fWorld(i, rt.ca, 0); rt.box.x = w[0]; rt.box.z = w[1]; rt.box.y = rt.gy - bh/2 - 0.02; rt.box.yaw = 0; }
         if (u >= 1){ rt.ph = rt.ph === 8 ? 0 : rt.ph + 1; rt.t = 0; }
       }
-      const sc = fcomp(i.s), rdy = rt.ph === 0; if (sc && 'det' in sc && !!sc.det !== rdy){ sc.det = rdy; needSolve = true; }
+      det(i.s, !!fin(i, 'rdy', rt.ph === 0));
+    } else if (i.k === 'station'){
+      for (const t of ['b1','b2','b3']) if (fioAddr(i, t) || (i.fail && i.fail[t])) fin(i, t, stationNC(i, t) ? !FXS.press[i.id + '.' + t] : !!FXS.press[i.id + '.' + t]);
     }
   }
   // ตัวกั้นที่ยื่นอยู่ = สิ่งกีดขวาง
-  const obs = f.items.filter(i => i.k === 'stop' && frt(i).p < 0.5).map(i => ({x:i.x, z:i.z, y:fH(i) + FAC.bs/2, hx:(i.r & 1) ? 0.32 : 0.03, hz:(i.r & 1) ? 0.03 : 0.32}));
+  const obs = f.items.filter(i => i.k === 'stop' && frt(i).p < 0.5).map(i => ({x:i.x, z:i.z, y:fH(i), hx:(i.r & 1) ? 0.32 : 0.03, hz:(i.r & 1) ? 0.03 : 0.32}));
+  const foot = b => b.y - (b.hh || FAC.bs)/2;
   for (const b of st.boxes){
     if (b.held) continue;
     if (b.fall){
@@ -8855,8 +9005,9 @@ function facStep(dt){
       if (b.y < 0.3){ b.done = true;
         const bin = f.items.find(i => i.k === 'bin' && Math.abs(b.x - i.x) < 0.62 && Math.abs(b.z - i.z) < 0.62);
         if (!bin){ st.cnt.floor++; continue; }
-        const rt = frt(bin); b.metal ? rt.metal++ : rt.other++; rt.list.push(b.metal); if (rt.list.length > 18) rt.list.shift();
+        const rt = frt(bin), tall = (b.hh || FAC.bs) > 0.35; b.metal ? rt.metal++ : rt.other++; rt.list.push(b.metal); if (rt.list.length > 18) rt.list.shift();
         if (bin.want === 'other' && b.metal) st.cnt.miss++; else if (bin.want === 'metal' && !b.metal) st.cnt.wrong++;
+        else if ((bin.want === 'tall' && !tall) || (bin.want === 'small' && tall)) st.cnt.wrong++;
         else b.metal ? st.cnt.metal++ : st.cnt.other++;
       }
       continue;
@@ -8864,22 +9015,33 @@ function facStep(dt){
     const cr = facCarrier(b), car = cr && cr[0];
     if (!car){ b.fall = true; b.w = Math.hypot(b.vx, b.vz)*5; b.vx *= 0.8; b.vz *= 0.8; continue; }
     b.y = cr[1];
-    const d = FDIR[car.r & 3], v = facSpeed(car); b.vx = d[0]*v; b.vz = d[1]*v;
+    const [vx, vz] = facVel(car, b); b.vx = vx; b.vz = vz;
     const nx = b.x + b.vx*dt, nz = b.z + b.vz*dt, toward = o => (o.x - b.x)*b.vx + (o.z - b.z)*b.vz > 0;
-    const blocked = st.boxes.some(o => o !== b && !o.fall && !o.held && Math.abs(o.y - b.y) < 0.28 && Math.abs(nx - o.x) < 0.3 && Math.abs(nz - o.z) < 0.3 && toward(o))
-      || obs.some(o => Math.abs(b.y - o.y) < 0.3 && Math.abs(nx - o.x) < h + o.hx && Math.abs(nz - o.z) < h + o.hz && toward(o));
+    const blocked = st.boxes.some(o => o !== b && !o.fall && !o.held && Math.abs(foot(o) - foot(b)) < 0.25 && Math.abs(nx - o.x) < 0.3 && Math.abs(nz - o.z) < 0.3 && toward(o))
+      || obs.some(o => Math.abs(foot(b) - o.y) < 0.3 && Math.abs(nx - o.x) < h + o.hx && Math.abs(nz - o.z) < h + o.hz && toward(o));
     if (!blocked){ b.x = nx; b.z = nz; }
   }
   for (const i of f.items) if (i.k === 'push'){ const hd = 0.8*frt(i).p;
     for (const b of st.boxes){ if (b.fall || b.held || !fNear(i, b)) continue; const [a, c] = fLoc(i, b.x, b.z);
       if (Math.abs(c) < 0.25 + h && a > -0.1 && a < hd + h){ const w = fWorld(i, hd + h, c); b.x = w[0]; b.z = w[1]; } } }
   st.boxes = st.boxes.filter(b => !b.done);
-  for (const i of f.items) if (i.k === 'photo' || i.k === 'prox'){
-    const c = fcomp(i.s); if (!c || !('det' in c)) continue;
-    const on = st.boxes.some(b => { if (b.fall || b.held || !fNear(i, b)) return false; const [a, lat] = fLoc(i, b.x, b.z);
-      return i.k === 'photo' ? (a > -h && a < 0.9 + h && Math.abs(lat) < h) : (b.metal && Math.hypot(a, lat) < 0.13); });
-    if (!!c.det !== on){ c.det = on; needSolve = true; }
+  // เซนเซอร์อ่านตำแหน่งกล่องหลังเคลื่อนแล้ว
+  const near = i => st.boxes.filter(b => !b.fall && !b.held && fNear(i, b)).map(b => [b, ...fLoc(i, b.x, b.z)]);
+  for (const i of f.items){
+    if (i.k === 'photo' || i.k === 'prox'){
+      const on = near(i).some(([b, a, lat]) => i.k === 'photo' ? (a > -h && a < 0.9 + h && Math.abs(lat) < h) : (b.metal && Math.hypot(a, lat) < 0.13));
+      det(i.s, !!fin(i, 'det', on));
+    } else if (i.k === 'height'){
+      const under = near(i).filter(([, a, lat]) => Math.abs(a) < h && Math.abs(lat) < 0.35), top = Math.max(0, ...under.map(([b]) => b.hh || FAC.bs));
+      fin(i, 'lo', under.length > 0); det(i.s, !!fin(i, 'hi', top > 0.35)); fnum(i, 'mm', top*1000);
+    } else if (i.k === 'turn'){
+      fin(i, 'det', onTop(i, 0.1).length > 0); fin(i, 'at0', frt(i).ang < 0.02); fin(i, 'at90', frt(i).ang > Math.PI/2 - 0.02);
+    } else if (i.k === 'sorter'){
+      fin(i, 'det', near(i).some(([, a, lat]) => Math.abs(a) < 0.12 && Math.abs(lat) < 0.45));
+    } else if (i.k === 'bin') fnum(i, 'count', frt(i).metal + frt(i).other);
   }
+  const plc = fioPlc(); if (plc && (Object.keys(st.bus.I).length || Object.keys(st.bus.D).length)) plc._fio = st.bus;
+  st.bus = null;
 }
 
 /* ---------- ตัววาด WebGL ---------- */
@@ -9522,15 +9684,15 @@ function facScene(labs, cam){
           for (const a of [-(n/2 - 0.07), n/2 - 0.07]) C(a, surf(a) - 0.072, 0, 'b', 0.06, 0.58, [0.2,0.21,0.24], 0.15);
           const span = n - 0.3, steep = Math.abs(h2 - h1) > 0.05;
           for (let k = 0; k < Math.floor(span/0.4); k++) IB((((k*0.4 + rt.o) % span) + span) % span - span/2, steep ? 0.012 : 0.0015, 0, 0.03, steep ? 0.024 : 0.003, 0.56, [0.24,0.25,0.29]);
-          const am = n/2 - 0.07; gearmotor(am, surf(am) - 0.072, -0.47, m && m._run, rt.o*8);
+          const am = n/2 - 0.07; gearmotor(am, surf(am) - 0.072, -0.47, Math.abs(rt.v) > 0.02, rt.o*8);
           if (fx.hq){ const y = surf(am) - 0.072; tube([P(am, y + 0.13, -0.35), P(am - 0.14, y + 0.02, -0.33), P(am - 0.2, 0.3, -0.35), P(am - 0.22, 0.015, -0.42), P(am - 0.7, 0.012, -0.55)], 0.012, dk); }
-          lab(i.m || '—', am, surf(am) + 0.28, -0.6);
+          lab(i.m || fioAddr(i, 'run') || '—', am, surf(am) + 0.28, -0.6);
         } else for (let a = -n/2 + 0.07; a < n/2; a += 0.11) C(a, h1 - 0.038, 0, 'b', 0.036, 0.6, chrome, 0.6, {seg:10});
         const legs = n > 3 ? [-n/2 + 0.3, 0, n/2 - 0.3] : [-n/2 + 0.2, n/2 - 0.2];
         for (const a of legs){ const hh = surf(a) - 0.16; for (const b of [-0.31, 0.31]){ L(a, hh/2, b, 0.05, hh, 0.05, alu, false, 0.3); L(a, 0.012, b, 0.13, 0.024, 0.13, dk); }
           L(a, Math.min(0.22, hh*0.5), 0, 0.04, 0.04, 0.62, alu); if (hh > 1.3) L(a, hh*0.6, 0, 0.04, 0.04, 0.62, alu); }
       } break;
-      case 'lift': { const h1 = fH(i), h2 = i.h2 ?? 2, y = facSurf(i, 0), top = h2 + 0.75, up = fcomp(i.yu), dn = fcomp(i.yd), mv = (up && up._on ? 1 : 0) - (dn && dn._on ? 1 : 0);
+      case 'lift': { const h1 = fH(i), h2 = i.h2 ?? 2, y = facSurf(i, 0), top = h2 + 0.75, mv = rt.mv || 0;
         L(0, 0.03, 0, 1.1, 0.06, 1.3, dk);
         for (const b of [-0.56, 0.56]){ L(0, top/2, b, 0.12, top, 0.1, [0.9,0.72,0.1], false, 0.3); L(0.07, top/2, b, 0.02, top - 0.1, 0.04, dk); }
         L(0, top + 0.05, 0, 0.16, 0.1, 1.22, [0.9,0.72,0.1], false, 0.3);
@@ -9545,43 +9707,43 @@ function facScene(labs, cam){
       case 'emit': for (const a of [-0.25, 0.25]) for (const b of [-0.4, 0.4]) L(a, 0.9, b, 0.04, 1.8, 0.04, alu, false, 0.3);
         L(0, 1.8, 0, 0.6, 0.05, 0.9, yel); L(0, 1.5, 0.42, 0.56, 0.6, 0.02, [0.3,0.32,0.36]); L(0, 1.5, -0.42, 0.56, 0.6, 0.02, [0.3,0.32,0.36]); L(-0.27, 1.5, 0, 0.02, 0.6, 0.86, [0.3,0.32,0.36]);
         break;
-      case 'push': { const c = fcomp(i.y), hd = 0.8*rt.p, py = H + 0.16;
+      case 'push': { const hd = 0.8*rt.p, py = H + 0.16;
         C(-0.55, py, 0, 'a', 0.07, 0.6, alu, 0.6); L(-0.86, py, 0, 0.04, 0.18, 0.18, grey); L(-0.24, py, 0, 0.04, 0.18, 0.18, grey);
         C((hd - 0.24)/2, py, 0, 'a', 0.02, hd + 0.24, chrome, 0.9, {seg:8}); L(hd - 0.02, py, 0, 0.04, 0.26, 0.5, [0.85,0.3,0.12], false, 0.1);
         L(-0.55, (py - 0.07)/2, 0, 0.1, py - 0.07, 0.1, alu); L(-0.55, 0.012, 0, 0.22, 0.024, 0.22, dk);
-        L(-0.7, py + 0.085, 0, 0.05, 0.04, 0.05, c && c._on ? [0.3,1,0.45] : dk, c && c._on); lab(i.y || '—', -0.55, H + 0.55, 0);
+        L(-0.7, py + 0.085, 0, 0.05, 0.04, 0.05, rt.on ? [0.3,1,0.45] : dk, rt.on); lab(i.y || fioAddr(i, 'ext') || '—', -0.55, H + 0.55, 0);
         if (fx.hq){ L(-1.02, 0.09, 0.14, 0.22, 0.14, 0.13, alu, false, 0.55); L(-1.02, 0.19, 0.14, 0.1, 0.06, 0.09, blu, false, 0.4);
           for (const [a, sd] of [[-0.84, -1], [-0.27, 1]]) tube([P(a, py + 0.05, 0.07), P(a, py + 0.16, 0.13), P(a - 0.14, py - 0.1, 0.2), P(-1.02 + sd*0.06, 0.3, 0.19), P(-1.02 + sd*0.06, 0.16, 0.14)], 0.011, sd < 0 ? [0.1,0.35,0.8] : dk, 0.4);
           tube([P(-1.02, 0.08, 0.2), P(-1.05, 0.015, 0.36), P(-1.6, 0.012, 0.5)], 0.014, [0.1,0.35,0.8], 0.4); }
       } break;
-      case 'stop': { const c = fcomp(i.y), up = 1 - rt.p;
+      case 'stop': { const up = 1 - rt.p;
         C(0, H - 0.42, 0, 'y', 0.05, 0.3, alu, 0.6); C(0, H - 0.2 - 0.08*rt.p, 0, 'y', 0.018, 0.2, chrome, 0.9, {seg:8});
         L(0, H - 0.1 + 0.2*up, 0, 0.04, 0.2, 0.56, red, false, 0.1); L(0, 0.15, 0, 0.05, 0.3, 0.05, alu); L(0, 0.012, 0, 0.2, 0.024, 0.2, dk);
-        lab((i.y || '—') + (c && c._on ? ' (เปิดทาง)' : ''), 0, H + 0.42, 0);
+        lab((i.y || fioAddr(i, 'pass') || '—') + (rt.on ? ' (เปิดทาง)' : ''), 0, H + 0.42, 0);
       } break;
-      case 'robot': { const c = fcomp(i.y), gy = rt.gy, ca = rt.ca, top = 2.05;
+      case 'robot': { const gy = rt.gy, ca = rt.ca, top = 2.05;
         for (const a of [-0.75, 2.3]){ L(a, top/2, 0, 0.1, top, 0.1, alu, false, 0.3); L(a, 0.015, 0, 0.3, 0.03, 0.3, dk); }
         L(0.775, top, 0, 3.15, 0.12, 0.12, alu, false, 0.4); L(0.775, top + 0.07, 0, 3.0, 0.02, 0.05, dk);
         L(ca, top, 0, 0.26, 0.2, 0.22, blu, false, 0.3); C(ca, (top + gy)/2 + 0.1, 0, 'y', 0.035, top - gy + 0.2, chrome, 0.8, {seg:10});
         L(ca, gy + 0.03, 0, 0.36, 0.05, 0.12, grey); const op = rt.ph >= 2 && rt.ph <= 5 ? 0.155 : 0.2;
         for (const sg of [-1, 1]) L(ca + sg*op, gy - 0.1, 0, 0.02, 0.24, 0.1, dk);
         L(ca, top + 0.13, 0, 0.06, 0.06, 0.06, rt.ph ? [1,0.75,0.15] : [0.3,1,0.45], true);
-        lab((i.y || '—') + (rt.ph ? ' ทำงาน' : ' พร้อม'), 0.775, top + 0.35, 0);
+        lab((i.y || fioAddr(i, 'go') || '—') + (rt.ph ? ' ทำงาน' : ' พร้อม'), 0.775, top + 0.35, 0);
       } break;
-      case 'photo': { const c = fcomp(i.s);
+      case 'photo': { const c = fcomp(i.s), on = c ? !!c.det : !!FXS.val[i.id + '.det'];
         C(0, 0.55, 0, 'y', 0.02, 1.1, alu, 0.4, {seg:8}); L(0, H + 0.2, 0, 0.12, 0.09, 0.07, [0.95,0.5,0.1], false, 0.2); C(0.065, H + 0.2, 0, 'a', 0.02, 0.02, dk);
         C(0.9, 0.55, 0, 'y', 0.02, 1.1, alu, 0.4, {seg:8}); L(0.9, H + 0.2, 0, 0.02, 0.1, 0.08, [0.95,0.95,1], false, 0.8);
-        if (c && c._pw && !c.det) L(0.45, H + 0.2, 0, 0.84, 0.01, 0.01, [1,0.15,0.15], true);
-        L(0, H + 0.26, 0, 0.03, 0.02, 0.03, c && c.det ? [1,0.6,0.1] : [0.2,0.6,0.25], true);
-        lab((i.s || '—') + (c && c.det ? ' ●' : ''), 0, H + 0.52, 0);
+        if ((c ? c._pw : true) && !on) L(0.45, H + 0.2, 0, 0.84, 0.01, 0.01, [1,0.15,0.15], true);
+        L(0, H + 0.26, 0, 0.03, 0.02, 0.03, on ? [1,0.6,0.1] : [0.2,0.6,0.25], true);
+        lab((i.s || fioAddr(i, 'det') || '—') + (on ? ' ●' : ''), 0, H + 0.52, 0);
         if (fx.hq){ tube([P(-0.05, H + 0.17, -0.03), P(-0.02, H + 0.05, -0.05), P(-0.02, 0.012, -0.05)], 0.008, dk);
           tube([P(0.95, H + 0.17, -0.02), P(0.92, 0.2, -0.035), P(0.92, 0.012, -0.06)], 0.008, dk); }
       } break;
-      case 'prox': { const c = fcomp(i.s), on = c && c._pw && c.det;
+      case 'prox': { const c = fcomp(i.s), on = c ? !!(c._pw && c.det) : !!FXS.val[i.id + '.det'];
         C(-0.36, 0.85, -0.45, 'y', 0.025, 1.7, alu, 0.4, {seg:8}); L(-0.36, 0.012, -0.45, 0.18, 0.024, 0.18, dk);
         L(-0.18, 1.68, -0.45, 0.4, 0.04, 0.04, alu); L(0, 1.68, -0.22, 0.04, 0.04, 0.5, alu);
         C(0, 1.48, 0, 'y', 0.035, 0.34, [0.75,0.6,0.25], 0.7, {seg:10}); C(0, 1.3, 0, 'y', 0.036, 0.03, on ? [1,0.6,0.1] : [0.2,0.35,0.75], 0.2, {em:on});
-        lab((i.s || '—') + (c && c.det ? ' ●' : ''), 0, 1.95, 0);
+        lab((i.s || fioAddr(i, 'det') || '—') + (on ? ' ●' : ''), 0, 1.95, 0);
         if (fx.hq) tube([P(0, 1.65, 0), P(0, 1.72, -0.06), P(-0.18, 1.71, -0.43), P(-0.36, 1.7, -0.48), P(-0.37, 0.05, -0.48), P(-0.7, 0.012, -0.6)], 0.009, dk);
       } break;
       case 'bin': { const col = i.want === 'metal' ? [0.14,0.36,0.66] : i.want === 'other' ? [0.2,0.5,0.28] : [0.4,0.42,0.46];
@@ -9595,24 +9757,60 @@ function facScene(labs, cam){
       } break;
       case 'station': {
         C(0, 0.5, 0, 'y', 0.035, 1.0, alu, 0.4, {seg:10}); C(0, 0.012, 0, 'y', 0.14, 0.024, dk); L(0, 1.07, 0, 0.44, 0.14, 0.2, [0.86,0.74,0.12], false, 0.25);
-        [i.b1, i.b2, i.b3].forEach((n, k) => { const c = fcomp(n); if (!c) return;
-          const es = c.t === 'estop', dn = es ? c.act : (c.t === 'sw' ? c.on : c._pr);
-          const col = es ? [0.85,0.1,0.08] : ({green:[0.1,0.65,0.25], red:[0.85,0.12,0.1], yellow:[0.92,0.75,0.1], blue:[0.15,0.4,0.85], black:[0.12,0.12,0.14], white:[0.92,0.92,0.94]}[c.col] || [0.5,0.5,0.55]);
+        ['b1','b2','b3'].forEach((t, k) => { const tag = fioAddr(i, t), c = tag ? null : fcomp(i[t]); if (!tag && !c) return;
+          const n = tag ? stationLabel(i, t) : i[t], es = !!c && c.t === 'estop', dn = tag ? !!FXS.press[i.id + '.' + t] : es ? c.act : (c.t === 'sw' ? c.on : c._pr);
+          const col = tag ? (stationNC(i, t) ? [0.85,0.12,0.1] : k === 0 ? [0.1,0.65,0.25] : [0.92,0.75,0.1]) : es ? [0.85,0.1,0.08] : ({green:[0.1,0.65,0.25], red:[0.85,0.12,0.1], yellow:[0.92,0.75,0.1], blue:[0.15,0.4,0.85], black:[0.12,0.12,0.14], white:[0.92,0.92,0.94]}[c.col] || [0.5,0.5,0.55]);
           const a = -0.14 + k*0.14, y = 1.14 + (dn ? 0.005 : 0.02);
           C(a, 1.142, 0, 'y', es ? 0.05 : 0.04, 0.006, es ? yel : chrome, 0.6); C(a, y, 0, 'y', es ? 0.045 : 0.03, es ? 0.05 : 0.03, col, 0.35, {seg:12});
-          const w = P(a, 1.18, 0); fx.btns.push({c, x:w[0], y:w[1], z:w[2]}); lab(n, a, 1.3 + (k % 2)*0.1, 0); });
+          const w = P(a, 1.18, 0); fx.btns.push({c, tag:tag ? [i, t] : null, x:w[0], y:w[1], z:w[2]}); lab(n, a, 1.3 + (k % 2)*0.1, 0); });
       } break;
       case 'light': { C(0, 0.9, 0, 'y', 0.022, 1.8, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.09, 0.024, dk);
-        const r2 = flit(i.lr), g2 = flit(i.lg); if (r2) glow(P(0, 2.01, 0), [0.75,0.1,0.06], 0.3); if (g2) glow(P(0, 1.88, 0), [0.08,0.7,0.2], 0.3); C(0, 2.01, 0, 'y', 0.06, 0.12, r2 ? [1,0.22,0.16] : [0.42,0.1,0.08], 0.5, {em:r2}); C(0, 1.88, 0, 'y', 0.06, 0.12, g2 ? [0.25,1,0.4] : [0.08,0.33,0.14], 0.5, {em:g2}); C(0, 2.09, 0, 'y', 0.062, 0.03, dk);
+        const r2 = fon(i, 'r', i.lr), g2 = fon(i, 'g', i.lg); if (r2) glow(P(0, 2.01, 0), [0.75,0.1,0.06], 0.3); if (g2) glow(P(0, 1.88, 0), [0.08,0.7,0.2], 0.3); C(0, 2.01, 0, 'y', 0.06, 0.12, r2 ? [1,0.22,0.16] : [0.42,0.1,0.08], 0.5, {em:r2}); C(0, 1.88, 0, 'y', 0.06, 0.12, g2 ? [0.25,1,0.4] : [0.08,0.33,0.14], 0.5, {em:g2}); C(0, 2.09, 0, 'y', 0.062, 0.03, dk);
       } break;
-      case 'beacon': { const on = flit(i.lg); C(0, 0.95, 0, 'y', 0.022, 1.9, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.09, 0.024, dk); C(0, 1.93, 0, 'y', 0.075, 0.05, dk);
+      case 'beacon': { const on = fon(i, 'on', i.lg); C(0, 0.95, 0, 'y', 0.022, 1.9, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.09, 0.024, dk); C(0, 1.93, 0, 'y', 0.075, 0.05, dk);
         C(0, 2.03, 0, 'y', 0.065, 0.15, on ? [1,0.6,0.08] : [0.55,0.3,0.05], 0.6, {em:on && Math.sin(rt.ang) > -0.3});
         if (on) glow(P(0, 2.03, 0), Math.sin(rt.ang) > -0.3 ? [0.85,0.45,0.02] : [0.35,0.18,0.01], 0.5);
         if (on) obox(P(0, 2.03, 0), [0.2*Math.cos(rt.ang), 0, 0.2*Math.sin(rt.ang)], [0, 0.03, 0], [-0.012*Math.sin(rt.ang), 0, 0.012*Math.cos(rt.ang)], [1,0.85,0.35], 0, true);
       } break;
       case 'traffic': { C(0, 1.1, 0, 'y', 0.04, 2.2, grey, 0.3, {seg:10}); C(0, 0.02, 0, 'y', 0.16, 0.04, dk); L(0.04, 2.55, 0, 0.2, 0.86, 0.3, dk, false, 0.15);
-        [[i.lr, [1,0.15,0.1], [0.3,0.06,0.05], 2.82], [i.ly, [1,0.8,0.1], [0.32,0.25,0.04], 2.55], [i.lg, [0.15,1,0.35], [0.05,0.3,0.1], 2.28]].forEach(([n, on, off, y]) => { const l = flit(n);
+        [['r', i.lr, [1,0.15,0.1], [0.3,0.06,0.05], 2.82], ['y', i.ly, [1,0.8,0.1], [0.32,0.25,0.04], 2.55], ['g', i.lg, [0.15,1,0.35], [0.05,0.3,0.1], 2.28]].forEach(([t, n, on, off, y]) => { const l = fon(i, t, n);
           C(0.15, y, 0, 'a', 0.095, 0.03, l ? on : off, 0.3, {em:l, seg:16}); if (l) glow(P(0.2, y, 0), on.map(v => v*0.6), 0.34); L(0.19, y + 0.1, 0, 0.1, 0.015, 0.22, dk); });
+      } break;
+      case 'turn': { const y = fH(i), u = turnAxis(i), v = [-u[1], u[0]], on = rt.ang > 0.02;
+        const W = (a, yy, b) => [i.x + a*u[0] + b*v[0], yy, i.z + a*u[1] + b*v[1]];
+        const R = (a, yy, b, sa, sy, sb, col, s) => obox(W(a, yy, b), [u[0]*sa/2, 0, u[1]*sa/2], [0, sy/2, 0], [v[0]*sb/2, 0, v[1]*sb/2], col, s || 0, false);
+        C(0, (y - 0.2)/2, 0, 'y', 0.09, y - 0.2, grey, 0.4, {seg:14}); C(0, 0.02, 0, 'y', 0.26, 0.04, dk); C(0, y - 0.19, 0, 'y', 0.27, 0.05, dk, 0.3, {seg:24});
+        R(0, y - 0.13, 0, 0.6, 0.06, 0.6, blu, 0.3);
+        for (const b of [-0.41, 0.41]){ R(0, y - 0.085, b, 0.86, 0.13, 0.035, alu, 0.4); R(0, y + 0.0, b + Math.sign(b)*0.012, 0.86, 0.02, 0.012, yel, 0.3); }
+        for (let a = -0.36; a <= 0.37; a += 0.12){ fcyl(W(a, y - 0.038, 0), [v[0]*0.38, 0, v[1]*0.38], 0.034, chrome, 0.6, {seg:10});
+          const k = rt.o*26 + a*9; obox(W(a + 0.033*Math.sin(k), y - 0.038 + 0.033*Math.cos(k), 0.2), [u[0]*0.006, 0, u[1]*0.006], [0, 0.006, 0], [v[0]*0.05, 0, v[1]*0.05], dk, 0, false); }
+        R(0.34, y - 0.05, -0.455, 0.05, 0.05, 0.02, on ? [1,0.7,0.1] : [0.3,1,0.45], 0.2);
+        lab((i.y || fioAddr(i, 'turn') || 'โต๊ะหมุน') + ' ' + Math.round(rt.ang*180/Math.PI) + '°', 0, y + 0.5, 0.45);
+      } break;
+      case 'sorter': { const y = fH(i), side = (rt.R ? 1 : 0) - (rt.L ? 1 : 0), lift = rt.p;
+        for (const b of [-0.43, 0.43]) L(0, y - 0.1, b, 0.9, 0.14, 0.035, alu, false, 0.4);
+        L(0, y - 0.1, 0, 0.86, 0.04, 0.82, [0.2,0.21,0.24], false, 0.15);
+        for (let a = -0.36; a <= 0.37; a += 0.24) L(a, y - 0.055, 0, 0.07, 0.05, 0.8, steel, false, 0.3);
+        for (let a = -0.24; a <= 0.25; a += 0.24) for (let b = -0.27; b <= 0.28; b += 0.18)
+          C(a, y - 0.045 + 0.028*lift, b, 'a', 0.036, 0.09, lift > 0.5 ? [1,0.62,0.12] : [0.12,0.13,0.15], 0.35, {seg:12});
+        for (let a = -0.36; a <= 0.37; a += 0.24) C(a, y - 0.03, 0, 'b', 0.026, 0.8, chrome, 0.6, {seg:8});
+        for (const sg of [-1, 1]){ const lit = side === sg; L(0.3, y + 0.004, sg*0.43, 0.14, 0.012, 0.05, lit ? [1,0.7,0.1] : [0.3,0.3,0.32], lit); L(-0.3, y + 0.004, sg*0.43, 0.14, 0.012, 0.05, lit ? [1,0.7,0.1] : [0.3,0.3,0.32], lit); }
+        for (const a of [-0.36, 0.36]) for (const b of [-0.4, 0.4]){ L(a, (y - 0.17)/2, b, 0.05, y - 0.17, 0.05, alu, false, 0.3); L(a, 0.012, b, 0.13, 0.024, 0.13, dk); }
+        gearmotor(-0.28, y - 0.25, -0.34, Math.abs(rt.v) > 0.02, rt.o*8);
+        lab('ตัวคัดแยก' + (side < 0 ? ' ◀' : side > 0 ? ' ▶' : ''), 0, y + 0.55, 0);
+      } break;
+      case 'height': { const y = fH(i), c = fcomp(i.s), lo = !!FXS.val[i.id + '.lo'], hi = c ? !!c.det : !!FXS.val[i.id + '.hi'];
+        for (const b of [-0.46, 0.46]){ L(0, (y + 0.62)/2, b, 0.07, y + 0.62, 0.05, alu, false, 0.35); L(0, 0.012, b, 0.18, 0.024, 0.14, dk);
+          for (const [hh, on] of [[0.09, lo], [0.37, hi]]){ L(0, y + hh, b - Math.sign(b)*0.035, 0.09, 0.07, 0.03, [0.95,0.5,0.1], false, 0.2); L(0, y + hh + 0.045, b - Math.sign(b)*0.035, 0.02, 0.014, 0.02, on ? [1,0.6,0.1] : [0.2,0.6,0.25], true); } }
+        L(0, y + 0.64, 0, 0.08, 0.05, 0.98, dk, false, 0.2);
+        for (const [hh, on] of [[0.09, lo], [0.37, hi]]) if (!on) L(0, y + hh, 0, 0.008, 0.008, 0.86, [1,0.15,0.15], true);
+        lab((i.s || fioAddr(i, 'hi') || 'ความสูง') + (hi ? ' ▲สูง' : lo ? ' ▬เตี้ย' : ''), 0, y + 0.82, 0);
+      } break;
+      case 'disp': { const v = fioDisp(i);
+        C(0, 0.6, 0, 'y', 0.025, 1.2, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.12, 0.024, dk);
+        L(0, 1.34, 0, 0.09, 0.3, 0.56, [0.16,0.18,0.22], false, 0.3);
+        L(-0.047, 1.34, 0, 0.006, 0.22, 0.48, v == null ? [0.08,0.12,0.1] : [0.1,0.35,0.22], true); L(0.047, 1.34, 0, 0.006, 0.22, 0.48, v == null ? [0.08,0.12,0.1] : [0.1,0.35,0.22], true);
+        lab(v == null ? '— —' : String(v), 0, 1.34, 0);
       } break;
       case 'cab': L(0, 0.8, 0, 0.72, 1.5, 0.42, [0.74,0.76,0.79], false, 0.25); L(0, 0.025, 0, 0.74, 0.05, 0.44, dk); L(0, 0.82, -0.215, 0.6, 1.3, 0.012, [0.8,0.82,0.85], false, 0.3);
         L(0.24, 0.85, -0.225, 0.03, 0.14, 0.02, dk, false, 0.6); L(-0.15, 1.3, -0.225, 0.2, 0.12, 0.01, [0.1,0.14,0.2], false, 0.6);
@@ -9637,7 +9835,7 @@ function facScene(labs, cam){
             [vv[0]*0.08 + ax2[0]*0.035, vv[1]*0.08 + ax2[1]*0.035, vv[2]*0.08 + ax2[2]*0.035], [ax2[0]*0.006 - vv[0]*0.003, ax2[1]*0.006 - vv[1]*0.003, ax2[2]*0.006 - vv[2]*0.003], [0.2,0.22,0.26], 0.4); }
         L(0.435, cy, 0, 0.008, 0.012, 1.22, [0.3,0.32,0.36]); L(0.435, cy, 0, 0.008, 1.22, 0.012, [0.3,0.32,0.36]);
         C(0.435, cy, 0, 'a', 0.3, 0.008, [0.3,0.32,0.36], 0, {cap:false, seg:20}); C(0.435, cy, 0, 'a', 0.45, 0.008, [0.3,0.32,0.36], 0, {cap:false, seg:24});
-        lab((i.m || '—') + (m ? ' ' + Math.round((m._sp || 0)*100) + '%' + (m._dir < 0 ? ' ↺' : '') : ''), 0, 1.85, 0);
+        lab((i.m || fioAddr(i, 'run') || '—') + (m ? ' ' + Math.round((m._sp || 0)*100) + '%' + (m._dir < 0 ? ' ↺' : '') : ''), 0, 1.85, 0);
       } break;
       case 'tank': { const tk = fcomp(i.tk), lv = tk && tk.t === 'tank' ? tk.lvl : 0, hh = 1.7*lv/100, R2 = 0.78, cut = (i.r & 3)*Math.PI/2;
         C(0, 0.06, 0, 'y', R2 + 0.03, 0.12, grey, 0.2, {seg:28});
@@ -9703,7 +9901,7 @@ function facScene(labs, cam){
         lab('ประตู ' + (p <= 0.005 ? 'ปิดสนิท' : p >= 0.995 ? 'เปิดสุด' : Math.round(p*100) + '%'), 1.5, 1.8, 0);
       } break;
     }
-    if (fx.edit && fx.sel === i.id){ const q = FKIND[i.k].fp(i), ca = (q[0] + q[1])/2, cb = (q[2] + q[3])/2, sa = q[1] - q[0] + 0.16, sb = q[3] - q[2] + 0.16, c = [0.55,0.3,0.95];
+    if ((fx.edit || !$('#iowin').hidden) && fx.sel === i.id){ const q = FKIND[i.k].fp(i), ca = (q[0] + q[1])/2, cb = (q[2] + q[3])/2, sa = q[1] - q[0] + 0.16, sb = q[3] - q[2] + 0.16, c = [0.55,0.3,0.95];
       L(ca, 0.012, cb - sb/2, sa, 0.02, 0.04, c, true); L(ca, 0.012, cb + sb/2, sa, 0.02, 0.04, c, true); L(ca - sa/2, 0.012, cb, 0.04, 0.02, sb, c, true); L(ca + sa/2, 0.012, cb, 0.04, 0.02, sb, c, true);
       L(q[1] + 0.25, 0.012, cb, 0.3, 0.02, 0.08, c, true); }
   }
@@ -9711,7 +9909,7 @@ function facScene(labs, cam){
   for (const b of st.boxes){ const h = FAC.bs/2, cy = Math.cos(b.yaw), sy = Math.sin(b.yaw), ct = Math.cos(b.tilt), s3 = Math.sin(b.tilt);
     if (b._t == null){ FX_TINT = (FX_TINT*16807) % 2147483647; b._t = FX_TINT/2147483647 - 0.5; }
     const tn = 1 + 0.16*b._t, cb = [0.72*tn, 0.53*tn, 0.32*(1 + 0.3*b._t)];
-    const ax = [cy*h, 0, -sy*h], ay = [sy*s3*h, ct*h, cy*s3*h], az = [sy*ct*h, -s3*h, cy*ct*h], c = [b.x, b.y, b.z];
+    const hv = (b.hh || FAC.bs)/2, ax = [cy*h, 0, -sy*h], ay = [sy*s3*hv, ct*hv, cy*s3*hv], az = [sy*ct*h, -s3*h, cy*ct*h], c = [b.x, b.y, b.z];
     const sc = (v, k) => [v[0]*k, v[1]*k, v[2]*k], add = (...vs) => vs.reduce((p, v) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]]);
     if (b.metal){ obox(c, ax, ay, az, [0.62,0.66,0.72], 0.75); obox(c, sc(ax, 1.02), sc(ay, 0.12), sc(az, 1.02), [0.42,0.45,0.5], 0.5); obox(add(c, sc(ay, 1.005)), sc(ax, 0.6), sc(ay, 0.01), sc(az, 0.6), [0.8,0.83,0.88], 0.9); }
     else if (fx.hq) carton(c, ax, ay, az, cb, tn);
@@ -9808,14 +10006,16 @@ function fxAutoQuality(){
   fx.slow = gap > 55 ? (fx.slow || 0) + gap : Math.max(0, (fx.slow || 0) - gap*2);
   if (fx.slow > 5000){ fx.slow = 0; fxSetHq(false); toast('เครื่องนี้วาดภาพ 3D ไม่ทัน จึงปิด "ภาพสมจริง" ให้ (เปิดใหม่ได้ในแผงโรงงาน 3D)'); }
 }
+// ชื่ออุปกรณ์บนแผงที่ชิ้นนี้ผูกไว้ (ปุ่มที่ต่อแท็กแล้ว ช่องชื่อเป็นเพียงป้ายปุ่ม)
+const fxBinds = i => Object.keys(FFLD).filter(k => FFLD[k][1] === 'bind' && k in i && i[k] && !(i.k === 'station' && fioAddr(i, k))).map(k => i[k]);
 function fxMissing(){
   if (!S.fac) return []; const out = new Set();
-  for (const i of S.fac.items) for (const k in FFLD) if (FFLD[k][1] === 'bind' && k in i && i[k] && !fcomp(i[k])) out.add(i[k]);
+  for (const i of S.fac.items) for (const n of fxBinds(i)) if (!fcomp(n)) out.add(n);
   return [...out];
 }
 // ฉากที่ผูกชื่ออุปกรณ์ไว้แต่ไม่พบบนแผงเลยสักตัว (เช่น เหลือจากตัวอย่างก่อนหน้า)
 function fxOrphan(){ if (!S.fac) return false; let any = false, hit = false;
-  for (const i of S.fac.items) for (const k in FFLD) if (FFLD[k][1] === 'bind' && k in i && i[k]){ any = true; if (fcomp(i[k])) hit = true; }
+  for (const i of S.fac.items) for (const n of fxBinds(i)){ any = true; if (fcomp(n)) hit = true; }
   return any && !hit; }
 function fxHud(force){
   const el = $('#fhud'); if (!el || fx.mode === 'off') return;
@@ -9827,14 +10027,17 @@ function fxHud(force){
     return; }
   const miss = fxMissing(), c = FXS.cnt, it = fx.edit ? fxSel() : null, hasEmit = S.fac.items.some(i => i.k === 'emit');
   if (fx.hmin == null) fx.hmin = phone();
-  const k = [fx.edit, fx.sel, FXS.auto, fx.hv, miss.join(), hasEmit, fx.hmin && !fx.edit, fxOrphan(), fx.hq].join('|');
+  const k = [fx.edit, fx.sel, FXS.auto, fx.hv, miss.join(), hasEmit, fx.hmin && !fx.edit, fxOrphan(), fx.hq, fx.walk].join('|');
   if (force || el.dataset.k !== k){ el.dataset.k = k;
     const mn = fx.hmin && !fx.edit && !fxOrphan();
     let h = `<div class="fcard${mn ? ' min' : ''}"><button class="btn fhmin" data-f="hmin" title="${mn ? 'ขยายแผงควบคุม' : 'ย่อแผงควบคุม (ดูฉาก 3D เต็มที่)'}">${mn ? '▸' : '▾'}</button><b>โรงงาน 3D</b> <span id="fstat" class="mono"></span><div class="row">` +
       (S.fac.btn || []).map(n => `<button class="btn run ${/STOP|หยุด/i.test(n) ? 'stopped' : ''}" data-press="${esc(n)}" title="กดปุ่ม ${esc(n)} บนแผง">${esc(n)}</button>`).join('') +
-      (hasEmit ? `<button class="btn ${FXS.auto ? 'on' : ''}" data-f="auto" title="ปล่อยกล่องอัตโนมัติ">ปล่อยอัตโนมัติ</button><button class="btn" data-f="m">+ โลหะ</button><button class="btn" data-f="o">+ กระดาษ</button>` : '') +
+      S.fac.items.filter(i => i.k === 'station').flatMap(i => ['b1','b2','b3'].filter(t => fioAddr(i, t)).map(t => `<button class="btn run ${stationNC(i, t) ? 'stopped' : ''}" data-tag="${i.id}.${t}" title="กดปุ่มในฉาก (${fioAddr(i, t)})">${esc(stationLabel(i, t))}</button>`)).join('') +
+      (hasEmit ? (S.fac.items.some(i => i.k === 'emit' && !fioAddr(i, 'emit')) ? `<button class="btn ${FXS.auto ? 'on' : ''}" data-f="auto" title="ปล่อยกล่องอัตโนมัติ">ปล่อยอัตโนมัติ</button>` : '') + `<button class="btn" data-f="m">+ โลหะ</button><button class="btn" data-f="o">+ กระดาษ</button>` : '') +
       `<button class="btn" data-f="reset">รีเซ็ตฉาก</button><button class="btn ${fx.edit ? 'on' : ''}" data-f="edit">แก้ไขฉาก</button>` +
-      `<button class="btn ${fx.hq ? 'on' : ''}" data-f="hq" title="เงาสะท้อน ขอบมน คนงานและของในโรงงาน โคมไฟ — ปิดถ้าเครื่องกระตุก">ภาพสมจริง</button></div>`;
+      `<button class="btn ${fx.hq ? 'on' : ''}" data-f="hq" title="เงาสะท้อน ขอบมน คนงานและของในโรงงาน โคมไฟ — ปิดถ้าเครื่องกระตุก">ภาพสมจริง</button>` +
+      `<button class="btn" data-f="io" title="ต่อเซนเซอร์/ตัวขับในฉากเข้ากับ PLC โดยตรง บังคับค่า และจำลองอุปกรณ์เสีย">I/O</button>` +
+      `<button class="btn ${fx.walk ? 'on' : ''}" data-f="walk" title="เดินในโรงงาน: W A S D หรือลูกศร · Q/E ลด/ยกระดับตา · ลากเพื่อหันมอง · Esc ออก">เดินชม</button></div>`;
     if (miss.length) h += `<div class="e">ไม่พบอุปกรณ์ชื่อ ${esc(miss.join(', '))} บนแผง</div>` + (fxOrphan() ? `<div class="row"><button class="btn" data-f="dropfac">ลบฉากนี้ (ไม่ได้ใช้กับวงจรนี้)</button><button class="btn" data-f="hide3d">ปิดมุมมอง 3D</button></div>` : '');
     if (fx.edit){
       h += `<div class="row"><select data-f="scene" title="แทนที่ทั้งฉากด้วยฉากสำเร็จรูป"><option value="">ฉากสำเร็จรูป…</option>${opts}</select>
@@ -9847,7 +10050,8 @@ function fxHud(force){
       }
       h += `<datalist id="fnames">${S.comps.filter(x => x.n).map(x => `<option value="${esc(x.n)}">${esc(T[x.t].nm)}</option>`).join('')}</datalist>
         <div class="sub">คลิกเครื่องจักรเพื่อเลือก · ลากเพื่อย้าย · <kbd>R</kbd> หมุน · <kbd>Delete</kbd> ลบ · ลากพื้นว่างเพื่อหมุนกล้อง</div>`;
-    } else h += `<div class="sub">ลากเพื่อหมุนกล้อง · ล้อเมาส์ซูม · คลิกขวาลากเพื่อเลื่อน · คลิกปุ่มบนแท่นปุ่มกดในฉากได้</div>`;
+    } else h += fx.walk ? `<div class="sub">โหมดเดินชม: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Q</kbd>/<kbd>E</kbd> ลด/ยกระดับตา · <kbd>Shift</kbd> เร็ว · ลากเพื่อหันมอง · <kbd>Esc</kbd> ออก</div>`
+      : `<div class="sub">ลากเพื่อหมุนกล้อง · ล้อเมาส์ซูม · คลิกขวาลากเพื่อเลื่อน · คลิกปุ่มบนแท่นปุ่มกดในฉากได้</div>`;
     el.innerHTML = h + `<div id="fcnt" class="mono"></div></div>`;
   }
   const cv3 = S.fac.items.filter(i => i.k === 'conv'), run = cv3.filter(i => Math.abs(frt(i).v) > 0.02).length;
@@ -9868,7 +10072,7 @@ function fxFrame(){
   const fb = facBounds(); if (!fb) return; const {x0, x1, z0, z1, hm} = fb;
   fx.tgt = [(x0 + x1)/2, hm*0.42, (z0 + z1)/2]; fx.dist = Math.max(5, hm*2.7, Math.min(20, Math.max(x1 - x0, z1 - z0)*1.2 + 2.5));
 }
-function facSetScene(name){ const p = facPreset(name); S.fac = {items:p.items, btn:p.btn}; fx.sel = null; facReset(); fxFrame(); facEdited(); }
+function facSetScene(name){ const p = facPreset(name); fxWalk(false); fioClear(); S.fac = {items:p.items, btn:p.btn, plc:p.plc}; fx.sel = null; facReset(); fxFrame(); facEdited(); }
 function setView(m){
   fx.mode = m; $('#views').className = m; $('#b3d').classList.toggle('on', m !== 'off');
   $('#b3d').textContent = m === 'off' ? 'โรงงาน 3D' : m === 'split' ? '3D: แบ่งจอ' : '3D: เต็มจอ';
@@ -9893,7 +10097,7 @@ function fxPress(c){
     if (e.button === 0 && !e.shiftKey && !fx.edit){
       const r = cvs.getBoundingClientRect(); let best = null, bd = 26;
       for (const b of fx.btns){ const p = fxProj(b.x, b.y, b.z, r); if (!p) continue; const dd = Math.hypot(p[0] - (e.clientX - r.left), p[1] - (e.clientY - r.top)); if (dd < bd){ bd = dd; best = b; } }
-      if (best){ fxPress(best.c); return; }
+      if (best){ best.tag ? fioPress(best.tag[0], best.tag[1]) : fxPress(best.c); return; }
     }
     if (fx.edit && e.button === 0 && !e.shiftKey){
       const it = fxPick(e), p = fxRay(e, 0);
@@ -9908,17 +10112,19 @@ function fxPress(c){
       if (nx !== d.move.x || nz !== d.move.z){ d.move.x = nx; d.move.z = nz; d.moved = true; }
       return; }
     const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
-    if (d.pan){ const k = fx.dist*0.0016; fx.tgt[0] -= Math.cos(fx.yaw)*dx*k; fx.tgt[2] += Math.sin(fx.yaw)*dx*k; fx.tgt[1] = Math.max(0, Math.min(3, fx.tgt[1] + dy*k)); }
+    if (fx.walk){ const e0 = fxEyePos(); fx.yaw -= dx*0.005; fx.pitch = Math.max(-0.7, Math.min(1.2, fx.pitch + dy*0.004)); fxEye(e0); }
+    else if (d.pan){ const k = fx.dist*0.0016; fx.tgt[0] -= Math.cos(fx.yaw)*dx*k; fx.tgt[2] += Math.sin(fx.yaw)*dx*k; fx.tgt[1] = Math.max(0, Math.min(3, fx.tgt[1] + dy*k)); }
     else { fx.yaw -= dx*0.006; fx.pitch = Math.max(0.08, Math.min(1.45, fx.pitch + dy*0.005)); } });
   const end = () => { const d = fx.drag; fx.drag = null; if (d && d.move && d.moved) facEdited(); };
   cvs.addEventListener('pointerup', end); cvs.addEventListener('pointercancel', end);
-  cvs.addEventListener('wheel', e => { e.preventDefault(); fx.dist = Math.max(2.5, Math.min(28, fx.dist*Math.exp(e.deltaY*0.0012))); }, {passive:false});
+  cvs.addEventListener('wheel', e => { e.preventDefault(); if (fx.walk){ fxMove(-e.deltaY*0.004, 0, 0); return; } fx.dist = Math.max(2.5, Math.min(28, fx.dist*Math.exp(e.deltaY*0.0012))); }, {passive:false});
   // สองนิ้ว: ถ่าง/หุบ = ซูม, ลากพร้อมกัน = เลื่อนมุมมอง (ตัวจับแบบ capture มาก่อนตัวจับเดิม และยกเลิกการหมุนของนิ้วแรก)
   const TPF = new Map(), tp = () => { const [a, b] = [...TPF.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), x:(a.x + b.x)/2, y:(a.y + b.y)/2}; };
   cvs.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; TPF.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if (TPF.size === 2){ fx.drag = null; fx.pinch = tp(); e.stopImmediatePropagation(); } }, true);
   cvs.addEventListener('pointermove', e => { if (!TPF.has(e.pointerId)) return; TPF.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if (TPF.size < 2 || !fx.pinch) return; e.stopImmediatePropagation(); const q = tp(), o = fx.pinch;
+    if (fx.walk){ fxMove((q.d - o.d)*0.02, 0, 0); fx.pinch = q; return; }
     if (q.d > 10 && o.d > 10) fx.dist = Math.max(2.5, Math.min(28, fx.dist*o.d/q.d));
     const dx = q.x - o.x, dy = q.y - o.y, k = fx.dist*0.0016;
     fx.tgt[0] -= Math.cos(fx.yaw)*dx*k; fx.tgt[2] += Math.sin(fx.yaw)*dx*k; fx.tgt[1] = Math.max(0, Math.min(3, fx.tgt[1] + dy*k));
@@ -9927,18 +10133,32 @@ function fxPress(c){
   cvs.addEventListener('pointerup', tend, true); cvs.addEventListener('pointercancel', tend, true);
   $('#fzoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z;
     if (z === 'fit') fxFrame(); else fx.dist = Math.max(2.5, Math.min(28, fx.dist*(z === 'in' ? 0.8 : 1.25))); });
-  hud.addEventListener('pointerdown', e => { const b = e.target.closest('[data-press]'); if (!b) return; const c = fcomp(b.dataset.press); if (c) fxPress(c); });
+  hud.addEventListener('pointerdown', e => { const b = e.target.closest('[data-press],[data-tag]'); if (!b) return;
+    if (b.dataset.tag){ const [id, t] = b.dataset.tag.split('.'), i = S.fac.items.find(x => String(x.id) === id); if (i) fioPress(i, t); return; }
+    const c = fcomp(b.dataset.press); if (c) fxPress(c); });
+  const pad = $('#fpad'), padUp = () => WALK.pad.clear();
+  pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-w]'); if (b){ e.preventDefault(); WALK.pad.add(b.dataset.w); } });
+  window.addEventListener('pointerup', padUp); window.addEventListener('pointercancel', padUp); pad.addEventListener('pointerleave', padUp);
+  const WKEY = {KeyW:'w', ArrowUp:'w', KeyS:'s', ArrowDown:'s', KeyA:'a', ArrowLeft:'a', KeyD:'d', ArrowRight:'d', KeyE:'e', PageUp:'e', KeyQ:'q', PageDown:'q'};   // ใช้ e.code จึงใช้ได้แม้แป้นภาษาไทย
+  window.addEventListener('keydown', e => { if (!fx.walk || fx.mode === 'off' || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape'){ fxWalk(false); e.stopPropagation(); return; }
+    if (e.key === 'Shift') WALK.keys.add('shift');
+    const k = WKEY[e.code]; if (!k) return; WALK.keys.add(k); e.preventDefault(); e.stopPropagation(); }, true);
+  window.addEventListener('keyup', e => { if (e.key === 'Shift') WALK.keys.delete('shift'); const k = WKEY[e.code]; if (k) WALK.keys.delete(k); }, true);
+  window.addEventListener('blur', () => { WALK.keys.clear(); WALK.pad.clear(); });
   const act = f => { const it = fxSel();
     if (f === 'auto'){ FXS.auto = !FXS.auto; fxHud(true); } else if (f === 'm') facSpawn(true); else if (f === 'o') facSpawn(false);
     else if (f === 'hmin'){ fx.hmin = !fx.hmin; fxHud(true); }
-    else if (f === 'dropfac'){ S.fac = null; commit(); setView('off'); }
+    else if (f === 'dropfac'){ S.fac = null; fioClear(); commit(); setView('off'); }
+    else if (f === 'io') fioOpen($('#iowin').hidden);
+    else if (f === 'walk') fxWalk(!fx.walk);
     else if (f === 'hide3d') setView('off');
     else if (f === 'reset'){ facReset(); fxHud(true); } else if (f === 'ex') loadEx('factory');
     else if (f === 'edit'){ fx.edit = !fx.edit; fx.sel = null; fxHud(true); }
     else if (f === 'hq') fxSetHq(!fx.hq, true);
     else if (f === 'rot' && it){ it.r = ((it.r || 0) + 1) & 3; facEdited(); }
     else if (f === 'del' && it){ S.fac.items = S.fac.items.filter(x => x !== it); fx.sel = null; facEdited(); }
-    else if (f === 'dup' && it){ const n = Object.assign(clone(it), {id:Math.max(0, ...S.fac.items.map(x => x.id || 0)) + 1, x:it.x + 0.5, z:it.z + 0.5}); S.fac.items.push(n); fx.sel = n.id; facEdited(); } };
+    else if (f === 'dup' && it){ const n = Object.assign(clone(it), {id:Math.max(0, ...S.fac.items.map(x => x.id || 0)) + 1, x:it.x + 0.5, z:it.z + 0.5}); delete n.io; delete n.fail; S.fac.items.push(n); fx.sel = n.id; facEdited(); } };
   hud.addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) act(b.dataset.f); });
   hud.addEventListener('change', e => { const t = e.target, f = t.dataset.f, it = fxSel();
     if ((f === 'scene' || f === 'newscene') && t.value) facSetScene(t.value);
@@ -9955,6 +10175,102 @@ function fxPress(c){
     else if (e.key === 'Delete' || e.key === 'Backspace'){ act('del'); e.preventDefault(); e.stopImmediatePropagation(); } });
   $('#b3d').onclick = () => setView({off:'split', split:'full', full:'off'}[fx.mode]);
 })();
+
+/* ---------- หน้าต่าง I/O โรงงาน (#iowin): ต่อแท็กเข้าที่อยู่ PLC, ดูสถานะสด, บังคับค่า, จำลองอุปกรณ์เสีย ---------- */
+function fioName(i){ const same = S.fac.items.filter(x => x.k === i.k); return FKIND[i.k].nm.replace(/ \(.*\)$/, '') + (same.length > 1 ? ' ' + (same.indexOf(i) + 1) : ''); }
+const FIO_KIND = {in:['→ PLC', 'เซนเซอร์: เข้าอินพุตของ PLC (I หรือ M)', /^[IM]\d{1,2}$/], out:['PLC →', 'ตัวขับ: สั่งจากเอาต์พุตของ PLC (Q หรือ M)', /^[QM]\d{1,2}$/],
+  num:['→ D', 'ค่าตัวเลข: เขียนเข้ารีจิสเตอร์ D', /^D\d{1,2}$/], disp:['D →', 'จอในฉาก: อ่านค่าจาก D, CV, AI หรือ AQ0', /^(D\d{1,2}|CV\d|AI\d|AQ0)$/]};
+const fioValid = (kind, a) => FIO_KIND[kind][2].test(a) && (kind === 'disp' ? isNumA(a) : !!parseAddr(a));
+// แท็กที่ใช้ได้ของชิ้นนั้น (ลิฟต์โดยสารเท่าจำนวนชั้น)
+const fioTags = i => (FTAG[i.k] || []).filter(([t]) => !(i.k === 'elev' && /^f\d$/.test(t) && +t[1] > Math.round(i.fl || 3)));
+function fioSig(){ return S.fac ? JSON.stringify([S.fac.plc, S.fac.items.map(i => [i.id, i.k, i.io, i.fail, i.b1, i.b2, i.b3, i.fl]), S.comps.filter(c => c.t === 'plc').map(c => c.n)]) : 'none'; }
+function fioOpen(on){ $('#iowin').hidden = !on; if (on) fioUI(); }
+function fioUI(){
+  const el = $('#iowin'); if (el.hidden) return;
+  const head = `<div class="swh"><b>I/O โรงงาน ↔ PLC</b><span style="flex:1"></span>`, x = `<button class="btn" data-io="x" aria-label="ปิด">✕</button></div>`;
+  el.dataset.sig = fioSig();
+  if (!S.fac){ el.innerHTML = head + x + '<div class="iobody"><div class="sub">วงจรนี้ยังไม่มีฉากโรงงาน — เปิดตัวอย่างในหมวด "โรงงาน I/O"</div></div>'; return; }
+  const plcs = S.comps.filter(c => c.t === 'plc'), p = fioPlc(), top = el.scrollTop;
+  const rows = S.fac.items.map(i => { const tags = fioTags(i); if (!tags.length) return '';
+    return `<tr class="part"><th colspan="5" data-sel="${i.id}">${esc(fioName(i))}</th></tr>` + tags.map(([t, kind, lab]) => {
+      const a = fioAddr(i, t), k = i.id + '.' + t, name = i.k === 'station' ? 'ปุ่ม ' + stationLabel(i, t) + (stationNC(i, t) ? ' (NC)' : '') : lab, bit = kind === 'in' || kind === 'out';
+      const fv = k in FXS.force ? String(FXS.force[k]) : '', sv = (i.fail && i.fail[t]) || '';
+      const opt = (v, cur, txt) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${txt}</option>`;
+      return `<tr data-k="${k}" data-kind="${kind}"><td><span class="dot"></span>${esc(name)}</td><td class="dir" title="${FIO_KIND[kind][1]}">${FIO_KIND[kind][0]}</td>
+        <td><input data-a="${k}" value="${esc(a)}" placeholder="—" aria-label="ที่อยู่ PLC ของ ${esc(name)}" autocomplete="off" autocapitalize="characters"></td>
+        <td>${bit ? `<select data-force="${k}" aria-label="บังคับค่า">${opt('', fv, 'อัตโนมัติ')}${opt('1', fv, 'บังคับ ON')}${opt('0', fv, 'บังคับ OFF')}</select>` : '<span class="val mono">—</span>'}</td>
+        <td>${bit ? `<select data-fail="${k}" aria-label="จำลองอุปกรณ์เสีย">${opt('', sv, 'ปกติ')}${opt('off', sv, 'เสียค้าง OFF')}${opt('on', sv, 'เสียค้าง ON')}</select>` : ''}</td></tr>`; }).join(''); }).join('');
+  el.innerHTML = head + (plcs.length ? `<select data-io="plc" aria-label="PLC ที่ต่อกับฉาก">${plcs.map(c => `<option ${c === p ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select>` : '') +
+    `<button class="btn" data-io="auto" title="ใส่ที่อยู่ให้แท็กที่ยังว่าง">แมปอัตโนมัติ</button><button class="btn" data-io="clear">ล้างแมป</button>` + x +
+    `<div class="iobody">${plcs.length ? '' : '<div class="e">ยังไม่มี PLC บนแผง — วาง PLC และต่อไฟเลี้ยง 24 V ก่อน</div>'}<table><thead><tr><th>อุปกรณ์ในฉาก</th><th>ทิศ</th><th>ที่อยู่</th><th>บังคับ / ค่า</th><th>ความเสียหาย</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="sub">I0–I7 และ Q0–Q3 ใช้ร่วมกับขั้วบนตัว PLC ได้ · I8–I31 และ Q4–Q31 ใช้กับฉาก 3D เท่านั้น · แก้โปรแกรมที่ตัว PLC บนแผง (แตะ PLC → เขียนโปรแกรม)</div></div>`;
+  el.scrollTop = top; fioLive();
+}
+function fioLive(){
+  const el = $('#iowin'); if (el.hidden) return;
+  if (el.dataset.sig !== fioSig() && !(el.contains(document.activeElement) && document.activeElement.matches('input,select'))){ fioUI(); return; }
+  if (!S.fac) return;
+  el.querySelectorAll('tr[data-k]').forEach(tr => {
+    const k = tr.dataset.k, kind = tr.dataset.kind, v = FXS.val[k];
+    tr.querySelector('.dot').classList.toggle('on', (kind === 'in' || kind === 'out') && !!v);
+    const s2 = tr.querySelector('.val'); if (!s2) return;
+    const i = S.fac.items.find(x => String(x.id) === k.split('.')[0]), d = kind === 'disp' && i ? fioDisp(i) : v;
+    s2.textContent = d == null ? '—' : d;
+  });
+}
+// ใส่ที่อยู่ให้แท็กที่ยังว่าง: เซนเซอร์ → I0…, ตัวขับ → Q0…, ค่าตัวเลข → D20…
+function fioAuto(){
+  if (!S.fac) return; const used = new Set();
+  for (const i of S.fac.items) for (const [t] of fioTags(i)){ const a = fioAddr(i, t); if (a) used.add(a); }
+  const next = {in:['I', 0, 32], out:['Q', 0, 32], num:['D', 20, 32]};
+  for (const i of S.fac.items) for (const [t, kind] of fioTags(i)){
+    if (!next[kind] || fioAddr(i, t) || (i.k === 'station' && !i[t])) continue;
+    const n = next[kind]; while (n[1] < n[2] && used.has(n[0] + n[1])) n[1]++;
+    if (n[1] >= n[2]) continue;
+    (i.io || (i.io = {}))[t] = n[0] + n[1]; used.add(n[0] + n[1]);
+  }
+  fx.hv++; commit(); fioUI();
+}
+(function fioEvents(){
+  const el = $('#iowin'), find = k => { const [id, t] = k.split('.'); return [S.fac && S.fac.items.find(x => String(x.id) === id), t]; };
+  el.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.io === 'plc'){ S.fac.plc = t.value; fioClear(); commit(); return; }
+    if (t.dataset.force){ if (t.value === '') delete FXS.force[t.dataset.force]; else FXS.force[t.dataset.force] = +t.value; needSolve = true; t.blur(); return; }
+    if (t.dataset.fail){ const [i, tag] = find(t.dataset.fail); if (!i) return;
+      if (t.value) (i.fail || (i.fail = {}))[tag] = t.value; else if (i.fail){ delete i.fail[tag]; if (!Object.keys(i.fail).length) delete i.fail; }
+      t.blur(); commit(); fioUI(); return; }
+    if (t.dataset.a){ const [i, tag] = find(t.dataset.a); if (!i) return; const a = t.value.trim().toUpperCase(), kind = (FTAG[i.k].find(x => x[0] === tag) || [])[1];
+      if (a && !fioValid(kind, a)){ t.classList.add('bad'); toast('ที่อยู่ "' + a + '" ใช้ไม่ได้ — ' + FIO_KIND[kind][1]); return; }
+      if (a) (i.io || (i.io = {}))[tag] = a; else if (i.io){ delete i.io[tag]; if (!Object.keys(i.io).length) delete i.io; }
+      fx.hv++; commit(); fioUI(); } });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-io],[data-sel]'); if (!b) return;
+    if (b.dataset.io === 'x') fioOpen(false); else if (b.dataset.io === 'auto') fioAuto();
+    else if (b.dataset.io === 'clear'){ if (S.fac){ S.fac.items.forEach(i => delete i.io); FXS.force = {}; fioClear(); fx.hv++; commit(); fioUI(); } }
+    else if (b.dataset.sel){ const i = S.fac.items.find(x => String(x.id) === b.dataset.sel); if (!i) return;
+      fx.sel = i.id; if (fx.mode === 'off') setView('split'); if (!fx.walk) fx.tgt = [i.x, fH(i)*0.8, i.z]; fx.hv++; } });
+})();
+
+/* ---------- เดินชมโรงงาน: กล้องระดับสายตา (ใช้กล้องโคจรระยะ 1 m แล้วตรึงตำแหน่งตา) ---------- */
+const WALK = {keys:new Set(), pad:new Set(), last:0};
+const fxDir = () => { const cp = Math.cos(fx.pitch); return [cp*Math.sin(fx.yaw), Math.sin(fx.pitch), cp*Math.cos(fx.yaw)]; };
+const fxEyePos = () => { const d = fxDir(); return [fx.tgt[0] + fx.dist*d[0], fx.tgt[1] + fx.dist*d[1], fx.tgt[2] + fx.dist*d[2]]; };
+function fxEye(e){ const d = fxDir(); fx.tgt = [e[0] - fx.dist*d[0], e[1] - fx.dist*d[1], e[2] - fx.dist*d[2]]; }
+function fxWalk(on){
+  if (on === !!fx.walk) return;
+  if (on){ fx.orbit = {tgt:fx.tgt.slice(), dist:fx.dist, yaw:fx.yaw, pitch:fx.pitch};
+    const fb = facBounds(), r = fb ? Math.max(fb.z1 - fb.z0, 2)/2 + 2.4 : 4, c = fb ? [(fb.x0 + fb.x1)/2, (fb.z0 + fb.z1)/2] : [0, 0];
+    fx.walk = true; fx.yaw = 0; fx.pitch = 0.16; fx.dist = 1; fxEye([c[0], 1.65, c[1] + r]); }
+  else { fx.walk = false; Object.assign(fx, fx.orbit); WALK.keys.clear(); WALK.pad.clear(); }
+  $('#fwrap').classList.toggle('walk', on); fx.hv++; fxHud(true);
+}
+function fxMove(fwd, side, up){ const e = fxEyePos(), s2 = Math.sin(fx.yaw), c = Math.cos(fx.yaw);
+  e[0] += -s2*fwd + c*side; e[2] += -c*fwd - s2*side; e[1] = Math.max(0.3, Math.min(4.5, e[1] + up)); fxEye(e); }
+function fxWalkStep(now){
+  const dt = Math.min(0.1, (now - WALK.last)/1000 || 0); WALK.last = now; if (!fx.walk || fx.mode === 'off') return;
+  const k = x => WALK.keys.has(x) || WALK.pad.has(x), v = (WALK.keys.has('shift') ? 4 : 2)*dt;
+  const f = (k('w') ? 1 : 0) - (k('s') ? 1 : 0), r = (k('d') ? 1 : 0) - (k('a') ? 1 : 0), u = (k('e') ? 1 : 0) - (k('q') ? 1 : 0);
+  if (f || r || u) fxMove(f*v, r*v, u*v*0.6);
+}
 
 /* ============================================================
    12. ออสซิลโลสโคป — อุปกรณ์ `scope` (CH1, CH2, กราวด์โพรบ) + หน้าต่างสโคปเต็ม (#scopewin)
@@ -12636,6 +12952,7 @@ function fit(){
 }
 function loadEx(k){
   if (cur !== null) pushHist(); fut = [];
+  fxWalk(false); fioOpen(false);
   simT = 0; load(EX[k].f()); cur = ser(); save(); simT = 0; fit(); refreshUI();
   const tips = [];
   if (S.fac && fx.mode === 'off'){ if (phone()) tips.push('ฉากโรงงาน 3D'); else setView('split'); } else if (!S.fac && fx.mode !== 'off') setView('off');
@@ -12892,6 +13209,64 @@ $('#bTheme').onclick = () => {
   readColors();
 };
 // หมวดในเมนูตัวอย่าง (เมนูโทรศัพท์คัดลอก innerHTML จึงได้หมวดเดียวกัน) · ตัวอย่างที่ยังไม่จัดหมวดตกไปอยู่ "อื่น ๆ"
+// วงจรพื้นฐานของโรงงาน I/O: ไฟ 230 V → PSU 24 V → PLC (อินพุต/เอาต์พุตต่อกับฉากผ่านแท็ก)
+function fioExample(scene, txt){
+  return Object.assign(build((C,W) => {
+    C('src1', 2, 1, {n:'การไฟฟ้า', model:'th230'}); C('mcb', 2, 4, {r:1, n:'Q1', In:10, curve:'C', model:'c10'});
+    C('psu', 7, 8, {n:'PS1', model:'p24_25'});
+    const plc = C('plc', 18, 15, {n:'PLC1'}); plc.prog = {mode:'txt', txt, lad:[emptyRung()]};
+    W([2,2],[2,3]); W([2,5],[2,7],[6,7]); W([3,2],[3,6],[8,6],[8,7]);
+    W([6,9],[6,11],[13,11],[13,13]); W([8,9],[8,10],[14,10],[14,13]); W([14,10],[15,10],[15,13]);
+  }), {fac:facPreset(scene)});
+}
+Object.assign(EX, {
+  fio_ab: {nm:'โรงงาน I/O: ลำเลียงจาก A ไป B (นับชิ้นงาน)', f:() => fioExample('io_ab', `// ปุ่มในฉาก: START = I0, STOP = I1 (NC ปกติ = 1)
+M0 := (I0 OR M0) AND I1
+Q0 := M0                  // สายพาน
+Q1 := M0 AND NOT I2       // ปล่อยกล่องเมื่อต้นทาง (A) ว่าง
+Q2 := M0                  // ไฟเขียว
+Q3 := NOT M0              // ไฟแดง
+C0 := CTU(I3, NOT I1, 999)  // นับที่ปลายทาง (B) · กด STOP = ล้าง
+D1 := CV0                 // แสดงบนจอในฉาก
+`)},
+  fio_height: {nm:'โรงงาน I/O: คัดแยกตามความสูงด้วยโต๊ะหมุน', f:() => fioExample('io_height', `// กล่องเตี้ยตรงไป · กล่องสูงหมุน 90° ออกด้านข้าง
+M0 := (I0 OR M0) AND I1           // START / STOP (NC)
+SET M2 := I3                      // เซนเซอร์บนเห็น → กล่องสูง
+SET M5 := I4 AND I5 AND M0        // กล่องอยู่กลางโต๊ะที่ 0° → โต๊ะไม่ว่าง
+Q1 := M5 AND M2                   // หมุนโต๊ะ 90° เมื่อเป็นกล่องสูง
+M6 := M5 AND (NOT M2 OR I6)       // พร้อมส่งออก
+Q2 := M6 OR M0 AND NOT M5 AND I5  // ลูกกลิ้งโต๊ะ: ส่งออก / รับเข้า
+T0 := TON(M6 AND NOT I4, 1.6)     // กล่องออกจากกลางโต๊ะครบ 1.6 s
+RST M5 := T0
+RST M2 := T0
+Q0 := M0 AND NOT M5 AND I5        // สายพานป้อนเมื่อโต๊ะว่างและอยู่ 0°
+Q3 := M0                          // สายพานทางตรง
+Q4 := M0                          // สายพานด้านข้าง
+Q5 := M0                          // ตัวปล่อยกล่อง
+Q6 := M0                          // ไฟเขียว
+`)},
+  fio_wheel: {nm:'โรงงาน I/O: คัดแยกโลหะด้วยล้อป๊อปอัป', f:() => fioExample('io_wheel', `// โลหะถูกดันออกซ้าย · กล่องกระดาษตรงไป
+M0 := (I0 OR M0) AND I1        // START / STOP (NC)
+SET M1 := I2 AND M0            // พร็อกซิมิตี้เห็นโลหะ → จำไว้
+Q2 := M1                       // ยกล้อดันออกซ้าย
+SET M2 := I3 AND M1            // กล่องโลหะมาถึงชุดคัด
+T0 := TON(M2 AND NOT I3, 0.5)  // ออกจากชุดคัดแล้ว
+RST M1 := T0
+RST M2 := T0
+Q0 := M0                       // สายพานป้อน
+Q1 := M0                       // ลูกกลิ้งชุดคัด
+Q3 := M0                       // ทางตรง (กระดาษ)
+Q4 := M0                       // ตัวปล่อยกล่อง
+Q5 := M0                       // ทางออกซ้าย (โลหะ)
+Q6 := M0                       // ไฟเขียว
+`)},
+  fio_blank: {nm:'โรงงาน I/O: โต๊ะฝึกเขียน PLC เอง', f:() => fioExample('io_bench', `// โจทย์ฝึก: กด START ให้สายพานเดิน ปล่อยกล่อง และนับที่ปลายทาง
+// I0 = START, I1 = STOP (NC), I2 = เซนเซอร์ต้นทาง, I3 = เซนเซอร์ปลายทาง
+// Q0 = สายพาน, Q1 = ปล่อยกล่อง, Q2 = ไฟเขียว, Q3 = ไฟแดง, D0 = จำนวนในถัง
+// กดปุ่ม "I/O" ในแผงโรงงาน 3D เพื่อดูและแก้การต่อสัญญาณ
+
+`)},
+});
 const EXCAT = [
   ['พื้นฐานวงจรไฟฟ้า', ['series','parallel','mixed','led','rccharge']],
   ['ไฟบ้านและความปลอดภัย', ['home','stair','rcdtest','earthing','cablecalc']],
@@ -12904,6 +13279,7 @@ const EXCAT = [
   ['อิเล็กทรอนิกส์และอิเล็กทรอนิกส์กำลัง', ['rectifier','halfwave','semi','lm317','tempalarm','ceamp','opamp','opamposc','timer555','dimmer','scrlatch','dcdc']],
   ['ดิจิทัลลอจิก', ['logic','flipflop','chaser','cnt7seg','shift595']],
   ['ออสซิลโลสโคป', ['osc','oscxy','oscprobe']],
+  ['โรงงาน I/O (PLC ต่อฉาก 3D)', ['fio_ab','fio_height','fio_wheel','fio_blank']],
   ['โรงงาน 3D', ['factory','seqconv','gate','pickplace','lift','elevator']],
 ];
 const exOpt = k => `<option value="${k}">${EX[k].nm}</option>`;
@@ -12924,8 +13300,8 @@ $('#bRun').onclick = () => setRunning(!running);
 function frame(now){
   const sp = running ? +$('#spd').value : 0, dt = Math.min(0.1, Math.max(0, (now - last)/1000)); last = now;
   if (sp > 0){ let t = dt*sp; while (t > 1e-6){ const h = Math.min(0.05, t); step(h); t -= h; } } else settle();
-  draw(now); fxDraw(); if (running && LG.on && LG.roll) lgDraw(); if (running && scopeWin) scopeFlowTick();                                  // กราฟสดแบบไหล: วาดทุกเฟรมให้เลื่อนลื่น
-  if (now - lastUI > 200){ lastUI = now; scopeRefresh(); lgDraw(); liveUI(); if (ladOpen) ladMon(); fxHud(); if (scopeWin) scopeLive(); }
+  draw(now); fxWalkStep(now); fxDraw(); if (running && LG.on && LG.roll) lgDraw(); if (running && scopeWin) scopeFlowTick();                                  // กราฟสดแบบไหล: วาดทุกเฟรมให้เลื่อนลื่น
+  if (now - lastUI > 200){ lastUI = now; scopeRefresh(); lgDraw(); liveUI(); if (ladOpen) ladMon(); fxHud(); fioLive(); if (scopeWin) scopeLive(); }
   requestAnimationFrame(frame);
 }
 

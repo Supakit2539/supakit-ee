@@ -1105,6 +1105,44 @@ const path = require('path');
       checks.push(['ปุ่ม 📲 ติดตั้งแอปที่ส่วนหัว + แถบชวนติดตั้งบนโทรศัพท์: iPhone → วิธีเพิ่มไปยังหน้าจอโฮม, Android → หน้าต่างติดตั้งของเบราว์เซอร์ แล้วปุ่มหายไป, เปิดจากไฟล์ไม่แสดง',
         inst.ios.every(Boolean) && inst.and.every(Boolean) && inst.file.every(Boolean), JSON.stringify(inst)]);
     } finally { await pctx.close(); srv.close(); } }
+  // โรงงาน I/O: เซนเซอร์/ตัวขับต่อ PLC ผ่านแท็ก (ไม่ลากสาย)
+  { const r = await page.evaluate(() => {
+      const s = __sim, o = {};
+      const press = (t) => { const st = s.S.fac.items.find(i => i.k === 'station'); s.FXS.press[st.id + '.' + t] = 1; s.run(0.4); delete s.FXS.press[st.id + '.' + t]; };
+      const start = k => { s.load(s.EX[k].f()); s.solveNow(); s.run(1); press('b1'); };
+      const item = (k, n) => s.S.fac.items.filter(i => i.k === k)[n || 0];
+      const bins = () => s.S.fac.items.filter(i => i.k === 'bin').map(i => s.FXS.rt[i.id].metal + s.FXS.rt[i.id].other);
+      const plc = () => s.find('PLC1')._img;
+      // A → B + STOP
+      start('fio_ab'); s.run(60); o.ab = [plc().D[0], s.FXS.cnt.floor, fxMissing().length];
+      press('b2'); s.run(1); const c0 = plc().D[0]; s.run(10); o.abStop = [plc().M[0], plc().Q.slice(0, 2).join(''), plc().D[0] - c0];
+      // บังคับค่า + อุปกรณ์เสีย
+      start('fio_ab'); s.run(10);
+      const conv = item('conv'), end = item('photo', 1); s.FXS.force[conv.id + '.run'] = 0; s.run(1); o.force = [plc().Q[0], s.FXS.rt[conv.id].v]; delete s.FXS.force[conv.id + '.run'];
+      end.fail = {det:'off'}; s.run(1); const d1 = plc().D[1], d0 = plc().D[0]; s.run(20); o.fail = [plc().D[1] - d1, plc().D[0] - d0, /"fail":\{"det":"off"\}/.test(ser())];
+      // คัดความสูง / คัดโลหะ
+      start('fio_height'); s.run(80); o.height = [bins(), s.FXS.cnt.wrong, s.FXS.cnt.floor];
+      start('fio_wheel'); s.run(80); o.wheel = [bins(), s.FXS.cnt.miss, s.FXS.cnt.wrong, s.FXS.cnt.floor];
+      // รีโมต I/O เกินขั้วจริง: เซนเซอร์ → I20, โปรแกรม → Q12 → ไฟในฉาก + แมปอัตโนมัติ + ที่อยู่ผิดชนิด
+      start('fio_blank'); const p = s.find('PLC1'), ph = item('photo'), lt = item('light');
+      ph.io.det = 'I20'; lt.io.r = 'Q12'; p.prog.txt = 'Q12 := I20'; delete p._cp; s.FXS.force[ph.id + '.det'] = 1; s.run(0.5);
+      o.remote = [plc().I[20], plc().Q[12], s.FXS.val[lt.id + '.r'] === undefined ? 'draw' : s.FXS.val[lt.id + '.r'], fout(lt, 'r')];
+      s.S.fac.items.forEach(i => delete i.io); fioAuto(); const a = s.S.fac.items.flatMap(i => Object.values(i.io || {}));
+      o.auto = [a.length, new Set(a).size, item('emit').io.emit, item('conv').io.run, item('bin').io.count, fioValid('out', 'I3'), fioValid('in', 'I31'), fioValid('out', 'Q32')];
+      fioOpen(true); o.win = [document.querySelectorAll('#iowin tr[data-k]').length, !document.querySelector('#iowin').hidden]; fioOpen(false);
+      // เดินชม: ระดับสายตา เดินหน้า 1 m ตามทิศที่มอง แล้วออกคืนมุมกล้องเดิม
+      const cam = [fx.dist, fx.yaw, fx.pitch]; fxWalk(true); const e0 = fxEyePos(); fxMove(1, 0, 0); const e1 = fxEyePos();
+      o.walk = [e0[1], Math.hypot(e1[0] - e0[0], e1[2] - e0[2]), e1[1] - e0[1]]; fxWalk(false); o.walk.push([fx.dist, fx.yaw, fx.pitch].every((v, i) => Math.abs(v - cam[i]) < 1e-9));
+      return o;
+    });
+    checks.push(['โรงงาน I/O A→B: START ในฉาก → กล่องถึงถัง ≥ 12 ไม่ตกพื้น · STOP (NC) หยุดสายพานและการนับ', r.ab[0] >= 12 && r.ab[1] === 0 && r.ab[2] === 0 && r.abStop[0] === 0 && r.abStop[1] === '00' && r.abStop[2] === 0, JSON.stringify([r.ab, r.abStop])]);
+    checks.push(['โรงงาน I/O บังคับค่า/อุปกรณ์เสีย: บังคับสายพาน OFF ทั้งที่ Q0 = 1 · เซนเซอร์ปลายทางเสียค้าง → PLC ไม่นับแต่กล่องยังลงถัง · บันทึกไปกับวงจร',
+      r.force[0] === 1 && r.force[1] === 0 && r.fail[0] === 0 && r.fail[1] >= 4 && r.fail[2], JSON.stringify([r.force, r.fail])]);
+    checks.push(['โรงงาน I/O คัดความสูง (โต๊ะหมุน): เตี้ย/สูง ลงถังของตัวเอง ≥ 2 ใบ ไม่คัดผิด ไม่ตกพื้น', r.height[0].every(n => n >= 2) && r.height[1] === 0 && r.height[2] === 0, JSON.stringify(r.height)]);
+    checks.push(['โรงงาน I/O คัดโลหะ (ล้อป๊อปอัป): สองถัง ≥ 2 ใบ ไม่หลุด ไม่คัดผิด ไม่ตกพื้น', r.wheel[0].every(n => n >= 2) && r.wheel[1] === 0 && r.wheel[2] === 0 && r.wheel[3] === 0, JSON.stringify(r.wheel)]);
+    checks.push(['โรงงาน I/O รีโมต I20 → Q12 · แมปอัตโนมัติไม่ซ้ำ · ที่อยู่ผิดชนิดใช้ไม่ได้ · หน้าต่าง I/O', r.remote[0] === 1 && r.remote[1] === 1 && r.remote[3] === 1 &&
+      r.auto[0] === r.auto[1] && r.auto[2] === 'Q0' && r.auto[3] === 'Q1' && r.auto[4] === 'D20' && !r.auto[5] && r.auto[6] && !r.auto[7] && r.win[0] >= 10 && r.win[1], JSON.stringify([r.remote, r.auto, r.win])]);
+    checks.push(['โรงงาน 3D เดินชม: ระดับตา 1.65 m เดินหน้า 1 m ไม่ลอยขึ้นลง ออกแล้วคืนมุมกล้อง', Math.abs(r.walk[0] - 1.65) < 0.01 && Math.abs(r.walk[1] - 1) < 0.01 && Math.abs(r.walk[2]) < 0.01 && r.walk[3], JSON.stringify(r.walk)]); }
   { const r = await page.evaluate(() => {
       const keys = EXCAT.flatMap(c => c[1]), opts = [...document.querySelectorAll('#ex optgroup option')].map(o => o.value);
       const miss = Object.keys(EX).filter(k => k !== 'blank' && !keys.includes(k)), extra = keys.filter(k => !EX[k]);
