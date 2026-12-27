@@ -359,7 +359,7 @@ button,select,.pi,summary{touch-action:manipulation}
   #insp{top:auto;left:0;right:0;width:auto;height:58%;transform:translateY(105%);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   #hint{display:none}
   #ftools{display:flex;position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;gap:4px;padding:5px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.22);max-width:calc(100% - 16px);overflow-x:auto}
-  #lad.open ~ #ftools,#main.inspopen #ftools{display:none}
+  #lad.open ~ #ftools,#main.inspopen #ftools,#views.full ~ #ftools{display:none}
   #pbar{bottom:calc(66px + env(safe-area-inset-bottom))}
   #lgraph{left:4px;top:4px;width:calc(100% - 8px)} #lgcv{height:min(27vh,190px)} #lgval{font-size:10.5px}
   #scopewin,#anwin,#trwin,#exwin,#tccwin{left:0 !important;right:0 !important;top:0 !important;width:100% !important;max-height:100% !important;height:100%;border-radius:0}
@@ -439,7 +439,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.27-1';
+const APP_VER = '2026.12.27-2';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -8737,7 +8737,7 @@ function facPreset(name){
   return P;
 }
 const FPRE = {sort:'คัดแยกชิ้นงานโลหะ', seq:'สายพาน 2 ช่วง (สตาร์ทตามลำดับ)', pick:'แขนหยิบวางปลายสายพาน', lift:'ลิฟต์ + สายพาน 2 ระดับ + ทางลาด', elev:'ลิฟต์โดยสาร 3 ชั้น', tank:'สถานีสูบน้ำ', gate:'ประตูเลื่อนอัตโนมัติ', fan:'มอเตอร์ขับพัดลม', traffic:'ไฟจราจร', empty:'ฉากว่าง'};
-function facReset(){ Object.assign(FXS, {boxes:[], rt:{}, seed:7, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}}); }
+function facReset(){ Object.assign(FXS, {boxes:[], rt:{}, t:0, seed:7, cnt:{metal:0, other:0, miss:0, wrong:0, floor:0}}); }
 function facRnd(){ FXS.seed = (FXS.seed*1103515245 + 12345) & 0x7fffffff; return FXS.seed/0x7fffffff; }
 const fcomp = n => n ? S.comps.find(c => c.n === n) : null;
 // อุปกรณ์บนแผง "ทำงานอยู่" หรือไม่: หลอด, LED, คอยล์, มอเตอร์ ฯลฯ
@@ -8784,6 +8784,7 @@ const ROBOT = [0, 0.35, 0.15, 0.35, 0.7, 0.35, 0.15, 0.35, 0.7];     // เว�
 function facStep(dt){
   const f = S.fac; if (!f || dt <= 0) return;
   const st = FXS, h = FAC.bs/2;
+  st.t = (st.t || 0) + dt;
   for (const i of f.items){
     const rt = frt(i);
     if (i.k === 'conv'){
@@ -8946,6 +8947,89 @@ function fxTarget(gl, size){
   const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return ok ? {t, fb, size} : null;
 }
+// ── ลายพื้นผิวและป้ายสร้างด้วย canvas (ไม่มีไฟล์ภาพภายนอก)
+const fxRand = seed => { let s = seed; return () => (s = (s*16807) % 2147483647)/2147483647; };
+// พื้นคอนกรีต 8 × 8 m ต่อกันสนิท: R = ความสว่าง (128 = ปกติ), G = ความมัน
+function fxConcreteCanvas(size){
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'), rnd = fxRand(91);
+  const lattice = n => { const a = new Float32Array(n*n); for (let i = 0; i < a.length; i++) a[i] = rnd();
+    const at = (i, j) => a[(j % n)*n + (i % n)];
+    return (x, y) => { const px = x*n, py = y*n, i = Math.floor(px), j = Math.floor(py); let u = px - i, v = py - j; u = u*u*(3 - 2*u); v = v*v*(3 - 2*v);
+      return (at(i, j)*(1 - u) + at(i + 1, j)*u)*(1 - v) + (at(i, j + 1)*(1 - u) + at(i + 1, j + 1)*u)*v; }; };
+  const n1 = lattice(5), n2 = lattice(19), n3 = lattice(71), n4 = lattice(7), im = g.createImageData(size, size), d = im.data;
+  for (let y = 0, k = 0; y < size; y++) for (let x = 0; x < size; x++, k += 4){ const u = x/size, v = y/size, m = n1(u, v)*0.5 + n2(u, v)*0.3 + n3(u, v)*0.2, gr = rnd();
+    d[k] = 128 + (m - 0.5)*56 + (gr - 0.5)*14 + (gr > 0.99 ? -30 : gr < 0.006 ? 24 : 0); d[k + 1] = 140 + (n4(u, v) - 0.5)*170; d[k + 2] = 0; d[k + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  const wrap = fn => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]){ g.save(); g.translate(dx, dy); fn(); g.restore(); } };
+  // คราบน้ำมัน (เข้มและมัน) กับคราบฝุ่น (อ่อนและด้าน)
+  for (let k = 0; k < 26; k++){ const x = rnd()*size, y = rnd()*size, r = (0.008 + rnd()*rnd()*0.07)*size, oil = k % 3 !== 0, a = 0.18 + rnd()*0.3;
+    wrap(() => { const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = oil ? '62,235,0' : '176,50,0';
+      gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.6, `rgba(${c},${a*0.6})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
+  // รอยล้อรถยก: คู่ขนานห่าง ≈ 0.9 m
+  g.lineCap = 'round';
+  for (let k = 0; k < 6; k++){ const p = [0, 1, 2, 3].map(() => [rnd()*size, rnd()*size]), off = size*0.11, a = 0.1 + rnd()*0.14;
+    for (const o of [0, off]) wrap(() => { g.strokeStyle = `rgba(58,190,0,${a})`; g.lineWidth = size*0.014; g.beginPath(); g.moveTo(p[0][0] + o, p[0][1]); g.bezierCurveTo(p[1][0] + o, p[1][1], p[2][0] + o, p[2][1], p[3][0] + o, p[3][1]); g.stroke(); }); }
+  // รอยร้าวเส้นบาง
+  for (let k = 0; k < 7; k++){ let x = rnd()*size, y = rnd()*size, a = rnd()*6.3; const pts = [[x, y]];
+    for (let i = 0; i < 22; i++){ a += (rnd() - 0.5)*1.1; x += Math.cos(a)*size*0.012; y += Math.sin(a)*size*0.012; pts.push([x, y]); }
+    wrap(() => { g.strokeStyle = 'rgba(52,40,0,0.45)'; g.lineWidth = 1; g.beginPath(); pts.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); }); }
+  return cv;
+}
+// แผ่นลายรวม: หน้ากล่องกระดาษ + ป้ายความปลอดภัย + หน้าตู้ไฟ (ตำแหน่งตาม DEC)
+function fxAtlasCanvas(){
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'), rnd = fxRand(17);
+  const FT = (px, w) => `${w || 700} ${px}px "IBM Plex Sans Thai", "Noto Sans Thai", Tahoma, sans-serif`;
+  const tile = (key, fn) => { const [x, y, w, h] = DEC[key]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); fn(w, h); g.restore(); };
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const T2 = (t, x, y, px, c, w, max) => { g.font = FT(px, w); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y, max); };
+  const board = (w, h) => { R(0, 0, w, h, '#bb8c58');
+    for (let i = 0; i < 2600; i++){ g.fillStyle = rnd() < 0.5 ? `rgba(90,58,28,${rnd()*0.16})` : `rgba(235,205,160,${rnd()*0.14})`; g.fillRect(rnd()*w, rnd()*h, 1 + rnd()*7, 1); }
+    for (const [x0, y0, x1, y1] of [[0, 0, 0, 16], [0, h, 0, h - 16], [0, 0, 16, 0], [w, 0, w - 16, 0]]){ const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(70,44,20,0.4)'); gr.addColorStop(1, 'rgba(70,44,20,0)'); R(0, 0, w, h, gr); } };
+  tile('plain', (w, h) => board(w, h));
+  tile('side', (w, h) => { board(w, h); R(38, 66, 180, 122, '#f4f2ea');
+    for (let x = 52; x < 204;){ const b = 1 + Math.floor(rnd()*4); R(x, 128, b, 46, '#141414'); x += b + 1 + Math.floor(rnd()*3); }
+    T2('สินค้า A-102', 128, 86, 22, '#1a1a1a'); T2('LOT 2569-04', 128, 110, 17, '#444', 500); T2('8 850000 102', 128, 181, 12, '#222', 500); });
+  tile('side2', (w, h) => { board(w, h); g.strokeStyle = '#3c2612'; g.fillStyle = '#3c2612'; g.lineWidth = 9;
+    for (const x of [80, 140]){ g.beginPath(); g.moveTo(x, 150); g.lineTo(x, 80); g.stroke(); g.beginPath(); g.moveTo(x - 22, 96); g.lineTo(x, 62); g.lineTo(x + 22, 96); g.fill(); }
+    R(54, 156, 112, 9, '#3c2612'); T2('ระวังแตก', 128, 206, 34, '#8c1c12'); });
+  tile('top', (w, h) => { board(w, h); R(0, h/2 - 2, w, 4, 'rgba(60,38,18,0.55)'); R(0, h/2 - 34, w, 68, 'rgba(214,176,112,0.72)'); R(0, h/2 - 30, w, 9, 'rgba(255,240,205,0.3)');
+    R(0, h/2 - 35, w, 2, 'rgba(90,60,30,0.3)'); R(0, h/2 + 33, w, 2, 'rgba(90,60,30,0.3)'); });
+  const tri = (cx, cy, r) => { g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r*0.95, cy + r*0.68); g.lineTo(cx - r*0.95, cy + r*0.68); g.closePath(); g.fillStyle = '#f7c515'; g.fill(); g.lineWidth = r*0.11; g.lineJoin = 'round'; g.strokeStyle = '#111'; g.stroke(); };
+  tile('pinch', (w, h) => { R(0, 0, w, h, '#f7c515'); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); tri(108, 130, 80); T2('!', 108, 140, 78, '#111');
+    T2('อันตราย', 340, 70, 62, '#111', 700, 290); T2('ระวังเครื่องจักรหนีบ', 340, 140, 34, '#111', 700, 290); T2('ห้ามยื่นมือเข้าไป', 340, 192, 30, '#111', 500, 290); });
+  tile('helmet', (w, h) => { R(0, 0, w, h, '#f5f5f2'); g.fillStyle = '#0b5cab'; g.beginPath(); g.arc(128, 100, 84, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 112, 50, Math.PI, 0); g.fill(); R(66, 110, 124, 13, '#fff'); R(122, 56, 12, 40, '#0b5cab'); T2('สวมหมวกนิรภัย', 128, 220, 30, '#0b2f57', 700, 236); });
+  tile('ext', (w, h) => { R(0, 0, w, h, '#c4161c'); R(100, 62, 56, 118, '#fff'); R(112, 40, 32, 24, '#fff'); g.strokeStyle = '#fff'; g.lineWidth = 11; g.beginPath(); g.moveTo(112, 50); g.bezierCurveTo(60, 40, 58, 110, 70, 140); g.stroke(); T2('ถังดับเพลิง', 128, 218, 36, '#fff', 700, 236); });
+  tile('exit', (w, h) => { R(0, 0, w, h, '#0a8f4a'); T2('ทางออกฉุกเฉิน', 208, 66, 50, '#fff', 700, 370); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(410, 34); g.lineTo(482, 64); g.lineTo(410, 94); g.lineTo(410, 76); g.lineTo(390, 76); g.lineTo(390, 52); g.lineTo(410, 52); g.fill(); });
+  tile('hv', (w, h) => { R(0, 0, w, h, '#f7f4e8'); tri(128, 108, 86); g.fillStyle = '#111'; g.beginPath(); g.moveTo(140, 66); g.lineTo(104, 130); g.lineTo(128, 130); g.lineTo(112, 164); g.lineTo(156, 112); g.lineTo(130, 112); g.lineTo(150, 66); g.fill();
+    T2('อันตราย ไฟฟ้า 400 V', 128, 216, 26, '#a3120c', 700, 240); });
+  tile('area', (w, h) => { R(0, 0, w, h, '#0b4f91'); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, h - 24); T2('พื้นที่ทำงานเครื่องจักร', 256, 72, 46, '#fff', 700, 460); T2('เฉพาะผู้ได้รับอนุญาตเท่านั้น', 256, 134, 32, '#cfe4ff', 500, 460); });
+  tile('panel', (w, h) => { R(0, 0, w, h, '#b9bec6'); T2('MDB  400/230 V', 128, 30, 24, '#1c232e');
+    for (let k = 0; k < 3; k++){ const x = 48 + k*80; g.fillStyle = '#20242b'; g.fillRect(x - 33, 52, 66, 66); g.fillStyle = '#f6f4ec'; g.fillRect(x - 28, 57, 56, 56); g.strokeStyle = '#333'; g.lineWidth = 2; g.beginPath(); g.arc(x, 106, 34, Math.PI*1.22, Math.PI*1.78); g.stroke();
+      g.strokeStyle = '#c4161c'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 106); g.lineTo(x - 14 + k*13, 74); g.stroke(); T2(['V', 'A', 'kW'][k], x, 98, 15, '#222'); }
+    for (const [k, c] of ['#e0a010', '#20242b', '#8a8f98'].entries()){ g.fillStyle = c; g.beginPath(); g.arc(48 + k*80, 148, 11, 0, 7); g.fill(); }
+    for (let k = 0; k < 6; k++){ R(26 + k*36, 178, 28, 58, '#e9ebee'); R(34 + k*36, 188, 12, 24, '#20242b'); R(30 + k*36, 222, 20, 6, '#6b7280'); } });
+  return cv;
+}
+function fxTexture(gl, cv, aniso){
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  gl.bindTexture(gl.TEXTURE_2D, null); return t;
+}
+// เป้าหมายเรนเดอร์เงาสะท้อนบนพื้น (ความละเอียดครึ่งหนึ่ง จึงเบลอเล็กน้อยเหมือนพื้นจริง)
+function fxMirrorTarget(gl, w, h){
+  if (fx.rft && fx.rft.w === w && fx.rft.h === h) return fx.rft;
+  if (fx.rft){ gl.deleteTexture(fx.rft.t); gl.deleteRenderbuffer(fx.rft.rb); gl.deleteFramebuffer(fx.rft.fb); }
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return fx.rft = ok ? {t, rb, fb, w, h} : null;
+}
 function fxInit(){
   const cvs = $('#fx'), o = {antialias:true, stencil:true, alpha:true}, gl = cvs.getContext('webgl', o) || cvs.getContext('experimental-webgl', o);
   if (!gl){ fx.gl = false; return; }
@@ -8959,13 +9043,13 @@ function fxInit(){
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)){ console.error('โรงงาน 3D: link', gl.getProgramInfoLog(pr)); return null; } return pr; };
   const LD = `vec3(${FX_LD.map(v => v.toFixed(5)).join(',')})`;
   // ── โปรแกรมหลัก: แสงแบบเส้นตรง (linear) + เงาจากแผนที่เงา + การบดบังแสงรอบข้าง (AO) + สะท้อนสภาพแวดล้อม + tone mapping
-  const pr = prog(`attribute vec3 p,n,c; attribute float s,mt; uniform mat4 m,ls,lt; uniform mediump float sh; uniform float no;
+  const pr = prog(`attribute vec3 p,n,c; attribute float s,mt; uniform mat4 m,ls,lt; uniform mediump float sh, mir; uniform float no;
     varying vec3 vn,vc,vp; varying float vs,vd,vm; varying vec4 vl,vt;
     void main(){ vec3 q = p; if (sh > 0.5){ vec3 L = ${LD}; q = p - L*((p.y - 0.004)/L.y); }
       vn = n; vc = c; vp = q; vs = s; vm = mt;
       vl = ls*vec4(p + n*no, 1.0);
       vt = lt*vec4(p + n*(0.03 + 0.22*(1.0 - abs(n.y))), 1.0);
-      gl_Position = m*vec4(q,1.0); vd = gl_Position.w; }`,
+      gl_Position = m*vec4(q.x, mir > 0.5 ? -q.y : q.y, q.z, 1.0); vd = gl_Position.w; }`,     // mir = วาดภาพกลับหัวใต้พื้น (เงาสะท้อน)
     `${der ? '#extension GL_OES_standard_derivatives : enable\n#define DER 1\n' : ''}#define Q ${fx.q}
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -8973,7 +9057,7 @@ function fxInit(){
     precision mediump float;
     #endif
     varying vec3 vn,vc,vp; varying float vs,vd,vm; varying vec4 vl,vt;
-    uniform vec3 fog,eye; uniform mediump float sh; uniform float dk,smOn,sb,tmR,aoR; uniform vec2 smT; uniform sampler2D sm,tm;
+    uniform vec3 fog,eye; uniform mediump float sh, mir; uniform float dk,smOn,sb,tmR,aoR,rfOn,lk,sunK; uniform vec2 smT,res; uniform vec3 lp[4]; uniform sampler2D sm,tm,ct,dt,rf;
     const vec3 L = ${LD};
     float u4(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
     float sc(vec2 uv, float z){ return step(z, u4(texture2D(sm, uv))); }
@@ -9009,35 +9093,64 @@ function fxInit(){
     vec3 aces(vec3 x){ return clamp(x*(2.51*x + 0.03)/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
     void main(){ if (sh > 0.5){ gl_FragColor = vec4(0.0,0.0,0.0,0.34); return; }
       float f = clamp((vd - 26.0)/44.0, 0.0, 1.0), mi = floor(vm + 0.5);
-      if (dot(vn,vn) < 0.01){ gl_FragColor = vec4(mix(vc, fog, f*0.7), 1.0); return; }      // ผิวเปล่งแสง (หลอด/ไฟ/หน้าต่าง)
+      if (mi == 12.0){ gl_FragColor = vec4(vc*vs*vs*(1.0 - f), 0.0); return; }                                   // แสงเรืองรอบหลอด (ผสมแบบบวกแสง)
+      if (mi == 11.0){ gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - smoothstep(0.3, 1.0, length(vc.xy)))*vc.z); return; }   // เงาสัมผัสใต้ของประกอบฉาก
+      float ha = mir > 0.5 ? 1.0 - smoothstep(0.05, 2.6, vp.y) : 1.0;                                           // เงาสะท้อนจางตามความสูง
+      if (dot(vn,vn) < 0.01){ gl_FragColor = vec4(mix(vc, fog, f*0.7)*ha, ha); return; }      // ผิวเปล่งแสง (หลอด/ไฟ/หน้าต่าง)
       vec3 n = normalize(vn), V = normalize(eye - vp); if (dot(n,V) < 0.0) n = -n;
-      vec3 base = pow(vc, vec3(2.2)); float gs = vs, met = smoothstep(0.5, 0.9, vs);
-      if (mi == 1.0){                                   // พื้นคอนกรีตขัดมัน: ลายด่าง + รอยตัดทุก 3 m
-        vec2 w = vp.xz; float nz = vno(w*0.37)*0.5 + vno(w*1.9)*0.3 + vno(w*9.0)*0.2;
-        base *= 0.8 + 0.34*nz;
-        vec2 j = abs(fract(w/3.0 + 0.5) - 0.5)*3.0; float jd = min(j.x, j.y), a = aaw(jd);
-        base *= 1.0 - 0.5*(1.0 - smoothstep(0.006, 0.006 + a*1.5, jd));
-        gs = 0.32; met = 0.0;
+      vec3 base = pow(vc, vec3(2.2)); float gs = vs, met = smoothstep(0.5, 0.9, vs); vec4 tc = vec4(0.5);
+      if (mi == 1.0 || mi == 8.0){                       // พื้นคอนกรีตขัดมัน (8 = แอสฟัลต์): ลาย คราบ รอยล้อจากแผ่นภาพ + รอยตัดทุก 3 m
+        vec2 w = vp.xz; tc = texture2D(ct, w/8.0); vec4 t2 = texture2D(ct, w/1.7 + 0.37);
+        base *= (tc.r*1.55 + t2.r*0.45);
+        if (mi == 1.0){ vec2 j = abs(fract(w/3.0 + 0.5) - 0.5)*3.0; float jd = min(j.x, j.y), a = aaw(jd);
+          base *= 1.0 - 0.5*(1.0 - smoothstep(0.006, 0.006 + a*1.5, jd)); gs = 0.16 + 0.34*tc.g; }
+        else gs = 0.1;
+        met = 0.0;
       } else if (mi == 3.0){                            // ผนังเมทัลชีทลอนตั้ง
         vec3 t = normalize(vec3(-n.z, 0.0, n.x) + 1e-4); n = normalize(n + t*0.42*sin(dot(vp, t)*25.13));
+        base *= 0.78 + 0.44*texture2D(ct, vec2((vp.x + vp.z)/6.0, vp.y/11.0)).r;
       } else if (mi == 4.0){                            // แถบเตือนเหลือง-ดำ
         float x = fract((vp.x + vp.y + vp.z)*2.4), a = aaw((vp.x + vp.y + vp.z)*2.4);
         base = mix(vec3(0.012), pow(vec3(0.96,0.74,0.08), vec3(2.2)), smoothstep(0.5 - a, 0.5 + a, x)*(1.0 - smoothstep(1.0 - a, 1.0, x)));
       } else if (mi == 5.0){                            // ประตูม้วนลอนนอน
         n = normalize(n + vec3(0.0, 0.45*sin(vp.y*62.8), 0.0));
+      } else if (mi == 6.0){                            // ผนังคอนกรีต: ด่าง + คราบสกปรกใกล้พื้น
+        base *= (texture2D(ct, vec2(vp.x + vp.z, vp.y)/4.0).r*2.0)*(0.68 + 0.32*smoothstep(0.0, 0.55, vp.y));
+      } else if (mi == 7.0){                            // สีทาพื้น: สึกจนเห็นคอนกรีตเป็นหย่อม ๆ
+        tc = texture2D(ct, vp.xz/8.0); float t2 = texture2D(ct, vp.xz/1.3).r;
+        float worn = 1.0 - smoothstep(0.40, 0.49, tc.r*0.4 + t2*0.6);
+        base = mix(base*(0.62 + 0.76*tc.r), vec3(0.3)*tc.r*1.6, worn*0.75); gs = 0.2;
+      } else if (mi == 9.0){                            // สนามหญ้า
+        base *= 0.55 + 0.9*texture2D(ct, vp.xz/2.3).r*texture2D(ct, vp.xz/0.45).r*2.0; gs = 0.0;
+      } else if (mi == 10.0){                           // แผ่นลาย: หน้ากล่อง ป้าย หน้าตู้ (vs < 0 = เปล่งแสง)
+        vec4 t = texture2D(dt, vc.xy);
+        if (vs < 0.0){ gl_FragColor = vec4(mix(t.rgb, fog, f*0.7)*ha, ha); return; }
+        base = pow(t.rgb*vc.z, vec3(2.2)); gs = vs; met = 0.0;
       }
       float sun = max(dot(n, L), 0.0); if (smOn > 0.5 && sun > 0.0) sun *= shF();
       float ao = smOn > 0.5 ? aoF() : 1.0;
-      vec3 sky = vec3(0.56, 0.6, 0.66), grd = vec3(0.27, 0.26, 0.24), sunC = vec3(1.0, 0.96, 0.88)*1.5;
+      vec3 sky = vec3(0.56, 0.6, 0.66), grd = vec3(0.27, 0.26, 0.24), sunC = vec3(1.0, 0.96, 0.88)*1.5*sunK;
       vec3 amb = mix(grd, sky, n.y*0.5 + 0.5)*ao;
       vec3 col = base*(1.0 - 0.75*met)*(amb + sunC*sun);
       vec3 R = reflect(-V, n), env = (R.y > 0.0 ? mix(vec3(0.5,0.53,0.58), vec3(0.78,0.86,1.0), sqrt(R.y)) : vec3(0.2,0.2,0.21))*mix(0.55, 1.0, ao);
+      env += vec3(0.9, 0.92, 0.95)*smoothstep(0.82, 0.97, sin(R.x*7.0)*sin(R.z*5.0)*0.5 + 0.5)*step(0.25, R.y)*met;   // เงาโคมเพดานบนผิวโลหะ
       float fr = 0.04 + 0.96*pow(1.0 - max(dot(n, V), 0.0), 5.0);
       col += env*(met*base*0.95 + vec3(fr*gs*(0.55 - 0.3*met)));                                    // สะท้อนท้องฟ้า/พื้น
       vec3 H = normalize(L + V); float pw = mix(10.0, 180.0, gs*gs);
       col += sunC*sun*pow(max(dot(n, H), 0.0), pw)*(pw + 8.0)/25.0*mix(0.03, 0.85, met)*gs;        // จุดสะท้อนแสงอาทิตย์
+      if (lk > 0.0){ float lam = 0.0, spc = 0.0;                                                    // โคมไฮเบย์ 4 ดวง
+        for (int i = 0; i < 4; i++){ vec3 d = lp[i] - vp; float r2 = dot(d, d); vec3 l = d*inversesqrt(r2); float at = smoothstep(0.45, 0.95, l.y)/(1.0 + 0.055*r2);
+          lam += max(dot(n, l), 0.0)*at; spc += pow(max(dot(n, normalize(l + V)), 0.0), pw)*at; }
+        col += vec3(1.0, 0.92, 0.78)*(base*(1.0 - 0.75*met)*lam*mix(1.0, ao, 0.7) + spc*(pw + 8.0)/60.0*mix(0.04, 0.6, met)*gs)*lk; }
       col = pow(aces(col*0.62*dk), vec3(1.0/2.2));
-      gl_FragColor = vec4(mix(col, fog, f), 1.0); }`);
+      if (rfOn > 0.5 && mi == 1.0){                                                                 // เงาสะท้อนบนพื้นขัดมัน (เบลอตามความด้าน)
+        vec2 uv = gl_FragCoord.xy/res + (tc.rg - 0.5)*vec2(0.008, 0.014), o = vec2(2.0, 5.0)/res*(1.0 + 2.5*(1.0 - tc.g));
+        vec4 r = texture2D(rf, uv)*0.36 + (texture2D(rf, uv + o) + texture2D(rf, uv - o) + texture2D(rf, uv + vec2(o.x, -o.y)) + texture2D(rf, uv + vec2(-o.x, o.y)))*0.16;
+        float fr2 = 1.0 - clamp(V.y, 0.0, 1.0), k = (0.08 + 0.24*fr2*fr2)*(0.45 + 0.85*tc.g);
+        col = col*(1.0 - k*r.a) + r.rgb*k;
+      }
+      if (mir < 0.5) col *= 1.0 - 0.22*smoothstep(0.38, 0.95, length(gl_FragCoord.xy/res - 0.5));     // ขอบภาพมืดลงเล็กน้อยแบบเลนส์
+      gl_FragColor = vec4(mix(col, fog, f)*ha, ha); }`);
   if (!pr){ fx.gl = false; return; }
   // ── โปรแกรมความลึก (แผนที่เงา/แผนที่ความสูงจากด้านบน): ข้ามผิวเปล่งแสง (ลำแสง ไฟ) ไม่ให้เกิดเงา
   fx.dprog = hp ? prog(`attribute vec3 p,n; uniform mat4 lm; varying float z;
@@ -9047,11 +9160,19 @@ function fxInit(){
   if (fx.dprog){ const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, sz = Math.min(mx, fx.q ? 2048 : 1024);
     fx.smap = fxTarget(gl, sz); fx.tmap = fxTarget(gl, Math.min(mx, fx.q ? 1024 : 512)); if (!fx.smap || !fx.tmap) fx.dprog = null; }
   gl.useProgram(pr);
-  fx.gl = gl; fx.prog = pr; fx.buf = gl.createBuffer(); fx.U = {}; fx.DU = {};
-  gl.bindBuffer(gl.ARRAY_BUFFER, fx.buf);
-  [['p',3,0],['n',3,12],['c',3,24],['s',1,36],['mt',1,40]].forEach(([a, n, off], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, VSTR*4, off); });
+  fx.gl = gl; fx.prog = pr; fx.buf = gl.createBuffer(); fx.sbuf = gl.createBuffer(); fx.skey = ''; fx.rft = null; fx.U = {}; fx.DU = {};
+  for (let k = 0; k < 5; k++) gl.enableVertexAttribArray(k);
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  fx.tex = {floor:fxTexture(gl, fxConcreteCanvas(fx.q ? 1024 : 512), aniso), dec:fxTexture(gl, fxAtlasCanvas(), aniso)};
+  // ฟอนต์ไทยอาจโหลดทีหลัง: วาดแผ่นป้ายใหม่เมื่อพร้อม
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 30px "IBM Plex Sans Thai"'), document.fonts.ready]).then(() => { gl.deleteTexture(fx.tex.dec); fx.tex.dec = fxTexture(gl, fxAtlasCanvas(), aniso); }).catch(() => {});
+  fx.tex.none = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fx.tex.none); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 }
+// ผูกบัฟเฟอร์จุดยอดกับตัวแปรของ shader
+function fxBind(gl, buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  [[3,0],[3,12],[3,24],[1,36],[1,40]].forEach(([n, off], k) => gl.vertexAttribPointer(k, n, gl.FLOAT, false, VSTR*4, off)); }
 // บัฟเฟอร์จุดยอด: ตำแหน่ง 3 + นอร์มัล 3 + สี 3 + ความมันวาว 1 + วัสดุ 1 (VM: 0 ทั่วไป, 1 พื้นคอนกรีต, 3 ผนังลอนตั้ง, 4 แถบเตือน, 5 ประตูม้วน)
 const VSTR = 11;
 let VB = new Float32Array(1 << 19), VN = 0, VM = 0;
@@ -9060,6 +9181,8 @@ function vput(p, n, c, s){ if (VN + VSTR > VB.length){ const nb = new Float32Arr
 const Z3 = [0,0,0];
 // กล่องเอียงได้: c จุดกึ่งกลาง, ax/ay/az เวกเตอร์ครึ่งความยาวแต่ละแกน
 function obox(c, ax, ay, az, col, s, em){
+  if (fx.bevel && !em && VM === 0){ const len = [Math.hypot(ax[0], ax[1], ax[2]), Math.hypot(ay[0], ay[1], ay[2]), Math.hypot(az[0], az[1], az[2])], mn = Math.min(len[0], len[1], len[2]);
+    if (mn >= 0.012 && Math.max(len[0], len[1], len[2]) < 2.5) return cbox(c, ax, ay, az, len, Math.min(0.016, mn*0.4), col, s); }
   const F = [[ax,ay,az],[[-ax[0],-ax[1],-ax[2]],az,ay],[ay,az,ax],[[-ay[0],-ay[1],-ay[2]],ax,az],[az,ax,ay],[[-az[0],-az[1],-az[2]],ay,ax]];
   for (const [n, u, v] of F){ const l = Math.hypot(n[0], n[1], n[2]) || 1, nn = em ? Z3 : [n[0]/l, n[1]/l, n[2]/l];
     const P = (su, sv) => [c[0] + n[0] + su*u[0] + sv*v[0], c[1] + n[1] + su*u[1] + sv*v[1], c[2] + n[2] + su*u[2] + sv*v[2]];
@@ -9082,25 +9205,87 @@ function fcyl(c, ax, r, col, s, o){
       vput(cc,nn,col,s); vput(pt(d0,sg),nn,col,s); vput(pt(d1,sg),nn,col,s); } }
   }
 }
+// ── รายละเอียดสมจริง: ขอบมน ทรงกลม สายไฟ กล่องพิมพ์ลาย แสงเรือง
+const norm3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+// กล่องขอบมน: หน้า 6 + ขอบ 12 + มุม 8 — นอร์มัลไล่จากหน้าหนึ่งไปอีกหน้า ขอบจึงรับแสงเหมือนลบมุม
+function cbox(c, ax, ay, az, len, r, col, s){
+  const A = [ax, ay, az], N = A.map((a, k) => [a[0]/len[k], a[1]/len[k], a[2]/len[k]]), inset = len.map(l => 1 - r/l);
+  // จุดบนหน้า f ของมุม (sx, sy, sz): เต็มระยะตามแกนของหน้า ถอยเข้า r ตามอีกสองแกน
+  const v = (f, x, y, z) => { const tx = x*(f === 0 ? 1 : inset[0]), ty = y*(f === 1 ? 1 : inset[1]), tz = z*(f === 2 ? 1 : inset[2]), sg = f === 0 ? x : f === 1 ? y : z;
+    vput([c[0] + ax[0]*tx + ay[0]*ty + az[0]*tz, c[1] + ax[1]*tx + ay[1]*ty + az[1]*tz, c[2] + ax[2]*tx + ay[2]*ty + az[2]*tz], [N[f][0]*sg, N[f][1]*sg, N[f][2]*sg], col, s); };
+  const q = [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+  for (const e of [-1, 1]){ for (const [a, b] of q) v(0, e, a, b); for (const [a, b] of q) v(1, b, e, a); for (const [a, b] of q) v(2, a, b, e); }
+  for (const i of [-1, 1]) for (const j of [-1, 1]){
+    v(0, i, j, -1); v(0, i, j, 1); v(1, i, j, 1); v(0, i, j, -1); v(1, i, j, 1); v(1, i, j, -1);
+    v(1, -1, i, j); v(1, 1, i, j); v(2, 1, i, j); v(1, -1, i, j); v(2, 1, i, j); v(2, -1, i, j);
+    v(2, j, -1, i); v(2, j, 1, i); v(0, j, 1, i); v(2, j, -1, i); v(0, j, 1, i); v(0, j, -1, i);
+    for (const k of [-1, 1]){ v(0, i, j, k); v(1, i, j, k); v(2, i, j, k); } }
+}
+function fsphere(c, r, col, s, o){
+  o = o || {}; const na = o.na || 12, ny = o.ny || 8, t0 = o.t0 || 0, t1 = o.t1 === undefined ? Math.PI : o.t1, sy = o.sy || 1;
+  const P = (i, j) => { const th = t0 + (t1 - t0)*i/ny, ph = j/na*Math.PI*2, n = [Math.sin(th)*Math.cos(ph), Math.cos(th), Math.sin(th)*Math.sin(ph)];
+    return [[c[0] + n[0]*r, c[1] + n[1]*r*sy, c[2] + n[2]*r], n]; };
+  for (let i = 0; i < ny; i++) for (let j = 0; j < na; j++){ const a = P(i, j), b = P(i, j + 1), d = P(i + 1, j + 1), e = P(i + 1, j);
+    for (const v of [a, b, d, a, d, e]) vput(v[0], v[1], col, s); }
+}
+// สายไฟ/ท่อลม: ทรงกระบอกต่อกันตามจุด
+function tube(pts, r, col, s){ for (let k = 1; k < pts.length; k++){ const a = pts[k - 1], b = pts[k];
+  fcyl([(a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2], [(b[0] - a[0])/2 || 1e-6, (b[1] - a[1])/2, (b[2] - a[2])/2], r, col, s || 0.2, {seg:6, cap:false}); } }
+// ตำแหน่งภาพในแผ่นลาย (1024 × 1024): [x, y, กว้าง, สูง]
+const DEC = {side:[0,0,256,256], side2:[256,0,256,256], top:[512,0,256,256], plain:[768,0,256,256],
+  pinch:[0,256,512,256], helmet:[512,256,256,256], ext:[768,256,256,256], exit:[0,512,512,128], hv:[512,512,256,256], area:[0,640,512,192], panel:[768,512,256,256]};
+// แผ่นภาพติดผิว: c จุดกึ่งกลาง, u/v ครึ่งความกว้าง (ขวา) และครึ่งความสูง (ขึ้น) · s < 0 = เปล่งแสง
+function decal(c, u, v, key, tint, s){
+  const [x, y, w, h] = DEC[key], e = 4, u0 = (x + e)/1024, u1 = (x + w - e)/1024, v0 = (y + e)/1024, v1 = (y + h - e)/1024, t = tint || 1;
+  const n = norm3([u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]);
+  const P = (a, b) => [c[0] + a*u[0] + b*v[0], c[1] + a*u[1] + b*v[1], c[2] + a*u[2] + b*v[2]], om = VM, ss = s === undefined ? 0.1 : s; VM = 10;
+  const tl = [u0, v0, t], tr = [u1, v0, t], br = [u1, v1, t], bl = [u0, v1, t];
+  vput(P(-1, 1), n, tl, ss); vput(P(1, 1), n, tr, ss); vput(P(1, -1), n, br, ss); vput(P(-1, 1), n, tl, ss); vput(P(1, -1), n, br, ss); vput(P(-1, -1), n, bl, ss); VM = om;
+}
+// กล่องกระดาษ: ตัวกล่องขอบมน + หน้าพิมพ์ลาย (เทปด้านบน ฉลากบาร์โค้ด ลูกศรตั้งด้านบน)
+function carton(c, ax, ay, az, col, tint){
+  obox(c, ax, ay, az, col, 0.04);
+  const k = 1.006, f = 0.93, sc = (v, m) => [v[0]*m, v[1]*m, v[2]*m], on = v => [c[0] + v[0]*k, c[1] + v[1]*k, c[2] + v[2]*k];
+  decal(on(ay), sc(ax, f), sc(az, -f), 'top', tint);
+  decal(on(ax), sc(az, -f), sc(ay, f), 'side', tint); decal(on(sc(ax, -1)), sc(az, f), sc(ay, f), 'side2', tint);
+  decal(on(az), sc(ax, f), sc(ay, f), 'plain', tint); decal(on(sc(az, -1)), sc(ax, -f), sc(ay, f), 'plain', tint);
+}
+const GLOW = [];
+const glow = (p, col, r) => { if (fx.hq) GLOW.push([p, col, r]); };
+// แสงเรือง: จานหันเข้าหากล้อง สว่างกลาง จางที่ขอบ (ผสมแบบบวกแสง)
+function fxGlows(cam, list){ const om = VM; VM = 12;
+  for (const [p, col, r] of list){ const o = [p[0] + cam.z[0]*0.14, p[1] + cam.z[1]*0.14, p[2] + cam.z[2]*0.14], N = 10;
+    const rim = k => { const a = k/N*Math.PI*2, cs = Math.cos(a)*r, sn = Math.sin(a)*r; return [o[0] + cam.x[0]*cs + cam.y[0]*sn, o[1] + cam.x[1]*cs + cam.y[1]*sn, o[2] + cam.x[2]*cs + cam.y[2]*sn]; };
+    for (let k = 0; k < N; k++){ vput(o, Z3, col, 1); vput(rim(k), Z3, col, 0); vput(rim(k + 1), Z3, col, 0); } }
+  VM = om; }
 // อาคารโรงงาน: ผนังเฉพาะด้านไกลกล้อง (ด้านใกล้ตัดออกให้มองเห็นข้างใน) + เสาเหล็ก หน้าต่างแถบบน ประตูม้วน เส้นทางเดินบนพื้น
-function facHall(fb, cam, dark){
-  const B = fbox, cx = (fb.x0 + fb.x1)/2, cz = (fb.z0 + fb.z1)/2, hw = Math.max(8, (fb.x1 - fb.x0)/2 + 4.5), hd = Math.max(7, (fb.z1 - fb.z0)/2 + 4.5);
+// ขอบเขตอาคาร ผนังด้านไกลกล้อง ตำแหน่งโคมและทางเดิน
+function facHallRect(fb, cam){
+  const cx = (fb.x0 + fb.x1)/2, cz = (fb.z0 + fb.z1)/2, hw = Math.max(8, (fb.x1 - fb.x0)/2 + 4.5), hd = Math.max(7, (fb.z1 - fb.z0)/2 + 4.5);
   const X0 = cx - hw, X1 = cx + hw, Z0 = cz - hd, Z1 = cz + hd, Hh = Math.max(7, fb.hm + 3.5), e = cam ? cam.e : [cx, 6, Z1 + 20];
+  const out = S.fac.items.some(i => i.k === 'gate' || i.k === 'traffic'), lampY = Math.min(Hh - 0.9, 6.0);   // ฉากกลางแจ้ง: ไม่มีอาคาร
+  const lamps = [[-0.36, -0.32], [0.36, -0.32], [-0.36, 0.36], [0.36, 0.36]].map(([a, b]) => [cx + hw*a, lampY, cz + hd*b]);
+  const vis = out ? '' : [e[2] > Z0 + 0.3, e[2] < Z1 - 0.3, e[0] > X0 + 0.3, e[0] < X1 - 0.3].map(v => v ? 1 : 0).join('');
+  // ของติดผนัง (ชั้นวาง ท่อ ป้าย) วาดเฉพาะผนังที่อยู่ห่างกล้องเกิน 3.5 m ไม่อย่างนั้นจะบังฉาก
+  const near = [e[2] - Z0, Z1 - e[2], e[0] - X0, X1 - e[0]].map(d => d > 3.5 ? 1 : 0).join('');
+  return {cx, cz, X0, X1, Z0, Z1, Hh, out, lampY, lamps, vis, near, wz:Math.min(Z1 - 1.2, fb.z1 + 1.1 + 1.6), walls:[]};
+}
+function facHall(fb, cam, dark, hall){
+  const B = fbox, {cx, X0, X1, Z0, Z1, Hh, out, vis} = hall;
+  hall.walls.length = 0;
   const conc = dark ? [0.36,0.36,0.37] : [0.6,0.6,0.58], clad = dark ? [0.34,0.37,0.41] : [0.74,0.77,0.8], colm = [0.22,0.32,0.46], dkc = [0.16,0.17,0.19];
   const glass = dark ? [0.1,0.13,0.2] : [0.84,0.9,0.97], yel = [0.95,0.74,0.1];
   // ผนัง: [แนว ('x' = ยาวตามแกน x), ตำแหน่ง, ทิศเข้าห้อง, ช่วงจาก, ถึง]
-  const walls = [], out = S.fac.items.some(i => i.k === 'gate' || i.k === 'traffic');   // ฉากกลางแจ้ง: ไม่มีอาคาร
-  if (out){ const y = 0.002; B(cx, y, fb.z1 + 1.4, fb.x1 - fb.x0 + 4, 0.004, 0.12, [0.93,0.93,0.9], false, 0.3); return; }
-  if (e[2] > Z0 + 0.3) walls.push(['x', Z0, 1, X0, X1]);
-  if (e[2] < Z1 - 0.3) walls.push(['x', Z1, -1, X0, X1]);
-  if (e[0] > X0 + 0.3) walls.push(['z', X0, 1, Z0, Z1]);
-  if (e[0] < X1 - 0.3) walls.push(['z', X1, -1, Z0, Z1]);
+  const walls = [];
+  if (out){ const y = 0.002; VM = 7; B(cx, y, fb.z1 + 1.4, fb.x1 - fb.x0 + 4, 0.004, 0.12, [0.93,0.93,0.9], false, 0.3); VM = 0; return; }
+  [['x', Z0, 1, X0, X1], ['x', Z1, -1, X0, X1], ['z', X0, 1, Z0, Z1], ['z', X1, -1, Z0, Z1]].forEach((w, k) => { if (vis[k] === '1') walls.push(w); });
   let door = false;
   for (const [ax, pos, sg, a0, a1] of walls){
     const L = a1 - a0 + 0.5, mid = (a0 + a1)/2;
     // W(ตามแนวผนัง, y, ระยะเข้าห้องจากผิวผนัง, ยาว, สูง, หนา)
     const W = (a, y, o, la, h, th, col, em, sh) => ax === 'x' ? B(a, y, pos + sg*o, la, h, th, col, em, sh) : B(pos + sg*o, y, a, th, h, la, col, em, sh);
-    W(mid, 0.6, -0.12, L, 1.2, 0.24, conc, false, 0.08);                                   // ผนังคอนกรีตช่วงล่าง
+    VM = 6; W(mid, 0.6, -0.12, L, 1.2, 0.24, conc, false, 0.08); VM = 0;                    // ผนังคอนกรีตช่วงล่าง
+    const info = {ax, pos, sg, a0, a1, door:null}; hall.walls.push(info);
     VM = 3; W(mid, (1.2 + Hh)/2, -0.1, L, Hh - 1.2, 0.12, clad, false, 0.4); VM = 0;        // เมทัลชีทลอน
     const nb = Math.max(1, Math.round(L/1.6));
     W(mid, 4.6, -0.035, L, 1.2, 0.02, glass, true);                                         // หน้าต่างแถบบน
@@ -9111,7 +9296,7 @@ function facHall(fb, cam, dark){
     for (let k = 0; k <= nc; k++){ const a = a0 + k*sp;                                       // เสา I-beam + ทาสีเตือนที่โคน
       W(a, Hh/2, 0.04, 0.32, Hh, 0.03, colm, false, 0.35); W(a, Hh/2, 0.31, 0.32, Hh, 0.03, colm, false, 0.35); W(a, Hh/2, 0.175, 0.025, Hh, 0.26, colm, false, 0.35);
       VM = 4; W(a, 0.55, 0.175, 0.36, 1.1, 0.3, yel, false, 0.25); VM = 0; W(a, 0.01, 0.175, 0.5, 0.02, 0.46, dkc); }
-    if (!door && L > 9){ door = true; const dc = a0 + sp*(nc > 1 ? 0.5 : 0.3), dw = Math.min(4.2, sp - 1.2);   // ประตูม้วน
+    if (!door && L > 9){ door = true; const dc = a0 + sp*(nc > 1 ? 0.5 : 0.3), dw = Math.min(4.2, sp - 1.2); info.door = [dc, dw];   // ประตูม้วน
       VM = 5; W(dc, 2.25, 0.03, dw, 4.5, 0.06, [0.6,0.64,0.68], false, 0.45); VM = 0;
       W(dc, 4.75, 0.2, dw + 0.4, 0.5, 0.4, [0.5,0.53,0.57], false, 0.3);
       VM = 4; for (const sd of [-1, 1]) W(dc + sd*(dw/2 + 0.09), 2.3, 0.05, 0.18, 4.6, 0.1, yel, false, 0.25); VM = 0;
@@ -9120,9 +9305,10 @@ function facHall(fb, cam, dark){
   }
   // เส้นทางเดินบนพื้น: เส้นเหลืองล้อมพื้นที่ทำงาน + ทางเดินคนสีเขียวด้านหน้า
   const m = 1.1, y = 0.002, lw = 0.09, ax0 = fb.x0 - m, ax1 = fb.x1 + m, az0 = fb.z0 - m, az1 = fb.z1 + m;
+  VM = 7;
   B((ax0 + ax1)/2, y, az0, ax1 - ax0 + lw, 0.004, lw, yel, false, 0.3); B((ax0 + ax1)/2, y, az1, ax1 - ax0 + lw, 0.004, lw, yel, false, 0.3);
   B(ax0, y, (az0 + az1)/2, lw, 0.004, az1 - az0, yel, false, 0.3); B(ax1, y, (az0 + az1)/2, lw, 0.004, az1 - az0, yel, false, 0.3);
-  const wz = Math.min(Z1 - 1.2, az1 + 1.6);
+  const wz = hall.wz;
   B(cx, y*0.5, wz, X1 - X0, 0.003, 1.3, dark ? [0.16,0.28,0.21] : [0.34,0.52,0.4], false, 0.25);
   for (const sd of [-1, 1]) B(cx, y, wz + sd*0.68, X1 - X0, 0.004, 0.06, [0.92,0.92,0.9], false, 0.3);
   // พื้นที่อันตรายรอบเครื่องจักรเคลื่อนที่: กรอบแถบเหลือง-ดำ
@@ -9133,17 +9319,180 @@ function facHall(fb, cam, dark){
     B(x0, y*1.5, (z0 + z1)/2, w, 0.004, z1 - z0 - w, yel, false, 0.25); B(x1, y*1.5, (z0 + z1)/2, w, 0.004, z1 - z0 - w, yel, false, 0.25); }
   VM = 0;
 }
+// ── ของประกอบฉาก (ไม่มีผลต่อการจำลอง): คนงาน ชั้นวางพาเลท ตู้ไฟ ถังดับเพลิง โต๊ะช่าง ถังน้ำมัน โคมไฮเบย์
+function fworker(x, z, h, ph, walking, vest, hat){
+  const f = [Math.sin(h), 0, Math.cos(h)], r = [Math.cos(h), 0, -Math.sin(h)], at = (a, y, b) => [x + r[0]*a + f[0]*b, y, z + r[2]*a + f[2]*b];
+  const box = (a, y, b, w, hh, d, col, s) => obox(at(a, y, b), [r[0]*w/2, 0, r[2]*w/2], [0, hh/2, 0], [f[0]*d/2, 0, f[2]*d/2], col, s || 0);
+  // แขนขาแกว่งรอบจุดหมุน (สะโพก/ไหล่) ตามมุม ang
+  const limb = (a, y, ang, len, w, col) => { const dn = [f[0]*Math.sin(ang), -Math.cos(ang), f[2]*Math.sin(ang)], fw = [f[0]*Math.cos(ang), Math.sin(ang), f[2]*Math.cos(ang)], p = at(a, y, 0);
+    obox([p[0] + dn[0]*len/2, p[1] + dn[1]*len/2, p[2] + dn[2]*len/2], [r[0]*w/2, 0, r[2]*w/2], [-dn[0]*len/2, -dn[1]*len/2, -dn[2]*len/2], [fw[0]*w/2, fw[1]*w/2, fw[2]*w/2], col, 0.05);
+    return [p[0] + dn[0]*len, p[1] + dn[1]*len, p[2] + dn[2]*len]; };
+  const sw = walking ? Math.sin(ph) : 0, b = walking ? Math.abs(Math.cos(ph))*0.03 : 0;
+  const pants = [0.17,0.21,0.3], shirt = [0.26,0.38,0.56], skin = [0.8,0.6,0.46], boot = [0.14,0.11,0.09];
+  for (const sd of [-1, 1]){ const e = limb(sd*0.1, 0.9 + b, sd*sw*0.48, 0.84, 0.15, pants);
+    obox([e[0] + f[0]*0.05, e[1] + 0.04, e[2] + f[2]*0.05], [r[0]*0.075, 0, r[2]*0.075], [0, 0.05, 0], [f[0]*0.13, 0, f[2]*0.13], boot, 0.25); }
+  box(0, 0.93 + b, 0, 0.36, 0.14, 0.22, pants); box(0, 1.22 + b, 0, 0.39, 0.5, 0.22, shirt); box(0, 1.23 + b, 0, 0.425, 0.42, 0.25, vest, 0.1);
+  for (const y of [1.12, 1.2]) box(0, y + b, 0, 0.432, 0.03, 0.258, [0.85,0.87,0.9], 0.8);
+  for (const sd of [-1, 1]){ const e = limb(sd*0.265, 1.43 + b, -sd*sw*0.42, 0.58, 0.105, shirt); fsphere([e[0], e[1] - 0.03, e[2]], 0.052, skin, 0.05, {na:8, ny:5}); }
+  fcyl(at(0, 1.5 + b, 0), [0, 0.05, 0], 0.052, skin, 0.05, {seg:8}); fsphere(at(0, 1.63 + b, 0), 0.11, skin, 0.05, {sy:1.14});
+  for (const sd of [-1, 1]) box(sd*0.04, 1.645 + b, 0.105, 0.02, 0.014, 0.012, [0.12,0.09,0.08]);
+  fsphere(at(0, 1.685 + b, 0), 0.133, hat, 0.45, {t1:Math.PI/2, ny:5}); fcyl(at(0, 1.69 + b, 0.015), [0, 0.007, 0], 0.148, hat, 0.45, {seg:16});
+}
+// พาเลทไม้: ด้านยาวตาม (ux, uz)
+function fpallet(x, y, z, ux, uz, len, dep){
+  const wd = [0.63,0.48,0.3], wd2 = [0.52,0.39,0.24], at = (a, yy, b) => [x + ux*a - uz*b, y + yy, z + uz*a + ux*b];
+  const bx = (a, yy, b, la, h, th, col) => obox(at(a, yy, b), [ux*la/2, 0, uz*la/2], [0, h/2, 0], [-uz*th/2, 0, ux*th/2], col, 0.03);
+  for (const b of [-dep/2 + 0.07, 0, dep/2 - 0.07]) bx(0, 0.05, b, len, 0.07, 0.1, wd2);
+  for (let k = 0; k < 5; k++) bx(-len/2 + 0.09 + k*(len - 0.18)/4, 0.1, 0, 0.16, 0.026, dep, wd);
+}
+// สินค้าบนพาเลท: กล่องซ้อน หรือพันฟิล์ม
+function fload(x, y, z, ux, uz, rnd){
+  const kind = rnd(), tn = 0.92 + rnd()*0.16;
+  if (kind < 0.2) return;
+  const ax = [ux*0.22, 0, uz*0.22], az = [-uz*0.22, 0, ux*0.22], col = [0.72*tn, 0.53*tn, 0.32*tn];
+  if (kind < 0.75){ const lv = 1 + Math.floor(rnd()*2.4);
+    for (let l = 0; l < lv; l++) for (const s of [-1, 1]){ if (l === lv - 1 && s > 0 && rnd() < 0.35) continue;
+      carton([x + ux*s*0.24, y + 0.115 + 0.16 + l*0.325, z + uz*s*0.24], ax, [0, 0.16, 0], az, col, tn); }
+  } else { const c = [x, y + 0.115 + 0.34, z]; obox(c, [ux*0.47, 0, uz*0.47], [0, 0.34, 0], [-uz*0.36, 0, ux*0.36], rnd() < 0.5 ? [0.62,0.67,0.74] : [0.25,0.4,0.62], 0.75);
+    decal([x + uz*0.362, y + 0.47, z - ux*0.362], [-ux*0.2, 0, -uz*0.2], [0, 0.2, 0], 'side', 1); decal([x - uz*0.362, y + 0.47, z + ux*0.362], [ux*0.2, 0, uz*0.2], [0, 0.2, 0], 'side', 1); }
+}
+function facProps(hall, cam, dark, blobs){
+  const {cx, X0, X1, Z0, Z1, Hh, walls, out, wz} = hall;
+  if (out){ facYard(hall, blobs); return; }
+  const fb = facBounds(), steel = [0.5,0.54,0.6], dk = [0.13,0.14,0.16], blu = [0.1,0.24,0.56], org = [0.93,0.42,0.06], red = [0.78,0.1,0.08], grey = dark ? [0.4,0.43,0.48] : [0.68,0.71,0.75];
+  // คนงานยืนดูเครื่องจักร (นอกเส้นเหลืองด้านหลัง)
+  const px = fb.x0 + (fb.x1 - fb.x0)*0.72, pz = fb.z0 - 1.6; fworker(px, pz, -0.15, 0, false, [0.96,0.45,0.05], [0.97,0.97,0.95]); blobs.push([px, pz, 0.36, 0.3, 0.45]);
+  walls.forEach(w => {
+    const {ax, pos, sg, a0, a1, door} = w, rt = ax === 'x' ? [sg, 0, 0] : [0, 0, -sg], seed = (ax === 'x' ? 1 : 3) + (sg > 0 ? 0 : 1), rnd = fxRand(seed*7919);
+    if (hall.near[seed - 1] !== '1') return;
+    const P = (a, y, o) => ax === 'x' ? [a, y, pos + sg*o] : [pos + sg*o, y, a];
+    const W = (a, y, o, la, h, th, col, em, s) => ax === 'x' ? fbox(a, y, pos + sg*o, la, h, th, col, em, s) : fbox(pos + sg*o, y, a, th, h, la, col, em, s);
+    const CY = (a, y, o, r, hh, col, s, seg) => fcyl(P(a, y, o), [0, hh/2, 0], r, col, s, {seg:seg || 14});
+    const sign = (a, y, o, wd, ht, key, s) => decal(P(a, y, o), [rt[0]*wd/2, 0, rt[2]*wd/2], [0, ht/2, 0], key, 1, s);
+    const blob = (a, o, la, th, k) => { const c = P(a, 0, o); blobs.push([c[0], c[2], (ax === 'x' ? la : th)/2, (ax === 'x' ? th : la)/2, k || 0.5]); };
+    const L = a1 - a0, nc = Math.max(1, Math.round(L/6)), sp = L/nc, front = ax === 'x' && sg < 0;
+    // รางสายไฟ + ท่อน้ำดับเพลิงตามแนวผนัง
+    for (const o of [0.34, 0.56]) W((a0 + a1)/2, 3.34, o, L, 0.07, 0.015, steel, false, 0.5);
+    for (let a = a0 + 0.2; a < a1; a += 0.32) W(a, 3.31, 0.45, 0.035, 0.012, 0.22, steel, false, 0.4);
+    for (const [o, c] of [[0.39, dk], [0.45, [0.1,0.2,0.5]], [0.51, [0.85,0.4,0.05]]]) W((a0 + a1)/2, 3.34, o, L, 0.04, 0.04, c, false, 0.2);
+    { const y = Math.min(Hh - 0.75, 5.7), c = P((a0 + a1)/2, y, 0.62); fcyl(c, ax === 'x' ? [L/2, 0, 0] : [0, 0, L/2], 0.05, red, 0.45, {seg:10});
+      for (let a = a0 + 1; a < a1; a += 2.4){ CY(a, y - 0.09, 0.62, 0.015, 0.14, steel, 0.6, 6); CY(a, y - 0.17, 0.62, 0.035, 0.015, steel, 0.6, 8); } }
+    const order = ax === 'x' ? (sg > 0 ? ['rack','panel','pallets'] : ['panel','signs']) : (sg > 0 ? ['panel','rack','bench'] : ['pallets','rack','drums']);
+    let j = 0;
+    for (let k = 0; k < nc; k++){
+      const a = a0 + (k + 0.5)*sp;
+      if (door && Math.abs(a - door[0]) < sp*0.6) continue;
+      const kind = order[j++ % order.length], wid = Math.min(2.8, sp - 0.9);
+      if (wid < 1.4) continue;
+      if (kind === 'rack'){
+        const n = 2, bay = wid/2;
+        for (let u = 0; u <= n; u++) for (const o of [0.42, 1.24]){ const aa = a - wid/2 + u*bay; W(aa, 1.55, o, 0.07, 3.1, 0.07, blu, false, 0.35); W(aa, 0.008, o, 0.14, 0.016, 0.14, dk); }
+        for (const y of [1.05, 2.15]){ for (const o of [0.42, 1.24]) W(a, y, o + (o < 0.8 ? -0.05 : 0.05), wid, 0.1, 0.035, org, false, 0.35); for (let u = 0; u <= n; u++) W(a - wid/2 + u*bay, y, 0.83, 0.04, 0.04, 0.82, blu, false, 0.3); }
+        for (const y of [0, 1.1, 2.2]) for (let u = 0; u < n; u++){ if (rnd() < 0.12) continue; const c = P(a - wid/2 + (u + 0.5)*bay, y, 0.83), len = Math.min(1.1, bay - 0.14);
+          fpallet(c[0], c[1], c[2], rt[0], rt[2], len, 0.78); fload(c[0], c[1], c[2], rt[0], rt[2], rnd); }
+        blob(a, 0.85, wid + 0.3, 1.3, 0.45);
+      } else if (kind === 'pallets'){
+        for (const [da, o] of [[-0.75, 0.75], [0.55, 0.65]]){ const c = P(a + da, 0, o), n = 1 + Math.floor(rnd()*2.2);
+          for (let l = 0; l < n; l++) fpallet(c[0], c[1] + l*0.12, c[2], rt[0], rt[2], 1.1, 0.8);
+          fload(c[0], c[1] + (n - 1)*0.12, c[2], rt[0], rt[2], rnd); blob(a + da, o, 1.35, 1.05, 0.55); }
+        sign(a + 1.55 < a1 ? a + 1.55 : a, 2.0, 0.012, 0.55, 0.55, 'helmet');
+      } else if (kind === 'panel'){
+        const pw = Math.min(1.5, wid - 0.5), c = a - 0.25;
+        W(c, 0.05, 0.22, pw + 0.06, 0.1, 0.42, dk); W(c, 1.05, 0.22, pw, 1.9, 0.4, grey, false, 0.3);
+        for (const s of [-1, 1]){ W(c + s*pw/4, 1.05, 0.43, pw/2 - 0.04, 1.82, 0.012, grey, false, 0.35); W(c + s*0.06, 1.0, 0.445, 0.03, 0.18, 0.02, dk, false, 0.6);
+          for (let v = 0; v < 4; v++) W(c + s*pw/4, 0.3 + v*0.05, 0.44, pw/2 - 0.2, 0.016, 0.006, dk); }
+        sign(c - pw/4, 1.52, 0.441, pw/2 - 0.12, pw/2 - 0.12, 'panel'); sign(c + pw/4, 1.5, 0.441, 0.4, 0.4, 'hv');
+        for (const [d, col] of [[-0.16, [0.2,0.95,0.35]], [-0.08, [1,0.75,0.1]], [0, [0.95,0.18,0.12]]]){ W(c + pw/4 + d + 0.08, 1.84, 0.45, 0.04, 0.04, 0.02, col, true); glow(P(c + pw/4 + d + 0.08, 1.84, 0.47), col.map(v => v*0.5), 0.07); }
+        for (const d of [-0.3, 0.3]) W(c + d, 2.68, 0.3, 0.08, 1.36, 0.06, steel, false, 0.45);
+        for (const d of [-0.5, 0.5]) tube([P(c + d, 2.0, 0.14), P(c + d, 3.3, 0.14), P(c + d, 3.34, 0.4)], 0.022, steel, 0.6);
+        // ถังดับเพลิงข้างตู้
+        const e = c + pw/2 + 0.45;
+        if (e < a1 - 0.3){ CY(e, 0.55, 0.17, 0.09, 0.56, red, 0.55, 16); fsphere(P(e, 0.83, 0.17), 0.09, red, 0.55, {t1:Math.PI/2, ny:4}); CY(e, 0.95, 0.17, 0.025, 0.09, dk, 0.4, 8); W(e + 0.03, 1.0, 0.17, 0.1, 0.025, 0.03, dk, false, 0.5);
+          tube([P(e - 0.02, 0.97, 0.19), P(e - 0.13, 0.82, 0.2), P(e - 0.12, 0.5, 0.21)], 0.013, dk); W(e, 0.24, 0.12, 0.2, 0.03, 0.22, steel, false, 0.4); sign(e, 1.45, 0.012, 0.38, 0.38, 'ext'); }
+        sign(c - pw/2 - 0.75, 1.9, 0.012, 1.1, 0.55, 'pinch'); blob(c, 0.28, pw + 0.3, 0.6, 0.4);
+      } else if (kind === 'bench'){
+        W(a, 0.9, 0.5, 1.8, 0.06, 0.72, [0.6,0.44,0.27], false, 0.2); for (const s of [-0.84, 0.84]) for (const o of [0.2, 0.8]) W(a + s, 0.44, o, 0.06, 0.88, 0.06, steel, false, 0.45);
+        W(a, 0.25, 0.5, 1.7, 0.03, 0.6, steel, false, 0.4); W(a + 0.55, 0.62, 0.52, 0.5, 0.44, 0.62, blu, false, 0.35); for (let v = 0; v < 3; v++) W(a + 0.55, 0.49 + v*0.14, 0.84, 0.3, 0.025, 0.02, steel, false, 0.7);
+        W(a, 1.68, 0.025, 1.8, 1.0, 0.03, [0.3,0.34,0.4], false, 0.15);
+        for (let u = 0; u < 9; u++){ const aa = a - 0.75 + u*0.185, ln = 0.2 + rnd()*0.25; W(aa, 1.95 - ln/2, 0.055, 0.035, ln, 0.02, [0.78,0.8,0.84], false, 0.8); W(aa, 1.95 - ln, 0.06, 0.075, 0.06, 0.03, u % 3 ? [0.85,0.25,0.1] : [0.95,0.7,0.1], false, 0.3); }
+        W(a - 0.55, 0.98, 0.72, 0.16, 0.1, 0.12, [0.2,0.3,0.5], false, 0.5); W(a - 0.55, 1.04, 0.72, 0.05, 0.05, 0.24, steel, false, 0.7);
+        for (let u = 0; u < 3; u++) W(a - 0.1 + u*0.16, 0.96, 0.45 + rnd()*0.1, 0.11, 0.07, 0.14, [[0.9,0.7,0.1],[0.15,0.16,0.19],[0.2,0.5,0.3]][u], false, 0.35);
+        sign(a, 2.45, 0.012, 1.2, 0.45, 'area'); blob(a, 0.5, 2.0, 1.0, 0.45);
+      } else if (kind === 'drums'){
+        for (const [da, o, ci] of [[-0.66, 0.42, 0], [0.02, 0.42, 1], [0.7, 0.44, 0], [-0.32, 1.02, 2]]){ const col = [[0.1,0.26,0.55], [0.93,0.7,0.06], [0.16,0.42,0.24]][ci];
+          CY(a + da, 0.45, o, 0.29, 0.9, col, 0.5, 20); for (const y of [0.3, 0.6, 0.9]) CY(a + da, y, o, 0.302, 0.025, col, 0.6, 20); CY(a + da, 0.91, o, 0.25, 0.012, dk, 0.3, 20); CY(a + da + 0.13, 0.925, o, 0.045, 0.025, steel, 0.7, 8); blob(a + da, o, 0.75, 0.75, 0.55); }
+        sign(a, 1.9, 0.012, 1.3, 0.49, 'area');
+      } else if (kind === 'signs'){
+        sign(a - 0.9, 2.25, 0.012, 0.6, 0.6, 'helmet'); sign(a + 0.2, 2.25, 0.012, 1.2, 0.6, 'pinch');
+      }
+    }
+    // ป้ายทางออกเรืองแสงเหนือประตู
+    if (door){ sign(door[0], 5.25 > Hh - 0.6 ? Hh - 0.7 : 5.55, 0.47, 1.2, 0.3, 'exit', -1); }
+    else if (front) sign((a0 + a1)/2, 3.0, 0.47, 1.2, 0.3, 'exit', -1);
+  });
+  // โคมไฮเบย์ + โครงหลังคา: วาดเฉพาะเมื่อกล้องอยู่ต่ำกว่า จึงไม่บังฉาก (แสงจากโคมมีผลเสมอ)
+  if (cam.e[1] < hall.lampY - 0.35) for (const [lx, ly, lz] of hall.lamps){
+    fcyl([lx, (Hh + ly + 0.25)/2, lz], [0, (Hh - ly - 0.25)/2, 0], 0.012, dk, 0.3, {seg:6});
+    fcyl([lx, ly + 0.2, lz], [0, 0.07, 0], 0.11, dk, 0.5); fcyl([lx, ly + 0.09, lz], [0, 0.045, 0], 0.23, steel, 0.7, {seg:20}); fcyl([lx, ly + 0.02, lz], [0, 0.03, 0], 0.31, steel, 0.7, {seg:20});
+    fcyl([lx, ly - 0.015, lz], [0, 0.005, 0], 0.25, [1,0.96,0.86], 0, {em:true, seg:20}); glow([lx, ly - 0.05, lz], [0.5,0.45,0.35], 0.75); }
+  if (cam.e[1] < Hh - 0.6) for (let z = Z0 + 3; z < Z1 - 1; z += 4.5){ const y0 = Hh - 0.05, y1 = Hh + 0.55, c = [0.22,0.32,0.46];
+    fbox(cx, y0, z, X1 - X0, 0.1, 0.1, c, false, 0.35); fbox(cx, y1, z, X1 - X0, 0.1, 0.1, c, false, 0.35);
+    for (let x = X0, k = 0; x < X1 - 0.5; x += 0.8, k++) tube([[x, k & 1 ? y1 : y0, z], [Math.min(X1, x + 0.8), k & 1 ? y0 : y1, z]], 0.028, c, 0.35); }
+}
+// ฉากกลางแจ้ง (ประตู/ไฟจราจร): ถนน สนามหญ้า ต้นไม้ ป้อมยาม เสากั้น
+function facYard(hall, blobs){
+  const fb = facBounds(), rnd = fxRand(4242), mx = (fb.x0 + fb.x1)/2, rz = fb.z1 + 3.4;
+  VM = 8; fbox(mx, 0.001, rz, 60, 0.003, 3.6, [0.3,0.31,0.33], false, 0.15); VM = 7;
+  for (let x = -14; x <= 14; x += 2) fbox(mx + x, 0.004, rz, 1.0, 0.004, 0.1, [0.95,0.95,0.9], false, 0.3);
+  for (const s of [-1.72, 1.72]) fbox(mx, 0.004, rz + s, 60, 0.004, 0.09, [0.95,0.95,0.9], false, 0.3);
+  VM = 9; fbox(mx, 0.002, rz + 5.2, 60, 0.004, 6.4, [0.34,0.52,0.24], false, 0); fbox(mx, 0.002, fb.z0 - 23, 60, 0.004, 40, [0.34,0.52,0.24], false, 0); VM = 0;
+  for (let k = 0; k < 11; k++){ const x = mx - 11 + k*2.2 + rnd()*0.9, z = k % 2 ? rz + 3.4 + rnd()*2 : fb.z0 - 4.4 - rnd()*2.4, h = 1.1 + rnd()*0.8, r = 0.55 + rnd()*0.35;
+    fcyl([x, h/2, z], [0, h/2, 0], 0.09, [0.36,0.26,0.17], 0.05, {seg:8});
+    for (let i = 0; i < 4; i++) fsphere([x + (rnd() - 0.5)*r, h + r*0.5 + (rnd() - 0.4)*r*0.8, z + (rnd() - 0.5)*r], r*(0.6 + rnd()*0.3), [0.18 + rnd()*0.1, 0.42 + rnd()*0.14, 0.14], 0, {na:10, ny:7});
+    blobs.push([x, z, r*1.2, r*1.2, 0.45]); }
+  // ประตูเลื่อน: ทางรถลอดประตู + รั้วสองข้าง
+  const gate = S.fac.items.find(i => i.k === 'gate'); let dx0 = 1e9, dx1 = -1e9;
+  if (gate){ const a = fWorld(gate, -0.05, 0), b = fWorld(gate, 3.05, 0); dx0 = Math.min(a[0], b[0]); dx1 = Math.max(a[0], b[0]);
+    VM = 8; fbox((dx0 + dx1)/2, 0.0016, (fb.z0 - 6 + rz)/2, Math.max(3, dx1 - dx0), 0.0032, rz - fb.z0 + 6, [0.36,0.37,0.39], false, 0.15); VM = 0;
+    for (const [from, to] of [[-6, -0.45], [6.7, 10.5]]) for (let q = from; q <= to + 0.01; q += 0.18){ const w = fWorld(gate, q, 0), post = Math.abs((q - from) % 1.44) < 0.05;
+      fbox(w[0], 0.72, w[1], post ? 0.07 : 0.028, post ? 1.44 : 1.28, post ? 0.07 : 0.028, [0.2,0.26,0.4], false, 0.35); if (q + 0.18 <= to){ const w2 = fWorld(gate, q + 0.09, 0); for (const y of [0.22, 1.2]) fbox(w2[0], y, w2[1], gate.r & 1 ? 0.04 : 0.18, 0.05, gate.r & 1 ? 0.18 : 0.04, [0.2,0.26,0.4], false, 0.35); } } }
+  const gx = fb.x0 - 1.9, gz = fb.z0 - 1.4;
+  fbox(gx, 1.1, gz, 1.3, 2.2, 1.3, [0.85,0.86,0.83], false, 0.15); fbox(gx, 2.28, gz, 1.65, 0.14, 1.65, [0.5,0.14,0.1], false, 0.2); fbox(gx, 1.45, gz + 0.66, 0.95, 0.8, 0.02, [0.28,0.42,0.55], false, 0.95); fbox(gx + 0.66, 1.45, gz, 0.02, 0.8, 0.95, [0.28,0.42,0.55], false, 0.95); blobs.push([gx, gz, 1.0, 1.0, 0.5]);
+  for (let x = mx - 10; x <= mx + 10; x += 1.6){ if (x > dx0 - 0.5 && x < dx1 + 0.5) continue; const z = rz - 2.25; fcyl([x, 0.3, z], [0, 0.3, 0], 0.06, [0.95,0.74,0.1], 0.35, {seg:10}); fcyl([x, 0.45, z], [0, 0.045, 0], 0.063, [0.1,0.1,0.11], 0.2, {seg:10}); blobs.push([x, z, 0.16, 0.16, 0.5]); }
+  const wx = fb.x1 + 1.1, wzz = fb.z0 - 0.9; fworker(wx, wzz, -0.7, 0, false, [0.75,0.95,0.1], [0.95,0.75,0.1]); blobs.push([wx, wzz, 0.36, 0.3, 0.45]);
+}
+// ส่วนที่ไม่เคลื่อนไหว (พื้น อาคาร ของประกอบฉาก เงาสัมผัส) สร้างใหม่เฉพาะเมื่อฉากหรือมุมผนังเปลี่ยน
+function facStatic(fb, cam, dark, hall){
+  VN = 0; VM = 0; GLOW.length = 0;
+  const B = fbox, floor = dark ? [0.3,0.31,0.33] : [0.62,0.62,0.6], line = dark ? [0.2,0.22,0.26] : [0.5,0.52,0.55];
+  const fcx = fb ? Math.round((fb.x0 + fb.x1)/2) : 3, fcz = fb ? Math.round((fb.z0 + fb.z1)/2) : 0, blobs = [];
+  VM = 1; B(fcx, -0.05, fcz, 140, 0.1, 140, floor, false, 0.3); VM = 0;                 // พื้นคอนกรีต
+  const a = VN;
+  if (fx.edit){ for (let i = -12; i <= 12; i++) B(fcx + i, 0.001, fcz, 0.015, 0.002, 24, line); for (let k = -12; k <= 12; k++) B(fcx, 0.001, fcz + k, 24, 0.002, 0.015, line); }
+  if (hall) facHall(fb, cam, dark, hall);
+  const b = VN;
+  if (hall && fx.hq) facProps(hall, cam, dark, blobs);
+  const c = VN;
+  VM = 11; for (const [x, z, hw, hd, k] of blobs){ const P = (u, v) => [x + u*hw*1.25, 0.0045, z + v*hd*1.25], n = [0,1,0];
+    for (const [u, v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) vput(P(u, v), n, [u, v, k], 0); }
+  VM = 0;
+  return {floor:a/VSTR, hall:b/VSTR, props:c/VSTR, blobs:VN/VSTR, glow:GLOW.slice()};
+}
 let FX_TINT = 12345;
 function facScene(labs, cam){
-  VN = 0; VM = 0; fx.btns = [];
+  VN = 0; VM = 0; fx.btns = []; GLOW.length = 0;
   const st = FXS, dark = fx.dark, H = FAC.H, B = fbox;
   const alu = [0.72,0.75,0.8], steel = [0.5,0.54,0.6], dk = [0.13,0.14,0.16], yel = [0.96,0.75,0.1], blu = [0.13,0.3,0.62], grey = [0.42,0.45,0.5], chrome = [0.85,0.87,0.9], red = [0.8,0.15,0.12];
-  const floor = dark ? [0.3,0.31,0.33] : [0.66,0.66,0.64], line = dark ? [0.2,0.22,0.26] : [0.5,0.52,0.55], fb = facBounds();
-  const fcx = fb ? Math.round((fb.x0 + fb.x1)/2) : 3, fcz = fb ? Math.round((fb.z0 + fb.z1)/2) : 0;
-  VM = 1; B(fcx, -0.05, fcz, 140, 0.1, 140, floor, false, 0.3); VM = 0;                 // พื้นคอนกรีต (ลาย/รอยตัดสร้างใน shader)
-  if (fx.edit){ for (let i = -12; i <= 12; i++) B(fcx + i, 0.001, fcz, 0.015, 0.002, 24, line); for (let k = -12; k <= 12; k++) B(fcx, 0.001, fcz + k, 24, 0.002, 0.015, line); }
-  if (fb) facHall(fb, cam, dark);
-  fx.nFloor = VN;
+  const hall = fx.hall;
+  // คนงานเดินบนทางเดิน (เวลาจำลอง จึงหยุดเมื่อหยุดจำลอง) — เงาสัมผัสต้องอยู่ต้นบัฟเฟอร์เพื่อวาดพร้อมพื้น
+  let walk = null;
+  if (fx.hq && hall && !hall.out){ const x0 = hall.X0 + 1.85, span = Math.max(2, hall.X1 - hall.X0 - 3.7), d = ((st.t || 0)*1.05 + span*0.62) % (2*span);
+    walk = {x:x0 + (d < span ? d : 2*span - d), z:hall.wz, h:d < span ? Math.PI/2 : -Math.PI/2, ph:(st.t || 0)*1.05*Math.PI/0.72};
+    if (cam && Math.hypot(cam.e[0] - walk.x, cam.e[1] - 1.2, cam.e[2] - walk.z) < 4.5) walk = null; }
+  if (walk){
+    VM = 11; for (const [u, v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) vput([walk.x + u*0.42, 0.006, walk.z + v*0.36], [0,1,0], [u, v, 0.42], 0); VM = 0; }
+  fx.nBlob = VN;
+  if (walk) fworker(walk.x, walk.z, walk.h, walk.ph, true, [0.98,0.82,0.05], [0.95,0.95,0.93]);
   for (const i of (S.fac ? S.fac.items : [])){
     const rt = frt(i), odd = i.r & 1, d = FDIR[i.r & 3];
     // อุปกรณ์ที่ติดตั้งระดับสายพาน: ยกทั้งชุดขึ้นตามความสูงที่ตั้ง (yo) พร้อมเสารอง
@@ -9174,6 +9523,7 @@ function facScene(labs, cam){
           const span = n - 0.3, steep = Math.abs(h2 - h1) > 0.05;
           for (let k = 0; k < Math.floor(span/0.4); k++) IB((((k*0.4 + rt.o) % span) + span) % span - span/2, steep ? 0.012 : 0.0015, 0, 0.03, steep ? 0.024 : 0.003, 0.56, [0.24,0.25,0.29]);
           const am = n/2 - 0.07; gearmotor(am, surf(am) - 0.072, -0.47, m && m._run, rt.o*8);
+          if (fx.hq){ const y = surf(am) - 0.072; tube([P(am, y + 0.13, -0.35), P(am - 0.14, y + 0.02, -0.33), P(am - 0.2, 0.3, -0.35), P(am - 0.22, 0.015, -0.42), P(am - 0.7, 0.012, -0.55)], 0.012, dk); }
           lab(i.m || '—', am, surf(am) + 0.28, -0.6);
         } else for (let a = -n/2 + 0.07; a < n/2; a += 0.11) C(a, h1 - 0.038, 0, 'b', 0.036, 0.6, chrome, 0.6, {seg:10});
         const legs = n > 3 ? [-n/2 + 0.3, 0, n/2 - 0.3] : [-n/2 + 0.2, n/2 - 0.2];
@@ -9200,6 +9550,9 @@ function facScene(labs, cam){
         C((hd - 0.24)/2, py, 0, 'a', 0.02, hd + 0.24, chrome, 0.9, {seg:8}); L(hd - 0.02, py, 0, 0.04, 0.26, 0.5, [0.85,0.3,0.12], false, 0.1);
         L(-0.55, (py - 0.07)/2, 0, 0.1, py - 0.07, 0.1, alu); L(-0.55, 0.012, 0, 0.22, 0.024, 0.22, dk);
         L(-0.7, py + 0.085, 0, 0.05, 0.04, 0.05, c && c._on ? [0.3,1,0.45] : dk, c && c._on); lab(i.y || '—', -0.55, H + 0.55, 0);
+        if (fx.hq){ L(-1.02, 0.09, 0.14, 0.22, 0.14, 0.13, alu, false, 0.55); L(-1.02, 0.19, 0.14, 0.1, 0.06, 0.09, blu, false, 0.4);
+          for (const [a, sd] of [[-0.84, -1], [-0.27, 1]]) tube([P(a, py + 0.05, 0.07), P(a, py + 0.16, 0.13), P(a - 0.14, py - 0.1, 0.2), P(-1.02 + sd*0.06, 0.3, 0.19), P(-1.02 + sd*0.06, 0.16, 0.14)], 0.011, sd < 0 ? [0.1,0.35,0.8] : dk, 0.4);
+          tube([P(-1.02, 0.08, 0.2), P(-1.05, 0.015, 0.36), P(-1.6, 0.012, 0.5)], 0.014, [0.1,0.35,0.8], 0.4); }
       } break;
       case 'stop': { const c = fcomp(i.y), up = 1 - rt.p;
         C(0, H - 0.42, 0, 'y', 0.05, 0.3, alu, 0.6); C(0, H - 0.2 - 0.08*rt.p, 0, 'y', 0.018, 0.2, chrome, 0.9, {seg:8});
@@ -9221,18 +9574,23 @@ function facScene(labs, cam){
         if (c && c._pw && !c.det) L(0.45, H + 0.2, 0, 0.84, 0.01, 0.01, [1,0.15,0.15], true);
         L(0, H + 0.26, 0, 0.03, 0.02, 0.03, c && c.det ? [1,0.6,0.1] : [0.2,0.6,0.25], true);
         lab((i.s || '—') + (c && c.det ? ' ●' : ''), 0, H + 0.52, 0);
+        if (fx.hq){ tube([P(-0.05, H + 0.17, -0.03), P(-0.02, H + 0.05, -0.05), P(-0.02, 0.012, -0.05)], 0.008, dk);
+          tube([P(0.95, H + 0.17, -0.02), P(0.92, 0.2, -0.035), P(0.92, 0.012, -0.06)], 0.008, dk); }
       } break;
       case 'prox': { const c = fcomp(i.s), on = c && c._pw && c.det;
         C(-0.36, 0.85, -0.45, 'y', 0.025, 1.7, alu, 0.4, {seg:8}); L(-0.36, 0.012, -0.45, 0.18, 0.024, 0.18, dk);
         L(-0.18, 1.68, -0.45, 0.4, 0.04, 0.04, alu); L(0, 1.68, -0.22, 0.04, 0.04, 0.5, alu);
         C(0, 1.48, 0, 'y', 0.035, 0.34, [0.75,0.6,0.25], 0.7, {seg:10}); C(0, 1.3, 0, 'y', 0.036, 0.03, on ? [1,0.6,0.1] : [0.2,0.35,0.75], 0.2, {em:on});
         lab((i.s || '—') + (c && c.det ? ' ●' : ''), 0, 1.95, 0);
+        if (fx.hq) tube([P(0, 1.65, 0), P(0, 1.72, -0.06), P(-0.18, 1.71, -0.43), P(-0.36, 1.7, -0.48), P(-0.37, 0.05, -0.48), P(-0.7, 0.012, -0.6)], 0.009, dk);
       } break;
       case 'bin': { const col = i.want === 'metal' ? [0.14,0.36,0.66] : i.want === 'other' ? [0.2,0.5,0.28] : [0.4,0.42,0.46];
         L(0, 0.02, 0, 0.95, 0.04, 0.95, col, false, 0.2);
         for (const sg of [-1, 1]){ L(sg*0.47, 0.25, 0, 0.03, 0.5, 0.95, col, false, 0.25); L(0, 0.25, sg*0.47, 0.95, 0.5, 0.03, col, false, 0.25);
           L(sg*0.485, 0.49, 0, 0.06, 0.04, 1.02, col, false, 0.3); L(0, 0.49, sg*0.485, 1.02, 0.04, 0.06, col, false, 0.3); }
-        rt.list.forEach((mt, k) => L(-0.27 + (k % 3)*0.27, 0.16 + Math.floor(k/9)*0.2, -0.27 + (Math.floor(k/3) % 3)*0.27, 0.24, 0.2, 0.24, mt ? [0.6,0.64,0.7] : [0.7,0.52,0.32], false, mt ? 0.5 : 0));
+        rt.list.forEach((mt, k) => { const a = -0.27 + (k % 3)*0.27, y = 0.16 + Math.floor(k/9)*0.2, b = -0.27 + (Math.floor(k/3) % 3)*0.27;
+          if (mt || !fx.hq) L(a, y, b, 0.24, 0.2, 0.24, mt ? [0.6,0.64,0.7] : [0.7,0.52,0.32], false, mt ? 0.5 : 0);
+          else { const an = ((k*37) % 11 - 5)*0.05, cs = Math.cos(an)*0.12, sn = Math.sin(an)*0.12; carton(P(a, y, b), [cs, 0, -sn], [0, 0.1, 0], [sn, 0, cs], [0.7,0.52,0.32], 0.9 + (k % 4)*0.05); } });
         lab((i.want === 'metal' ? 'โลหะ ' : i.want === 'other' ? 'ชิ้นงานอื่น ' : 'ชิ้นงาน ') + (rt.metal + rt.other), 0, 0.8, 0);
       } break;
       case 'station': {
@@ -9245,19 +9603,24 @@ function facScene(labs, cam){
           const w = P(a, 1.18, 0); fx.btns.push({c, x:w[0], y:w[1], z:w[2]}); lab(n, a, 1.3 + (k % 2)*0.1, 0); });
       } break;
       case 'light': { C(0, 0.9, 0, 'y', 0.022, 1.8, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.09, 0.024, dk);
-        const r2 = flit(i.lr), g2 = flit(i.lg); C(0, 2.01, 0, 'y', 0.06, 0.12, r2 ? [1,0.22,0.16] : [0.42,0.1,0.08], 0.5, {em:r2}); C(0, 1.88, 0, 'y', 0.06, 0.12, g2 ? [0.25,1,0.4] : [0.08,0.33,0.14], 0.5, {em:g2}); C(0, 2.09, 0, 'y', 0.062, 0.03, dk);
+        const r2 = flit(i.lr), g2 = flit(i.lg); if (r2) glow(P(0, 2.01, 0), [0.75,0.1,0.06], 0.3); if (g2) glow(P(0, 1.88, 0), [0.08,0.7,0.2], 0.3); C(0, 2.01, 0, 'y', 0.06, 0.12, r2 ? [1,0.22,0.16] : [0.42,0.1,0.08], 0.5, {em:r2}); C(0, 1.88, 0, 'y', 0.06, 0.12, g2 ? [0.25,1,0.4] : [0.08,0.33,0.14], 0.5, {em:g2}); C(0, 2.09, 0, 'y', 0.062, 0.03, dk);
       } break;
       case 'beacon': { const on = flit(i.lg); C(0, 0.95, 0, 'y', 0.022, 1.9, alu, 0.5, {seg:8}); C(0, 0.012, 0, 'y', 0.09, 0.024, dk); C(0, 1.93, 0, 'y', 0.075, 0.05, dk);
         C(0, 2.03, 0, 'y', 0.065, 0.15, on ? [1,0.6,0.08] : [0.55,0.3,0.05], 0.6, {em:on && Math.sin(rt.ang) > -0.3});
+        if (on) glow(P(0, 2.03, 0), Math.sin(rt.ang) > -0.3 ? [0.85,0.45,0.02] : [0.35,0.18,0.01], 0.5);
         if (on) obox(P(0, 2.03, 0), [0.2*Math.cos(rt.ang), 0, 0.2*Math.sin(rt.ang)], [0, 0.03, 0], [-0.012*Math.sin(rt.ang), 0, 0.012*Math.cos(rt.ang)], [1,0.85,0.35], 0, true);
       } break;
       case 'traffic': { C(0, 1.1, 0, 'y', 0.04, 2.2, grey, 0.3, {seg:10}); C(0, 0.02, 0, 'y', 0.16, 0.04, dk); L(0.04, 2.55, 0, 0.2, 0.86, 0.3, dk, false, 0.15);
         [[i.lr, [1,0.15,0.1], [0.3,0.06,0.05], 2.82], [i.ly, [1,0.8,0.1], [0.32,0.25,0.04], 2.55], [i.lg, [0.15,1,0.35], [0.05,0.3,0.1], 2.28]].forEach(([n, on, off, y]) => { const l = flit(n);
-          C(0.15, y, 0, 'a', 0.095, 0.03, l ? on : off, 0.3, {em:l, seg:16}); L(0.19, y + 0.1, 0, 0.1, 0.015, 0.22, dk); });
+          C(0.15, y, 0, 'a', 0.095, 0.03, l ? on : off, 0.3, {em:l, seg:16}); if (l) glow(P(0.2, y, 0), on.map(v => v*0.6), 0.34); L(0.19, y + 0.1, 0, 0.1, 0.015, 0.22, dk); });
       } break;
       case 'cab': L(0, 0.8, 0, 0.72, 1.5, 0.42, [0.74,0.76,0.79], false, 0.25); L(0, 0.025, 0, 0.74, 0.05, 0.44, dk); L(0, 0.82, -0.215, 0.6, 1.3, 0.012, [0.8,0.82,0.85], false, 0.3);
         L(0.24, 0.85, -0.225, 0.03, 0.14, 0.02, dk, false, 0.6); L(-0.15, 1.3, -0.225, 0.2, 0.12, 0.01, [0.1,0.14,0.2], false, 0.6);
         L(0.1, 1.32, -0.225, 0.035, 0.035, 0.012, [0.2,0.9,0.35], true); L(0.17, 1.32, -0.225, 0.035, 0.035, 0.012, [0.5,0.12,0.1]);
+        glow(P(0.1, 1.32, -0.24), [0.05,0.4,0.12], 0.07);
+        if (fx.hq){ { const R3 = w => [w[0]*d[0] - w[2]*d[1], w[1], w[0]*d[1] + w[2]*d[0]]; decal(P(-0.02, 0.95, -0.2225), R3([0.12,0,0]), [0,0.12,0], 'hv', 1); }
+          for (let v = 0; v < 5; v++){ L(-0.1, 0.3 + v*0.035, -0.223, 0.3, 0.012, 0.004, dk); }
+          tube([P(0.22, 1.54, 0.12), P(0.22, 1.6, 0.15), P(0.22, 1.58, 0.235), P(0.22, 0.03, 0.235)], 0.022, steel, 0.6); }
         break;
       case 'fence': { const n = i.len; for (let a = -n/2; a <= n/2 + 0.01; a += Math.max(0.5, n/Math.round(n))) { C(a, 0.6, 0, 'y', 0.025, 1.2, yel, 0.3, {seg:8}); C(a, 0.012, 0, 'y', 0.07, 0.024, dk); }
         for (const y of [0.25, 0.7, 1.15]) L(0, y, 0, n, 0.03, 0.02, yel); for (let a = -n/2 + 0.125; a < n/2; a += 0.125) L(a, 0.7, 0, 0.008, 0.9, 0.008, [0.25,0.26,0.3]);
@@ -9282,7 +9645,7 @@ function facScene(labs, cam){
         C(0, 1.99, 0, 'y', R2 + 0.02, 0.03, alu, 0.6, {seg:28, cap:false}); C(0, 0.14, 0, 'y', R2 - 0.02, 0.03, [0.6,0.63,0.68], 0.3, {seg:28});
         if (hh > 0.01){ C(0, 0.15 + hh/2, 0, 'y', R2 - 0.03, hh, [0.12,0.4,0.8], 0.5, {seg:28, cap:false}); C(0, 0.15 + hh, 0, 'y', R2 - 0.03, 0.004, [0.25,0.55,0.95], 0.9, {seg:28}); }
         for (const fl of S.comps) if (fl.t === 'float' && tk && fl.ref === tk.n){ const y = 0.15 + 1.7*fl.lvl/100;
-          C(-0.5, y, -0.5, 'y', 0.05, 0.07, fl._on ? [0.3,1,0.45] : [1,0.6,0.1], 0.3, {em:true, seg:10}); L(-0.63, y, -0.63, 0.25, 0.015, 0.015, dk); lab(fl.n + (fl._on ? ' ●' : ''), -0.66, y + 0.16, -0.66); }
+          C(-0.5, y, -0.5, 'y', 0.05, 0.07, fl._on ? [0.3,1,0.45] : [1,0.6,0.1], 0.3, {em:true, seg:10}); glow(P(-0.5, y, -0.5), fl._on ? [0.1,0.5,0.15] : [0.5,0.28,0.03], 0.16); L(-0.63, y, -0.63, 0.25, 0.015, 0.015, dk); lab(fl.n + (fl._on ? ' ●' : ''), -0.66, y + 0.16, -0.66); }
         C(-1.0, 2.1, 0, 'a', 0.05, 0.6, alu, 0.6, {seg:10}); C(-0.72, 1.95, 0, 'y', 0.05, 0.3, alu, 0.6, {seg:10});
         if (i.ag){ const mg = fcomp(i.ag); L(0, 2.03, 0, 1.7, 0.06, 0.1, alu); C(0, 2.22, 0, 'y', 0.1, 0.32, blu, 0.35, {seg:14}); C(0, 1.15, 0, 'y', 0.02, 1.8, chrome, 0.9, {seg:8});
           for (let k = 0; k < 3; k++){ const an = rt.ang + k*2.094; obox(P(0, 0.35, 0).map((q, k2) => k2 === 0 ? q + 0.2*Math.cos(an) : k2 === 2 ? q + 0.2*Math.sin(an) : q), [0.2*Math.cos(an), 0, 0.2*Math.sin(an)], [0, 0.06, 0.02], [-0.004*Math.sin(an), 0, 0.004*Math.cos(an)], chrome, 0.8); }
@@ -9351,6 +9714,7 @@ function facScene(labs, cam){
     const ax = [cy*h, 0, -sy*h], ay = [sy*s3*h, ct*h, cy*s3*h], az = [sy*ct*h, -s3*h, cy*ct*h], c = [b.x, b.y, b.z];
     const sc = (v, k) => [v[0]*k, v[1]*k, v[2]*k], add = (...vs) => vs.reduce((p, v) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]]);
     if (b.metal){ obox(c, ax, ay, az, [0.62,0.66,0.72], 0.75); obox(c, sc(ax, 1.02), sc(ay, 0.12), sc(az, 1.02), [0.42,0.45,0.5], 0.5); obox(add(c, sc(ay, 1.005)), sc(ax, 0.6), sc(ay, 0.01), sc(az, 0.6), [0.8,0.83,0.88], 0.9); }
+    else if (fx.hq) carton(c, ax, ay, az, cb, tn);
     else { obox(c, ax, ay, az, cb, 0.04); obox(add(c, sc(ay, 0.9)), sc(ax, 1.004), sc(ay, 0.004), sc(az, 1.004), [cb[0]*0.8, cb[1]*0.8, cb[2]*0.8], 0.02); obox(add(c, sc(ay, 1.004)), sc(ax, 1.0), sc(ay, 0.006), sc(az, 0.16), [0.86,0.76,0.56], 0.2);
       obox(add(c, sc(az, 1.004), sc(ax, 0.3), sc(ay, 0.2)), sc(ax, 0.45), sc(ay, 0.35), sc(az, 0.006), [0.95,0.95,0.93], 0); }
   }
@@ -9364,42 +9728,86 @@ function fxDraw(){
   const hex = c => (c.match(/[0-9a-f]{2}/gi) || ['e8','ec','f1']).slice(0, 3).map(x => parseInt(x, 16)/255), fog = hex(K.sky2 || K.board);
   fx.dark = fog[0] + fog[1] + fog[2] < 1.2;
   const cam = fxCam(); fx.M = m4mul(m4persp(0.75, w/h, 0.1, 160), m4look(cam));
+  fxAutoQuality();
+  fx.bevel = fx.hq;
+  const fb = facBounds(), hall = fb ? facHallRect(fb, cam) : null;
+  // ส่วนนิ่ง: สร้างและส่งขึ้นการ์ดจอใหม่เฉพาะเมื่อมีอะไรเปลี่ยน
+  const key = JSON.stringify(S.fac ? S.fac.items : []) + [fx.dark, fx.edit, fx.hq, hall && hall.vis, hall && hall.near, hall && cam.e[1] < hall.lampY - 0.35, hall && cam.e[1] < hall.Hh - 0.6];
+  if (key !== fx.skey){ fx.skey = key; fx.SR = facStatic(fb, cam, fx.dark, hall); fx.hall = hall; fx.sfl = VN;
+    gl.bindBuffer(gl.ARRAY_BUFFER, fx.sbuf); gl.bufferData(gl.ARRAY_BUFFER, VB.subarray(0, VN), gl.STATIC_DRAW); }
+  const SR = fx.SR;
   const labs = []; facScene(labs, cam);
+  const d1 = VN/VSTR; fxGlows(cam, SR.glow.concat(GLOW));
+  const d2 = VN/VSTR, dB = fx.nBlob/VSTR, dynN = fx.nBlob ? dB : 0;
   gl.bindBuffer(gl.ARRAY_BUFFER, fx.buf); gl.bufferData(gl.ARRAY_BUFFER, VB.subarray(0, VN), gl.DYNAMIC_DRAW);
-  const nv = VN/VSTR, nf = fx.nFloor/VSTR, fb = facBounds(), useSm = !!(fx.dprog && fb);
+  VN = d1*VSTR; fx.nFloor = SR.blobs*VSTR;
+  const useSm = !!(fx.dprog && fb), indoor = !!(hall && !hall.out);
   const U = n => n in fx.U ? fx.U[n] : (fx.U[n] = gl.getUniformLocation(fx.prog, n));
+  const draw = (a, b) => { if (b > a) gl.drawArrays(gl.TRIANGLES, a, b - a); };
+  const tex = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
   let SM = null, TM = null;
   gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
   if (useSm){
     // แผนที่เงา (มองจากดวงอาทิตย์) + แผนที่ความสูงจากด้านบน (ใช้ประมาณการบดบังแสงรอบข้าง) — ไม่รวมพื้นและอาคาร
-    const pad = 1 + 0.7*fb.hm, bb = [fb.x0 - pad, fb.x1 + pad, -0.05, fb.hm + 0.8, fb.z0 - pad, fb.z1 + pad];
+    const pad = 1 + 0.7*fb.hm, bb = [fb.x0 - pad, fb.x1 + pad, -0.05, fb.hm + 0.8, fb.z0 - pad, Math.max(fb.z1 + pad, indoor && fx.hq ? hall.wz + 0.8 : 0)];
     SM = fxLightM(FX_LD, bb, fx.smap.size); TM = fxLightM([0, 1, 0], bb, fx.tmap.size);
     gl.useProgram(fx.dprog); gl.clearColor(1, 1, 1, 1);
+    tex(0, null); tex(1, null);
     const lm = fx.DU.lm || (fx.DU.lm = gl.getUniformLocation(fx.dprog, 'lm'));
     for (const [tg, L] of [[fx.smap, SM], [fx.tmap, TM]]){
       gl.bindFramebuffer(gl.FRAMEBUFFER, tg.fb); gl.viewport(0, 0, tg.size, tg.size); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(lm, false, L.M); if (nv > nf) gl.drawArrays(gl.TRIANGLES, nf, nv - nf); }
+      gl.uniformMatrix4fv(lm, false, L.M); fxBind(gl, fx.sbuf); draw(SR.hall, SR.props); fxBind(gl, fx.buf); draw(dynN, d1); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(fx.prog);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fx.smap.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fx.tmap.t);
-    gl.uniform1i(U('sm'), 0); gl.uniform1i(U('tm'), 1);
+    tex(0, fx.smap.t); tex(1, fx.tmap.t);
     gl.uniformMatrix4fv(U('ls'), false, SM.M); gl.uniformMatrix4fv(U('lt'), false, TM.M);
     gl.uniform1f(U('no'), SM.tex*1.6); gl.uniform1f(U('sb'), SM.tex*0.8/SM.range); gl.uniform2f(U('smT'), 1/fx.smap.size, 1/fx.smap.size);
     gl.uniform1f(U('tmR'), TM.range); gl.uniform1f(U('aoR'), 0.3/(TM.tex*fx.tmap.size));
+  } else gl.useProgram(fx.prog);
+  ['sm','tm','ct','dt','rf'].forEach((n, k) => gl.uniform1i(U(n), k));
+  tex(2, fx.tex.floor); tex(3, fx.tex.dec); tex(4, fx.tex.none);
+  gl.uniformMatrix4fv(U('m'), false, fx.M); gl.uniform3fv(U('fog'), fog); gl.uniform3fv(U('eye'), cam.e); gl.uniform1f(U('dk'), fx.dark ? 0.8 : 1);
+  gl.uniform1f(U('sh'), 0); gl.uniform1f(U('rfOn'), 0);
+  const lit = indoor && fx.hq;
+  gl.uniform1f(U('lk'), lit ? 0.62 : 0); gl.uniform1f(U('sunK'), lit ? 0.9 : 1);
+  if (lit) gl.uniform3fv(U('lp[0]'), hall.lamps.flat());
+  // เงาสะท้อน: วาดฉากกลับหัวลงเป้าหมายความละเอียดครึ่งหนึ่ง แล้วให้พื้นหยิบไปผสม
+  const rft = fx.hq && indoor ? fxMirrorTarget(gl, Math.max(1, Math.round(w*(fx.q ? 0.5 : 0.4))), Math.max(1, Math.round(h*(fx.q ? 0.5 : 0.4)))) : null;
+  if (rft){
+    tex(4, fx.tex.none);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rft.fb); gl.viewport(0, 0, rft.w, rft.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(U('mir'), 1); gl.uniform1f(U('smOn'), 0); gl.uniform2f(U('res'), rft.w, rft.h);
+    fxBind(gl, fx.sbuf); draw(SR.floor, SR.props); fxBind(gl, fx.buf); draw(dynN, d1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); tex(4, rft.t);
   }
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  gl.uniformMatrix4fv(U('m'), false, fx.M); gl.uniform3fv(U('fog'), fog); gl.uniform3fv(U('eye'), cam.e); gl.uniform1f(U('dk'), fx.dark ? 0.8 : 1);
-  gl.uniform1f(U('smOn'), useSm ? 1 : 0); gl.uniform1f(U('sh'), 0);
-  gl.drawArrays(gl.TRIANGLES, 0, nv);
+  gl.uniform1f(U('mir'), 0); gl.uniform1f(U('smOn'), useSm ? 1 : 0); gl.uniform2f(U('res'), w, h);
+  // พื้น (ผสมเงาสะท้อน) → เงาสัมผัส → อาคาร ของประกอบฉาก เครื่องจักร
+  fxBind(gl, fx.sbuf); gl.uniform1f(U('rfOn'), rft && indoor ? 1 : 0); draw(0, SR.floor); gl.uniform1f(U('rfOn'), 0);
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
+  draw(SR.props, SR.blobs); fxBind(gl, fx.buf); draw(0, dynN);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  fxBind(gl, fx.sbuf); draw(SR.floor, SR.props); fxBind(gl, fx.buf); draw(dynN, d1);
   if (!useSm){
     // สำรอง (ไม่มีแผนที่เงา): เงาตกพื้นแบบฉายระนาบ, stencil กันเงาซ้อนเข้มเกิน
     gl.uniform1f(U('sh'), 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
     gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-    gl.drawArrays(gl.TRIANGLES, nf, nv - nf);
-    gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+    fxBind(gl, fx.sbuf); draw(SR.hall, SR.props); fxBind(gl, fx.buf); draw(dynN, d1);
+    gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.uniform1f(U('sh'), 0);
   }
+  if (d2 > d1){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); fxBind(gl, fx.buf); draw(d1, d2); gl.depthMask(true); gl.disable(gl.BLEND); }
   $('#flab').innerHTML = labs.map(([t, x, y, z]) => { const p = fxProj(x, y, z, r); return p ? `<span style="left:${p[0].toFixed(0)}px;top:${p[1].toFixed(0)}px">${esc(t)}</span>` : ''; }).join('');
 }
 const fxSel = () => S.fac && S.fac.items.find(i => i.id === fx.sel);
+// "ภาพสมจริง": ค่าที่ผู้ใช้เลือกจำไว้ในเครื่อง · ถ้ายังไม่เคยเลือกและเครื่องวาดช้าต่อเนื่อง จะปิดให้เอง
+const FX_HQ_KEY = 'circuit-lab-3dhq';
+try { const v = localStorage.getItem(FX_HQ_KEY); fx.hqSet = v != null; fx.hq = v !== '0'; } catch (e){ fx.hq = true; }
+function fxSetHq(on, byUser){ fx.hq = on; if (byUser){ fx.hqSet = true; try { localStorage.setItem(FX_HQ_KEY, on ? '1' : '0'); } catch (e){} } fx.hv++; fxHud(true); }
+function fxAutoQuality(){
+  const now = performance.now(), gap = now - (fx.tPrev || now); fx.tPrev = now;
+  if (!fx.hq || fx.hqSet || gap <= 0 || gap > 400) return;
+  fx.slow = gap > 55 ? (fx.slow || 0) + gap : Math.max(0, (fx.slow || 0) - gap*2);
+  if (fx.slow > 5000){ fx.slow = 0; fxSetHq(false); toast('เครื่องนี้วาดภาพ 3D ไม่ทัน จึงปิด "ภาพสมจริง" ให้ (เปิดใหม่ได้ในแผงโรงงาน 3D)'); }
+}
 function fxMissing(){
   if (!S.fac) return []; const out = new Set();
   for (const i of S.fac.items) for (const k in FFLD) if (FFLD[k][1] === 'bind' && k in i && i[k] && !fcomp(i[k])) out.add(i[k]);
@@ -9419,13 +9827,14 @@ function fxHud(force){
     return; }
   const miss = fxMissing(), c = FXS.cnt, it = fx.edit ? fxSel() : null, hasEmit = S.fac.items.some(i => i.k === 'emit');
   if (fx.hmin == null) fx.hmin = phone();
-  const k = [fx.edit, fx.sel, FXS.auto, fx.hv, miss.join(), hasEmit, fx.hmin && !fx.edit, fxOrphan()].join('|');
+  const k = [fx.edit, fx.sel, FXS.auto, fx.hv, miss.join(), hasEmit, fx.hmin && !fx.edit, fxOrphan(), fx.hq].join('|');
   if (force || el.dataset.k !== k){ el.dataset.k = k;
     const mn = fx.hmin && !fx.edit && !fxOrphan();
     let h = `<div class="fcard${mn ? ' min' : ''}"><button class="btn fhmin" data-f="hmin" title="${mn ? 'ขยายแผงควบคุม' : 'ย่อแผงควบคุม (ดูฉาก 3D เต็มที่)'}">${mn ? '▸' : '▾'}</button><b>โรงงาน 3D</b> <span id="fstat" class="mono"></span><div class="row">` +
       (S.fac.btn || []).map(n => `<button class="btn run ${/STOP|หยุด/i.test(n) ? 'stopped' : ''}" data-press="${esc(n)}" title="กดปุ่ม ${esc(n)} บนแผง">${esc(n)}</button>`).join('') +
       (hasEmit ? `<button class="btn ${FXS.auto ? 'on' : ''}" data-f="auto" title="ปล่อยกล่องอัตโนมัติ">ปล่อยอัตโนมัติ</button><button class="btn" data-f="m">+ โลหะ</button><button class="btn" data-f="o">+ กระดาษ</button>` : '') +
-      `<button class="btn" data-f="reset">รีเซ็ตฉาก</button><button class="btn ${fx.edit ? 'on' : ''}" data-f="edit">แก้ไขฉาก</button></div>`;
+      `<button class="btn" data-f="reset">รีเซ็ตฉาก</button><button class="btn ${fx.edit ? 'on' : ''}" data-f="edit">แก้ไขฉาก</button>` +
+      `<button class="btn ${fx.hq ? 'on' : ''}" data-f="hq" title="เงาสะท้อน ขอบมน คนงานและของในโรงงาน โคมไฟ — ปิดถ้าเครื่องกระตุก">ภาพสมจริง</button></div>`;
     if (miss.length) h += `<div class="e">ไม่พบอุปกรณ์ชื่อ ${esc(miss.join(', '))} บนแผง</div>` + (fxOrphan() ? `<div class="row"><button class="btn" data-f="dropfac">ลบฉากนี้ (ไม่ได้ใช้กับวงจรนี้)</button><button class="btn" data-f="hide3d">ปิดมุมมอง 3D</button></div>` : '');
     if (fx.edit){
       h += `<div class="row"><select data-f="scene" title="แทนที่ทั้งฉากด้วยฉากสำเร็จรูป"><option value="">ฉากสำเร็จรูป…</option>${opts}</select>
@@ -9526,6 +9935,7 @@ function fxPress(c){
     else if (f === 'hide3d') setView('off');
     else if (f === 'reset'){ facReset(); fxHud(true); } else if (f === 'ex') loadEx('factory');
     else if (f === 'edit'){ fx.edit = !fx.edit; fx.sel = null; fxHud(true); }
+    else if (f === 'hq') fxSetHq(!fx.hq, true);
     else if (f === 'rot' && it){ it.r = ((it.r || 0) + 1) & 3; facEdited(); }
     else if (f === 'del' && it){ S.fac.items = S.fac.items.filter(x => x !== it); fx.sel = null; facEdited(); }
     else if (f === 'dup' && it){ const n = Object.assign(clone(it), {id:Math.max(0, ...S.fac.items.map(x => x.id || 0)) + 1, x:it.x + 0.5, z:it.z + 0.5}); S.fac.items.push(n); fx.sel = n.id; facEdited(); } };
