@@ -6,6 +6,8 @@
 
 ผลจำลองถูกเทียบกับอะไรแล้วบ้าง และส่วนไหนเป็นค่าประมาณ ดูที่ [VALIDATION.md](VALIDATION.md)
 
+[![ทดสอบ](https://github.com/Supakit2539/supakit-ee/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Supakit2539/supakit-ee/actions/workflows/test.yml)
+
 ## เปิดใช้งาน
 - เปิดไฟล์ `circuit-lab.html` ในเบราว์เซอร์ได้ทันที (ไม่มี build step, ไม่มี dependency)
 - หรือผ่าน GitHub Pages: `https://supakit2539.github.io/supakit-ee/` (หน้า `index.html` ส่งต่อเข้าแอปเอง)

@@ -419,6 +419,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
 ```bash
 NODE_PATH=$(npm root -g) node tests/circuit-lab.test.js
 ```
+GitHub Actions (`.github/workflows/test.yml`) รันชุดเดียวกันทุกครั้งที่ push เข้า main / `claude/**` และเมื่อเปิด PR (Playwright รุ่นเดียวกับที่ระบุในไฟล์) · `tests/validate.js` ไม่รันใน CI
 สคริปต์เปิดไฟล์ด้วย Playwright แล้วเรียก `window.__sim` ค่าที่ควรได้:
 - series: 0.25 A · parallel: ≈1.5 A · mixed: ≈54.5 mA · led: ≈21 mA
 - dol: กด START (ตั้ง `_pr=true` แล้ว `poke()`) → คอยล์ K1 ทำงาน, กระแสสตาร์ท ≈ 15.3 A แล้วลดเหลือ 2.55 A/เฟส หลัง `run(6)`; ปลดเบรกเกอร์เฟสกลาง → `_hum=true`
