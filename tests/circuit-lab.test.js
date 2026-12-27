@@ -1155,6 +1155,20 @@ const path = require('path');
     checks.push(['เมนูตัวอย่างเป็นหมวด: ทุกตัวอย่างอยู่หมวดเดียว ไม่ตกหล่น', !r.miss.length && !r.extra.length && !r.dup && r.n === r.total, JSON.stringify(r)]);
     checks.push(['netlist SPICE: ชื่อไม่ซ้ำ ไม่มี Rser (ngspice รันได้) · พิกัดสาย 2.5 mm² 30 °C ≈ 24 A (1 เฟส) / 21 A (3 เฟส)',
       !r.bad.length && Math.abs(r.cab[0] - 24) < 0.5 && Math.abs(r.cab[1] - 21) < 0.5, JSON.stringify([r.bad, r.cab])]); }
+  { const r = await page.evaluate(() => {
+      const flat = PAL.flatMap(([, subs]) => subs.flatMap(([, ts]) => ts)), mains = EXCAT.map(c => c[0].split(' · ')[0]).filter((v, i, a) => v !== a[i - 1]);
+      const open = () => [...document.querySelectorAll('#plist .pg[open]>summary')].map(s => s.dataset.g);
+      const q = document.querySelector('#psearch'), find = v => { q.value = v; q.dispatchEvent(new Event('input')); };
+      const before = open();
+      document.querySelector('#plist summary[data-g="เครื่องมือวัด"]').click(); const saved = JSON.parse(localStorage.getItem('circuit-lab-pal'));
+      find('vfd'); const hit = [!!document.querySelector('#plist button[data-t="vfd"]'), document.querySelectorAll('#plist .pg:not([open])').length];
+      find(''); const after = open();
+      document.querySelector('#plist summary[data-g="เครื่องมือวัด"]').click();
+      return {miss: Object.keys(T).filter(t => !flat.includes(t)), dup: flat.length - new Set(flat).size, order: mains.join('|') === PAL.map(c => c[0]).join('|'), before, saved, hit, after};
+    });
+    checks.push(['หมวดอุปกรณ์: ทุกชนิดอยู่ที่เดียว · หมวดตัวอย่างเรียงตามหมวดหลักชุดเดียวกัน', !r.miss.length && !r.dup && r.order, JSON.stringify([r.miss, r.dup, r.order])]);
+    checks.push(['แถบอุปกรณ์พับได้: เริ่มกางหมวดพื้นฐาน จำหมวดที่กาง ค้นหาแล้วกางหมวดที่พบ ล้างคำค้นคืนเดิม',
+      r.before.join() === 'พื้นฐานวงจร' && r.saved.includes('เครื่องมือวัด') && r.hit[0] && r.hit[1] === 0 && r.after.join() === 'พื้นฐานวงจร,เครื่องมือวัด', JSON.stringify([r.before, r.saved, r.hit, r.after])]); }
   checks.push(['ไม่มี error ในหน้าเว็บ', errors.length === 0, errors.join(' | ')]);
 
   let fail = 0;

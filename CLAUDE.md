@@ -24,6 +24,8 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - บล็อก: มี `pins` (ออฟเซ็ตแบบกริด + ชื่อขั้ว) และ `box`, หมุนไม่ได้
    - `pinsOf(c)` คืนพิกัดกริดของขั้ว
    - ห้ามตั้งชื่อฟิลด์ว่า `t` (ชนิดอุปกรณ์) — เวลาตั้งของไทเมอร์ใช้ `td`
+   - **หมวดแถบอุปกรณ์** `PAL` = [หมวดหลัก, [[หมวดย่อย, [ชนิด]]]] — อุปกรณ์ใหม่ต้องใส่หมวดเดียว (เทสต์ตรวจว่าครบและไม่ซ้ำ); หมวดหลัก 9 หมวดใช้ชื่อและลำดับเดียวกับ `EXCAT`;
+     หมวดหลักพับได้ จำที่กางไว้ใน localStorage `circuit-lab-pal` (ครั้งแรกกางเฉพาะพื้นฐาน) ค้นหาแล้วกางทุกหมวดที่พบ
    - **รุ่น/ชนิดย่อย**: `MODELS[ชนิด] = [{id, nm, sh, p, spec}]` — `applyModel(c, id)` คัดลอก `p` ลงอุปกรณ์และเก็บ `c.model`;
      `modelOf(c)` คืนรุ่นปัจจุบัน; แก้ฟิลด์ที่อยู่ใน `p` แล้ว `c.model = ''` (กำหนดเอง) · แถบซ้ายแสดงรุ่นย่อยแบบพับได้ + ช่องค้นหา (`renderPalette`)
      ค่าในแค็ตตาล็อกเป็นสเปกทั่วไปของอุปกรณ์จริง (ไม่อ้างยี่ห้อ) เช่น MCB B/C/D, ฟิวส์ gG/aM/F/T, มอเตอร์ IE3, สาย THW ตาม mm², 1N4007, 2N2222, IRLZ44N
@@ -46,7 +48,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
      `tr3` หม้อแปลง 3 เฟส (H1–H3 / X1–X3 X0, NV 3 + `_star`): `tr3W` ขดเฟส k คู่ขดปฐมภูมิ `pq[k]` (Dyn11 = Hk–Hk+1 → นำ 30°, Dyn1 = Hk–Hk+2, Yyn0 = Hk–สตาร์ + Y ลำดับศูนย์ 0.5 pu ลงดิน), `tr3Z` = Uk·V2²/S ต่อเฟส,
      แม่เหล็ก 1.5% · ผล `R.sh` เฟส VX1 − VH1, `R.I1` กระแส H, `R.I2`/`R.vw`/`R.iw` (กราฟสด), `R.In`, `R.S2` · `sysIsc` รวม tr3 · `passPairs(o)` = คู่ขาที่ต่อกันของ k3/ol/mpcb/ct ใช้ทุก union-find
      **ขนาดสาย วสท.** (`cable`: `meth` A–E `CABLE_METH`, `amb` °C `cableFt`, `grp` `CABLE_GRP`, `ph` 1/3, `vdl` %): `cableAmp` = ตาราง (2 ตัวนำ) × ตัวคูณ × `cablePh` (3 เฟส 0.875), `cableCheck` → {Ib, Iz, vd % (สาย 70 °C `cableRd`; การจำลองใช้ `cableR` สายเย็น; ×2 หรือ ×√3), P/In อุปกรณ์ป้องกันที่กระแสเท่ากัน (`cableProt`), recA, recIn (`STD_IN`)}
-     → แผงขวา + `warnList` (Ib > Iz, In > Iz = ไม่ได้รับการป้องกัน, แรงดันตกเกิน) · ตัวอย่าง `mpanel`, `tr3`, `cablecalc` · หมวดแถบซ้าย "ตู้ควบคุมไฟฟ้ากำลัง"
+     → แผงขวา + `warnList` (Ib > Iz, In > Iz = ไม่ได้รับการป้องกัน, แรงดันตกเกิน) · ตัวอย่าง `mpanel`, `tr3`, `cablecalc` · อุปกรณ์ตู้ควบคุมอยู่ในหมวดแถบซ้ายตามหน้าที่
    - ไทเมอร์ `mode` = TON/TOF; คอยล์ `dc` = คอยล์ไฟตรง (R = V²/P)
    - MOSFET นำบางส่วนเมื่อ Vth < Vgs < `Vfull` (`c._mg` 0–1); BJT ใช้ `Vbe`; 78xx ใช้ `drop`; มีการเตือนเมื่อเกินพิกัด (`Pr`, `Vr`, `In`, `Imax`, `Pmax`, ขนาดสาย)
    - อุปกรณ์รุ่นหลังเพิ่มเข้า `T` ทีละตัวหลังประกาศหลัก (ไมโครคอนโทรลเลอร์, `pot`, เซนเซอร์)
@@ -228,7 +230,7 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` (ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, fio_ab, fio_height, fio_wheel, fio_blank, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` ("หมวดหลัก · หมวดย่อย"; ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, fio_ab, fio_height, fio_wheel, fio_blank, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`

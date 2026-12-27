@@ -62,7 +62,13 @@ select,input[type=number],input[type=text],textarea{background:var(--panel2);bor
 input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #main{flex:1;display:grid;grid-template-columns:184px minmax(0,1fr) 300px;min-height:0}
 #pal{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:6px 8px 16px}
-#pal h3{font-size:12px;color:var(--muted);margin:10px 2px 4px;font-weight:600}
+#pal h3{font-size:11.5px;color:var(--muted);margin:9px 2px 3px;font-weight:600}
+#pal .pg{margin:4px 0}
+#pal .pg>summary{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font-weight:600;font-size:13px;user-select:none}
+#pal .pg>summary .cnt{margin-left:auto;font-size:10.5px;font-weight:400;color:var(--muted)}
+#pal .pg>summary::after{margin-left:0}
+#pal .pg>div{padding:0 0 4px 4px;border-left:2px solid var(--line);margin-left:6px}
+#pal .pg>div>h3:first-child{margin-top:6px}
 .pi{display:flex;gap:6px;align-items:center;width:100%;text-align:left;margin:1px 0;padding:3px 8px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer}
 .pi:hover{background:var(--panel2);border-color:var(--line)}
 .pi.on{background:var(--accent);color:var(--accent-text)}
@@ -458,7 +464,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.27-3';
+const APP_VER = '2026.12.27-4';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -12833,52 +12839,82 @@ function tsDraw(){ if (!TS.on || !(TS.show || TS.mode === 'teach')) return;
 setInterval(() => { if (!TS.on || TS.mode !== 'play' || TS.done) return;
   if (!tsFaults().length){ TS.done = true; TS.tEnd = performance.now(); tsCard(); return; }
   const e = $('#tstime'); if (e) e.textContent = '⏱ ' + tsClock(); }, 1000);
+// หมวดอุปกรณ์ 2 ระดับ [หมวดหลัก, [[หมวดย่อย, [ชนิด]]]] — อุปกรณ์แต่ละชนิดอยู่ที่เดียว · ตัวอย่าง (EXCAT) ใช้หมวดหลักและลำดับเดียวกัน
 const PAL = [
-  ['แหล่งจ่ายไฟ', ['bat','src1','src3','acs','fgen','psu','xfmr','tr3','reg','dcdc','gnd','lbl']],
-  ['ป้องกันและเดินสาย', ['mcb','rcd','fuse','ol','mpcb','cable']],
-  ['ตู้ควบคุมไฟฟ้ากำลัง', ['mpcb','pfr','ct','tr3','k3','ol','pfcr','am']],
-  ['ความปลอดภัย / ระบบสายดิน', ['erod','appl','human','rcd','gnd']],
-  ['พลังงานแสงอาทิตย์', ['pv','pvinv','hyb','pmeter','bat']],
-  ['ไฟสำรอง / สตาร์ทมอเตอร์', ['gen','ats','sst','vfd','k3','ol']],
-  ['สวิตช์และปุ่มกด', ['sw','spdt','swint','pb','pbnc','estop','sel3','limit']],
-  ['โหลดไฟฟ้า', ['res','lamp','fluo','cap','ind','capbank','nl1','nl3','human']],
-  ['มอเตอร์', ['motor1','motor3','motor6','dcm','pump','servo']],
-  ['ขับมอเตอร์ / สเต็ปเปอร์ / DC-DC', ['l298','uln2003','dcm','step5','step4','servo','dcdc']],
-  ['ขับเคลื่อนมอเตอร์ (อินเวอร์เตอร์)', ['vfd']],
-  ['ควบคุมมอเตอร์ (รีเลย์/คอนแทกเตอร์)', ['coil','tmr','no','nc','k3']],
-  ['เครื่องวัด', ['am','vm','pmeter','scope','pfcr']],
-  ['อิเล็กทรอนิกส์', ['led','diode','zener','npn','pnp','nmos','opto','ne555','seg7','rgb','buzzer','pot']],
-  ['ไมโครคอนโทรลเลอร์', ['uno','esp32','pico','lcd','bmp280','mpu6050','max6675']],
-  ['เซนเซอร์ (บอร์ด)', ['ldr','ntc','pir','sr04','dht','soil','bmp280','mpu6050','max6675']],
-  ['เรียงกระแส / จำลองตามเวลา', ['diode','bridge','cap','ind','zener','led']],
-  ['อิเล็กทรอนิกส์กำลัง (ไทริสเตอร์)', ['scr','triac','diac','bridge','diode']],
-  ['ลอจิกเกต / ออปแอมป์', ['gate','dff','opamp']],
-  ['ไอซี (ตัวนับ / ชิฟต์รีจิสเตอร์ / เร็กกูเลเตอร์ / เซนเซอร์)', ['cd4017','cnt4','cd4511','hc595','ne555','reg','lm317','lm35']],
-  ['การสื่อสาร (RS-485 / RS-232 / LoRa / Ethernet / Wi-Fi / MQTT)', ['rs485','rs232','lora','ethsw','wifiap','mqtt','term','lineapp']],
-  ['PLC และเซนเซอร์อุตสาหกรรม', ['plc','hmi','prox','capx','photo','magsw','ultra','curtain','gasdet','presw','flowsw','tstat','tx420']],
-  ['ระบบน้ำ', ['tank','float']],
+  ['พื้นฐานวงจร', [
+    ['แหล่งจ่ายไฟและหม้อแปลง', ['bat','psu','src1','src3','acs','fgen','xfmr','tr3','gnd','lbl']],
+    ['โหลดและอุปกรณ์พื้นฐาน', ['res','pot','cap','ind','lamp','fluo','led','rgb','buzzer']],
+    ['สวิตช์และปุ่มกด', ['sw','spdt','swint','pb','pbnc','sel3','estop','limit']],
+  ]],
+  ['ไฟบ้านและการป้องกัน', [
+    ['อุปกรณ์ป้องกันและสายไฟ', ['mcb','rcd','fuse','mpcb','ol','pfr','cable']],
+    ['สายดินและความปลอดภัย', ['erod','appl','human']],
+  ]],
+  ['มอเตอร์และคอนโทรล', [
+    ['รีเลย์ / คอนแทกเตอร์ / ไทเมอร์', ['coil','tmr','no','nc','k3']],
+    ['มอเตอร์', ['motor1','motor3','motor6','dcm','servo','step5','step4']],
+    ['ชุดขับและสตาร์ทมอเตอร์', ['vfd','sst','l298','uln2003']],
+  ]],
+  ['ไฟฟ้ากำลังและพลังงาน', [
+    ['ตัวประกอบกำลังและคุณภาพไฟ', ['capbank','pfcr','nl1','nl3']],
+    ['ไฟสำรอง', ['gen','ats']],
+    ['โซลาร์และแบตเตอรี่', ['pv','pvinv','hyb']],
+  ]],
+  ['เครื่องมือวัด', [
+    ['มิเตอร์และออสซิลโลสโคป', ['vm','am','pmeter','ct','scope']],
+  ]],
+  ['อิเล็กทรอนิกส์', [
+    ['สารกึ่งตัวนำ', ['diode','zener','bridge','npn','pnp','nmos','opto']],
+    ['อิเล็กทรอนิกส์กำลัง (ไทริสเตอร์)', ['scr','triac','diac']],
+    ['ไอซีแอนะล็อกและแปลงไฟ', ['opamp','ne555','reg','lm317','dcdc']],
+    ['ดิจิทัลลอจิก', ['gate','dff','cd4017','cnt4','hc595','cd4511','seg7']],
+  ]],
+  ['ไมโครคอนโทรลเลอร์และเซนเซอร์', [
+    ['บอร์ดและจอแสดงผล', ['uno','esp32','pico','lcd']],
+    ['เซนเซอร์', ['ldr','ntc','lm35','dht','pir','sr04','soil','bmp280','mpu6050','max6675']],
+  ]],
+  ['PLC และระบบอุตสาหกรรม', [
+    ['PLC และ HMI', ['plc','hmi']],
+    ['เซนเซอร์อุตสาหกรรม', ['prox','capx','photo','magsw','ultra','curtain','gasdet','tx420','presw','flowsw','tstat']],
+    ['ระบบปั๊มน้ำ–ถังน้ำ', ['pump','tank','float']],
+  ]],
+  ['การสื่อสารและ IoT', [
+    ['อนุกรมและไร้สาย', ['rs485','rs232','lora','term']],
+    ['เครือข่ายและคลาวด์', ['ethsw','wifiap','mqtt','lineapp']],
+  ]],
 ];
+// หมวดหลักที่กางอยู่ (จำไว้ข้ามการเปิดแอป) — ครั้งแรกกางเฉพาะหมวดพื้นฐาน
+const PALK = 'circuit-lab-pal';
+const palOpen = new Set((() => { try { const v = JSON.parse(localStorage.getItem(PALK)); if (Array.isArray(v)) return v; } catch (e){} return [PAL[0][0]]; })());
 let placeM = '';
 function buildPalette(){
   $('#pal').innerHTML = `<div class="dclose"><span>อุปกรณ์ <small style="font-weight:400;color:var(--muted)">· แตะแล้ววางบนแผง</small></span><button class="btn" data-dclose="pal">✕</button></div><input id="psearch" type="search" placeholder="ค้นหาอุปกรณ์ / รุ่น…" aria-label="ค้นหาอุปกรณ์"><div id="plist"></div>`;
   $('#psearch').oninput = renderPalette;
-  $('#pal').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; placeT = b.dataset.t; placeM = b.dataset.m || ''; ghostR = 0; setTool('place'); if (compact()) drawer(null); };
+  $('#pal').onclick = e => {
+    const gh = e.target.closest('summary[data-g]');
+    if (gh){ if ($('#psearch').value.trim()) return; const g = gh.dataset.g; palOpen.has(g) ? palOpen.delete(g) : palOpen.add(g); try { localStorage.setItem(PALK, JSON.stringify([...palOpen])); } catch (er){} return; }
+    const b = e.target.closest('button[data-t]'); if (!b) return; placeT = b.dataset.t; placeM = b.dataset.m || ''; ghostR = 0; setTool('place'); if (compact()) drawer(null); };
   renderPalette();
 }
 function renderPalette(){
   const q = $('#psearch').value.trim().toLowerCase(), hit = x => !q || x.toLowerCase().includes(q);
   const btn = (t, m, nm, cls) => `<button class="pi ${cls||''}" data-t="${t}" data-m="${m}" title="${esc(nm)}"><i>${T[t].ic}</i>${esc(nm)}</button>`;
   let h = '';
-  for (const [g, ts] of PAL){
-    let it = '';
-    for (const t of ts){
-      const ms = MODELS[t] || [], tHit = hit(T[t].nm + ' ' + t + ' ' + g), mh = ms.filter(m => tHit || hit(m.nm));
-      if (!tHit && !mh.length) continue;
-      if (!ms.length){ it += btn(t, '', T[t].nm); continue; }
-      it += `<details ${q ? 'open' : ''}><summary class="pi"><i>${T[t].ic}</i>${T[t].nm}<span class="cnt">${ms.length}</span></summary>` +
-        btn(t, '', 'ค่าเริ่มต้น', 'sub') + mh.map(m => btn(t, m.id, m.nm, 'sub')).join('') + `</details>`;
+  for (const [main, subs] of PAL){
+    let body = '', n = 0;
+    for (const [sub, ts] of subs){
+      let it = '';
+      for (const t of ts){
+        const ms = MODELS[t] || [], tHit = hit(T[t].nm + ' ' + t + ' ' + main + ' ' + sub), mh = ms.filter(m => tHit || hit(m.nm));
+        if (!tHit && !mh.length) continue;
+        n++;
+        if (!ms.length){ it += btn(t, '', T[t].nm); continue; }
+        it += `<details ${q ? 'open' : ''}><summary class="pi"><i>${T[t].ic}</i>${T[t].nm}<span class="cnt">${ms.length}</span></summary>` +
+          btn(t, '', 'ค่าเริ่มต้น', 'sub') + mh.map(m => btn(t, m.id, m.nm, 'sub')).join('') + `</details>`;
+      }
+      if (it) body += (subs.length > 1 ? `<h3>${sub}</h3>` : '') + it;
     }
-    if (it) h += `<h3>${g}</h3>` + it;
+    if (body) h += `<details class="pg" ${q || palOpen.has(main) ? 'open' : ''}><summary data-g="${main}">${main}<span class="cnt">${n}</span></summary><div>${body}</div></details>`;
   }
   $('#plist').innerHTML = h || '<p class="sub" style="padding:6px">ไม่พบอุปกรณ์</p>';
   setTool(tool);
@@ -13267,20 +13303,22 @@ Q6 := M0                       // ไฟเขียว
 
 `)},
 });
+// หมวดตัวอย่าง: หมวดหลักและลำดับเดียวกับ PAL ("หมวดหลัก · หมวดย่อย") เรียงจากง่ายไปยาก
 const EXCAT = [
-  ['พื้นฐานวงจรไฟฟ้า', ['series','parallel','mixed','led','rccharge']],
-  ['ไฟบ้านและความปลอดภัย', ['home','stair','rcdtest','earthing','cablecalc']],
-  ['มอเตอร์และตู้ควบคุม', ['dol','stardelta','softstart','mpanel','thermal']],
-  ['ระบบไฟฟ้ากำลัง', ['tr3','pfc','pfcauto','harmonic','genats','selectivity']],
-  ['โซลาร์และแบตเตอรี่', ['solar','hybrid']],
-  ['PLC และระบบอุตสาหกรรม', ['plcpump','plcsense','indsense','pidtank']],
-  ['การสื่อสารและ IoT', ['rs485','lora','rs232','modbus','plc2port','hmimodbus','modbustcp','esp32wifi','mqtt','linealert']],
-  ['ไมโครคอนโทรลเลอร์และเซนเซอร์', ['arduino','esp32','pico','ardsense','espgarden','lcdi2c','i2cspi','l298dc','stepper','counter','motor']],
-  ['อิเล็กทรอนิกส์และอิเล็กทรอนิกส์กำลัง', ['rectifier','halfwave','semi','lm317','tempalarm','ceamp','opamp','opamposc','timer555','dimmer','scrlatch','dcdc']],
-  ['ดิจิทัลลอจิก', ['logic','flipflop','chaser','cnt7seg','shift595']],
-  ['ออสซิลโลสโคป', ['osc','oscxy','oscprobe']],
-  ['โรงงาน I/O (PLC ต่อฉาก 3D)', ['fio_ab','fio_height','fio_wheel','fio_blank']],
-  ['โรงงาน 3D', ['factory','seqconv','gate','pickplace','lift','elevator']],
+  ['พื้นฐานวงจร', ['series','parallel','mixed','led','rccharge']],
+  ['ไฟบ้านและการป้องกัน', ['home','stair','rcdtest','earthing','cablecalc','selectivity']],
+  ['มอเตอร์และคอนโทรล', ['dol','stardelta','softstart','mpanel','thermal']],
+  ['ไฟฟ้ากำลังและพลังงาน · หม้อแปลงและคุณภาพไฟ', ['tr3','pfc','pfcauto','harmonic']],
+  ['ไฟฟ้ากำลังและพลังงาน · ไฟสำรองและโซลาร์', ['genats','solar','hybrid']],
+  ['เครื่องมือวัด', ['osc','oscxy','oscprobe']],
+  ['อิเล็กทรอนิกส์ · วงจรแอนะล็อกและแหล่งจ่าย', ['halfwave','rectifier','semi','lm317','dcdc','tempalarm','timer555','ceamp','opamp','opamposc']],
+  ['อิเล็กทรอนิกส์ · อิเล็กทรอนิกส์กำลัง', ['scrlatch','dimmer']],
+  ['อิเล็กทรอนิกส์ · ดิจิทัลลอจิก', ['logic','flipflop','chaser','cnt7seg','shift595']],
+  ['ไมโครคอนโทรลเลอร์และเซนเซอร์', ['arduino','esp32','pico','counter','motor','l298dc','stepper','ardsense','espgarden','lcdi2c','i2cspi']],
+  ['PLC และระบบอุตสาหกรรม · ควบคุมกระบวนการ', ['plcsense','indsense','plcpump','pidtank']],
+  ['PLC และระบบอุตสาหกรรม · โรงงาน I/O (PLC ต่อฉาก 3D)', ['fio_blank','fio_ab','fio_height','fio_wheel']],
+  ['PLC และระบบอุตสาหกรรม · โรงงาน 3D', ['factory','seqconv','gate','pickplace','lift','elevator']],
+  ['การสื่อสารและ IoT', ['rs232','rs485','lora','modbus','plc2port','hmimodbus','modbustcp','esp32wifi','mqtt','linealert']],
 ];
 const exOpt = k => `<option value="${k}">${EX[k].nm}</option>`;
 { const used = new Set(['blank'].concat(...EXCAT.map(c => c[1]))), rest = Object.keys(EX).filter(k => !used.has(k));
