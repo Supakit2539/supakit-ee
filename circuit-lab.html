@@ -98,6 +98,12 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 #fwrap{display:none;position:relative;flex:1 1 0;min-width:0;min-height:0;border-left:1px solid var(--line);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 62%)}
 #views.split #fwrap,#views.full #fwrap{display:block}
 #views.full #cv{display:none}
+#vseg{position:absolute;right:8px;bottom:10px;z-index:3;display:flex;gap:2px;padding:3px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+#vseg .btn{min-height:30px;padding:2px 10px;font-size:12.5px;border-color:transparent;white-space:nowrap}
+#views.full #vseg{display:none}
+#views.split #vseg{bottom:auto;top:8px;right:calc(50% + 8px)}
+@media (max-width:1100px){#views.split #vseg{right:8px}}
+@media (max-width:600px){#vseg{bottom:calc(66px + env(safe-area-inset-bottom))} #views.split #vseg{bottom:auto}}
 #views.full + #hint{display:none}
 #fx{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #fhud{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px)}
@@ -448,7 +454,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <div id="main">
   <nav id="pal"></nav>
   <div id="center">
-    <div id="views" class="off"><canvas id="cv"></canvas><div id="lgraph" hidden><div class="lgh"><b id="lgname"></b><span id="lgval"></span><button class="btn" id="lglock" title="ล็อกกราฟไว้ที่อุปกรณ์นี้ (แตะอุปกรณ์อื่น เช่น กดสวิตช์ กราฟไม่เปลี่ยน)">📌</button><button class="btn" id="lgx" title="ซ่อนกราฟสด (เปิดใหม่ได้จากปุ่ม กราฟสด)">✕</button></div><div class="lgt"><label>ช่วงเวลา <select id="lgwin"><option value="2c">2 คาบ (ภาพนิ่ง)</option><option value="0.04">40 ms (ไหล)</option><option value="0.1">0.1 s (ไหล)</option><option value="0.5">0.5 s (ไหล)</option><option value="2">2 s (ไหล)</option><option value="10">10 s (ไหล)</option></select></label><label>ความเร็ว <select id="lgspd"></select></label></div><canvas id="lgcv"></canvas></div><div id="fwrap"><canvas id="fx"></canvas><div id="fzoom"><button class="btn" data-z="in" title="ซูมเข้า">+</button><button class="btn" data-z="out" title="ซูมออก">−</button><button class="btn" data-z="fit" title="เล็งกล้องกลางฉาก">⤢</button></div><div id="fpad" aria-label="ปุ่มเดินชม"><button class="btn" data-w="q" title="ลดระดับตา">⤓</button><button class="btn" data-w="w" title="เดินหน้า">▲</button><button class="btn" data-w="e" title="ยกระดับตา">⤒</button><button class="btn" data-w="a" title="ก้าวซ้าย">◀</button><button class="btn" data-w="s" title="ถอยหลัง">▼</button><button class="btn" data-w="d" title="ก้าวขวา">▶</button></div><div id="flab"></div><div id="fhud"></div></div></div>
+    <div id="views" class="off"><canvas id="cv"></canvas><div id="vseg" role="group" aria-label="มุมมองแผงวงจร"><button class="btn" id="bReal" aria-pressed="false">🔌 เดินสายจริง</button><button class="btn on" id="bSym" aria-pressed="true">ผังสัญลักษณ์</button></div><div id="lgraph" hidden><div class="lgh"><b id="lgname"></b><span id="lgval"></span><button class="btn" id="lglock" title="ล็อกกราฟไว้ที่อุปกรณ์นี้ (แตะอุปกรณ์อื่น เช่น กดสวิตช์ กราฟไม่เปลี่ยน)">📌</button><button class="btn" id="lgx" title="ซ่อนกราฟสด (เปิดใหม่ได้จากปุ่ม กราฟสด)">✕</button></div><div class="lgt"><label>ช่วงเวลา <select id="lgwin"><option value="2c">2 คาบ (ภาพนิ่ง)</option><option value="0.04">40 ms (ไหล)</option><option value="0.1">0.1 s (ไหล)</option><option value="0.5">0.5 s (ไหล)</option><option value="2">2 s (ไหล)</option><option value="10">10 s (ไหล)</option></select></label><label>ความเร็ว <select id="lgspd"></select></label></div><canvas id="lgcv"></canvas></div><div id="fwrap"><canvas id="fx"></canvas><div id="fzoom"><button class="btn" data-z="in" title="ซูมเข้า">+</button><button class="btn" data-z="out" title="ซูมออก">−</button><button class="btn" data-z="fit" title="เล็งกล้องกลางฉาก">⤢</button></div><div id="fpad" aria-label="ปุ่มเดินชม"><button class="btn" data-w="q" title="ลดระดับตา">⤓</button><button class="btn" data-w="w" title="เดินหน้า">▲</button><button class="btn" data-w="e" title="ยกระดับตา">⤒</button><button class="btn" data-w="a" title="ก้าวซ้าย">◀</button><button class="btn" data-w="s" title="ถอยหลัง">▼</button><button class="btn" data-w="d" title="ก้าวขวา">▶</button></div><div id="flab"></div><div id="fhud"></div></div></div>
     <div id="hint"></div>
     <div id="pbar" hidden aria-label="โหมดมิเตอร์"><button class="btn on" data-pm="v">V แรงดัน</button><button class="btn" data-pm="ohm">Ω ต่อเนื่อง</button><button class="btn" data-pm="ins">ฉนวน 500 V</button></div>
     <section id="lad"></section>
@@ -464,7 +470,7 @@ button,select,.pi,summary{touch-action:manipulation}
 <script>
 'use strict';
 // รุ่นของแอป (เพิ่มทุกครั้งที่ปล่อยของใหม่) — แสดงท้ายเมนู ⋯ และเมนูไฟล์ เพื่อเช็กว่าโทรศัพท์โหลดรุ่นล่าสุดแล้ว
-const APP_VER = '2026.12.27-4';
+const APP_VER = '2026.12.28-1';
 /* ============================================================
    1. ค่าคงที่และชนิดอุปกรณ์
    ============================================================ */
@@ -553,6 +559,9 @@ const T = {
   no:    {nm:'หน้าสัมผัส NO',          ic:'-/-',pre:'',   d:{ref:'K1'}},
   nc:    {nm:'หน้าสัมผัส NC',          ic:'-/|',pre:'',   d:{ref:'K1'}},
   k3:    {nm:'คอนแทกเตอร์ 3 ขั้ว',     ic:'‖‖', pre:'',   d:{ref:'K1'}, pins:[[-1,-1,'L1'],[0,-1,'L2'],[1,-1,'L3'],[-1,1,'T1'],[0,1,'T2'],[1,1,'T3']], box:[-1.6,-1,1.6,1]},
+  // คอนแทกเตอร์ทั้งตัว: คอยล์ A1–A2 + หน้าสัมผัสหลัก 3 ขั้ว + หน้าสัมผัสช่วย 13–14 (NO), 21–22 (NC) · ขั้ว 0–5 เรียงเหมือน k3
+  kmag:  {nm:'แมกเนติกคอนแทกเตอร์ (ครบตัว)', ic:'▤', pre:'K', d:{V:230, S:8, dc:false, In:18},
+          pins:[[-1,-2,'L1'],[0,-2,'L2'],[1,-2,'L3'],[-1,2,'T1'],[0,2,'T2'],[1,2,'T3'],[-2,-2,'A1'],[-2,2,'A2'],[2,-2,'13'],[2,2,'14'],[3,-2,'21'],[3,2,'22']], box:[-2.6,-2,3.6,2]},
   motor3:{nm:'มอเตอร์ 3 เฟส',         ic:'M3', pre:'M',  d:{V:400, P:1.1, pf:0.82, eff:0.76}, pins:[[-1,-1,'U'],[0,-1,'V'],[1,-1,'W']], box:[-1.6,-1,1.6,1.7]},
   psu:   {nm:'พาวเวอร์ซัพพลาย DC',    ic:'⎓',  pre:'PS', d:{V:24, Imax:2.5}, pins:[[-1,-1,'L'],[1,-1,'N'],[-1,1,'+'],[1,1,'−']], box:[-1.6,-1,1.6,1]},
   plc:   {nm:'PLC',                  ic:'▦',  pre:'PLC',d:{run:true, prog:null, mbOn:false, mbMode:'master', mbId:1, mbBaud:9600, mbList:'', mb2On:false, mb2Mode:'slave', mb2Id:1, mb2Baud:9600, mb2List:'', ip:'192.168.1.10', ethSrv:true, mbtOn:false, mbtList:'', aim:'420', pidList:'', mqOn:false, mqIp:'192.168.1.20', mqList:''}, pins:PLC_PINS, box:[-5.6,-2,7.6,2]},
@@ -1382,6 +1391,7 @@ const SPMOD = {
   irlz44n:{LAMBDA:0.01, Ciss:1700, Crss:120}, irf540n:{LAMBDA:0.01, Ciss:1960, Crss:250}, irf3205:{LAMBDA:0.01, Ciss:3250, Crss:390},
   '2n2222':{VAF:74, BR:6}, bc547:{VAF:60, BR:7}, '2n2907':{VAF:115, BR:6}, bc557:{VAF:60, BR:7},
 };
+MODELS.kmag = MODELS.k3.map(m => ({id:'m' + m.id, nm:'แมกเนติก' + m.nm, sh:m.sh, p:{In:m.p.In}, spec:m.spec}));
 for (const t in MODELS) for (const m of MODELS[t]) if (SPMOD[m.id]) Object.assign(m.p, SPMOD[m.id]);
 function applyModel(c, id){
   const m = (MODELS[c.t] || []).find(x => x.id === id);
@@ -1446,7 +1456,7 @@ let RES = {comp:{}, wire:[], src:{}, nv:[], ok:true, nn:0, f:50};
 let byName = {};
 function nameMap(){
   const m = {};
-  for (const c of S.comps) if (c.n && (c.t==='coil'||c.t==='tmr'||c.t==='tank')) m[c.n] = c;
+  for (const c of S.comps) if (c.n && (c.t==='coil'||c.t==='tmr'||c.t==='tank'||c.t==='kmag')) m[c.n] = c;
   return m;
 }
 // ไดรเวอร์มอเตอร์: อินพุตลอจิก (เกณฑ์ + ฮิสเทอรีซิส) และดิวตี้ PWM ของขาไมโครคอนโทรลเลอร์ที่ต่อถึง (ค่าเฉลี่ย)
@@ -1483,7 +1493,12 @@ function mcuEdge(vm){ if (!S.comps.some(o => DIG[o.t] || EDGE_T.has(o.t))) retur
 function k3Cl(c){ return c.hf === 'open' ? false : c.hf === 'weld' ? true : contactClosed(c.ref); }
 const mpcbOn = c => c.on !== false && !c._trip && c.hf !== 'open';
 // คู่ขาที่ต่อถึงกันโดยตรงของบล็อกกำลัง (ใช้ใน union-find): คอนแทกเตอร์ที่ปิด, โอเวอร์โหลด, MPCB ที่ ON, ตัวนำปฐมภูมิของ CT
-function passPairs(o){ if ((o.t === 'k3' && k3Cl(o)) || o.t === 'ol' || (o.t === 'mpcb' && mpcbOn(o))) return [[0, 3], [1, 4], [2, 5]]; return o.t === 'ct' ? [[0, 1]] : null; }
+// kmag: สถานะหน้าสัมผัส (เชื่อมติด = ค้างดูด) · คู่ขา [a, b, ปิดอยู่ไหม] · คอยล์เป็น admittance ระหว่าง A1–A2
+const kmagCl = c => c.hf === 'weld' ? true : !!c._on;
+const kmagPairs = c => { const cl = kmagCl(c); return [[0, 3, cl], [1, 4, cl], [2, 5, cl], [8, 9, cl], [10, 11, !cl]]; };
+const kmagCoil = (c, ac) => c._burnt || c.hf === 'open' ? [GOFF, 0] : c.dc ? [c.S/(c.V*c.V), 0] : indLoad(c.V, c.S, 0.3, ac);
+function passPairs(o){ if (o.t === 'kmag') return kmagPairs(o).filter(p => p[2]);
+  if ((o.t === 'k3' && k3Cl(o)) || o.t === 'ol' || (o.t === 'mpcb' && mpcbOn(o))) return [[0, 3], [1, 4], [2, 5]]; return o.t === 'ct' ? [[0, 1]] : null; }
 // หม้อแปลงกระแส: อัตราส่วน, รีแอกแตนซ์แม่เหล็ก (เปิดวงจรทุติยภูมิ → แรงดัน Is·Xm หลายร้อย–พันโวลต์)
 const ctK = c => Math.max(1e-6, +c.ip || 100)/Math.max(1e-6, +c.is || 5);
 const ctXm = c => 2000/Math.max(0.1, +c.is || 5);
@@ -1499,7 +1514,7 @@ function wG(w){ return w.hf === 'open' ? GOFF : w.hf === 'hiR' ? 1/50 : GW; }
 function contactClosed(ref){
   const k = byName[ref];
   if (!k) return false;
-  return k.t === 'tmr' ? !!k._done : !!k._on;
+  return k.t === 'tmr' ? !!k._done : k.t === 'kmag' ? kmagCl(k) : !!k._on;
 }
 // admittance ของโหลดเหนี่ยวนำ: |Y| = S/V², มุม −acos(pf)
 // เครื่องกำเนิด: สั่งเดิน (run หรือ ATS สั่ง _dem) → ติดเครื่อง tc s → แรงดันขึ้น 1.5 s → จ่ายไฟ · เกินพิกัด 110% สะสม → ตัด
@@ -1941,6 +1956,7 @@ function solveAll(){
         } break;
         case 'k3': { const cl = k3Cl(c);
           for (let k = 0; k < 3; k++) Y(n[k], n[k+3], cl ? GW : GOFF, 0); } break;
+        case 'kmag': { const y = kmagCoil(c, ac); Y(n[6], n[7], y[0], y[1]); for (const [a, b, cl] of kmagPairs(c)) Y(n[a], n[b], cl ? GW : GOFF, 0); } break;
         case 'motor3': { const y3 = motY(c, c.V/SQ3, c.P*1000/(c.eff*c.pf)/3, c.pf, ac);
           if (c.conn === 'D') for (let k = 0; k < 3; k++) Y(n[k], n[(k + 1)%3], y3[0], y3[1]);
           else for (let k = 0; k < 3; k++) Y(n[k], c._star, y3[0], y3[1]); } break;
@@ -2184,6 +2200,8 @@ function solveAll(){
           for (let k = 0; k < 3; k++){ const i = vv(j+k), v = sub(R.pv[k], R.pv[3]); const p = pw(v, i);
             P -= p.P; Q -= p.Q; R.Iph.push(rms(i)); R.i.push(i); }
           R.P = P; R.Q = Q; RES.src[c.id] = {P, Q, I:Math.max(...R.Iph)}; } break;
+        case 'kmag': { const v = sub(R.pv[6], R.pv[7]), i = mulY(kmagCoil(c, false), kmagCoil(c, true), v), q = pw(v, i), cl = kmagCl(c);
+          R.v = v; R.i = i; R.Vr = rms(v); R.Ir = rms(i); R.P = q.P; R.Q = q.Q; R.Ip = [0,1,2].map(k => rms(sub(R.pv[k], R.pv[k+3]))*(cl ? GW : GOFF)); } break;
         case 'k3': R.Ip = [0,1,2].map(k => { const cl = k3Cl(c); return rms(sub(R.pv[k], R.pv[k+3])) * (cl ? GW : GOFF); }); break;
         case 'motor3': case 'motor6': {
           const m6 = c.t === 'motor6', Vw = m6 ? c.V : c.V/SQ3;
@@ -2343,7 +2361,7 @@ function solveAll(){
           else if (c._on && R.i.d > 2.5*c.Imax){ c._blown = true; c._on = false; ch = true; }
           break;
         case 'lamp': if (!c._blown && !c.hf && R.Vr > 1.4*c.V){ c._blown = true; ch = true; } break;
-        case 'coil': case 'tmr': if (!c._burnt && !c.hf && R.Vr > 1.5*c.V){ c._burnt = true; c._on = false; c._done = false; ch = true; } break;
+        case 'coil': case 'tmr': case 'kmag': if (!c._burnt && !c.hf && R.Vr > 1.5*c.V){ c._burnt = true; c._on = false; c._done = false; ch = true; } break;
         case 'tx420': {
           const on = c._on ? R.V >= 9 : R.V >= 10.5;
           if (on !== !!c._on){ c._on = on; ch = true; }
@@ -2842,9 +2860,10 @@ function discrete(dt){
       if (c.t === 'servo') c._tgt = servoTarget(c);
     }
     switch (c.t){
-      case 'coil': {
-        const on = !c._burnt && !c.hf && (c._on ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
+      case 'coil': case 'kmag': {
+        const on = !c._burnt && c.hf !== 'open' && !(c.hf && c.t === 'coil') && (c._on ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
         if (on !== !!c._on){ c._on = on; needSolve = true; }
+        if (c.t === 'kmag'){ const I = Math.max(...(r.Ip || [0])); c._ov = I > c.In*1.05 ? (c._ov || 0) + dt : 0; }
       } break;
       case 'tmr': {
         const en = !c._burnt && !c.hf && (c._en ? r.Vr >= 0.5*c.V : r.Vr >= 0.75*c.V);
@@ -4296,6 +4315,31 @@ const EX = {
     C('no', 10, 10, {ref:'K1'}); C('lamp', 13, 10, {n:'H1', V:230, P:5});
     W([8,6],[8,10],[9,10]); W([11,10],[12,10]); W([14,10],[16,10],[16,6]);
   }), {fac:facPreset('fan')})},
+  wiring: {nm:'เดินสายจริง: กลับทางหมุนมอเตอร์ 3 เฟส (อินเตอร์ล็อก)', real:true, f:() => build((C,W) => {
+    C('src3', 3, 1, {n:'การไฟฟ้า'});
+    C('mpcb', 3, 5, {n:'Q1', In:4, Ir:2.8});
+    W([2,2],[2,4]); W([3,2],[3,4]); W([4,2],[4,4]);
+    C('kmag', 3, 17, {n:'KM1', model:'mk9', In:9}); C('kmag', 11, 17, {n:'KM2', model:'mk9', In:9});
+    // ไฟหลัก: Q1 → KM1 และพ่วงไป KM2
+    W([2,6],[2,15]); W([3,6],[3,15]); W([4,6],[4,15]);
+    W([2,7],[10,7],[10,15]); W([3,8],[11,8],[11,15]); W([4,9],[12,9],[12,15]);
+    // มอเตอร์: KM2 สลับเฟส L1↔L3 = หมุนกลับทาง
+    C('motor3', 3, 27, {n:'M1'});
+    W([2,19],[2,26]); W([3,19],[3,26]); W([4,19],[4,26]);
+    W([10,19],[10,23],[4,23]); W([11,19],[11,24],[3,24]); W([12,19],[12,25],[2,25]);
+    // ควบคุม: L1 → F1 → STOP → FWD / REV (ค้างด้วย 13–14, อินเตอร์ล็อกด้วย 21–22)
+    C('mcb', 17, 7, {n:'F1', In:6}); W([10,7],[16,7]);
+    C('pbnc', 20, 7, {n:'STOP'}); W([18,7],[19,7]);
+    C('pb', 20, 11, {n:'FWD'}); C('pb', 20, 13, {n:'REV', col:'yellow'});
+    W([21,7],[22,7],[22,9],[17,9],[17,13]); W([17,11],[19,11]); W([17,13],[19,13]);
+    W([5,15],[5,10],[13,10],[13,15]); W([13,10],[17,10]);
+    W([21,11],[23,11],[23,12],[14,12],[14,15]); W([5,19],[5,20],[16,20],[16,12]);
+    W([14,19],[14,21],[0,21],[0,14],[1,14],[1,15]);
+    W([21,13],[24,13],[24,14],[6,14],[6,15]); W([13,19],[13,22],[24,22],[24,14]);
+    W([6,19],[7,19],[7,13],[9,13],[9,15]);
+    // นิวทรัลเข้าคอยล์ A2
+    W([5,2],[5,3],[-1,3],[-1,22],[1,22],[1,19]); W([1,22],[9,22],[9,19]);
+  })},
   plcpump: {nm:'PLC ควบคุมปั๊มน้ำ + HMI (มีฉาก 3D)', f:() => Object.assign(build((C,W) => {
     C('src1', 2, 1, {n:'การไฟฟ้า'});
     C('mcb', 2, 4, {r:1, n:'Q1', In:10});
@@ -6104,7 +6148,364 @@ function wireColor(i, w){
   return K.wire;
 }
 
+/* ---------- มุมมองอุปกรณ์จริง: วาดรูปอุปกรณ์เหมือนของจริงบนพิกัดเดิม (ขั้วอยู่ที่เดิม → ต่อสาย กดสวิตช์ และจำลองได้เหมือนผังสัญลักษณ์) ---------- */
+let REAL = (() => { try { return localStorage.getItem('circuit-lab-real') === '1'; } catch (e){ return false; } })();
+function setReal(on, keep){
+  REAL = !!on; if (!keep) try { localStorage.setItem('circuit-lab-real', REAL ? '1' : '0'); } catch (e){}
+  for (const [id, v] of [['bReal', REAL], ['bSym', !REAL]]){ const b = $('#' + id); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }
+}
+$('#vseg').onclick = e => { const b = e.target.closest('button'); if (b) setReal(b.id === 'bReal'); };
+setReal(REAL, true);
+// ปรับสี #rrggbb ให้สว่าง (k > 0) หรือเข้ม (k < 0)
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k)); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+function grad(x0, y0, x1, y1, ...st){ const g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(i/(st.length - 1), s)); return g; }
+function rbox(x, y, w, h, r, fill, edge){ rrect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); if (edge){ ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(); } }
+// กล่อง/ทรงกระบอกนูน แสงมาจากด้านบน
+function solid(x, y, w, h, r, base){ rbox(x, y, w, h, r, grad(x, y, x, y + h, shade(base, .28), base, shade(base, -.32)), shade(base, -.5)); }
+function shadow(x, y, w, h, r){ ctx.fillStyle = 'rgba(15,23,42,.16)'; rrect(x + 2, y + 3, w, h, r); ctx.fill(); }
+function ball(x, y, r, base){ const g = ctx.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r); g.addColorStop(0, shade(base, .55)); g.addColorStop(.55, base); g.addColorStop(1, shade(base, -.45));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); }
+function screw(x, y, r = 5){ ball(x, y, r, '#c9a54e'); ctx.strokeStyle = 'rgba(60,40,0,.75)'; ctx.lineWidth = 1.3; line(x - r*.55, y + r*.55, x + r*.55, y - r*.55); }
+function pilot(x, y, r, col, on){ if (on){ ctx.globalAlpha = .35; ctx.fillStyle = col; dot(x, y, r*2.3); ctx.globalAlpha = 1; } ball(x, y, r, on ? col : '#475569'); }
+function legs(x1, x2){ ctx.lineCap = 'butt'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5; line(x1, 0, x2, 0); ctx.strokeStyle = '#d7dce3'; ctx.lineWidth = 2; line(x1, 0, x2, 0); ctx.lineCap = 'round'; }
+function halo(x, y, r, a){ const g = ctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(253,224,71,${.85*a})`); g.addColorStop(1, 'rgba(253,224,71,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); }
+// แถบสีตัวต้านทาน 4 แถบ (หลักที่ 1, หลักที่ 2, ตัวคูณ, ความคลาดเคลื่อน ±5%)
+const RBAND = ['#111111','#7c4a21','#dc2626','#f97316','#facc15','#16a34a','#2563eb','#7c3aed','#9ca3af','#f8fafc'];
+function resBands(R){ if (!(R > 0)) return [RBAND[0]];
+  let e = Math.floor(Math.log10(R)) - 1, m = Math.round(R/10**e); if (m >= 100){ m = Math.round(m/10); e++; }
+  return [RBAND[Math.floor(m/10)], RBAND[m % 10], e === -1 ? '#c9a227' : e === -2 ? '#c0c4cc' : RBAND[Math.max(0, Math.min(9, e))], '#c9a227']; }
+const PBCOL = {green:'#16a34a', red:'#dc2626', yellow:'#eab308', blue:'#2563eb', black:'#334155', white:'#e2e8f0'};
+
+function drawTwoReal(c, ghost){
+  const L = (c.L||1)*G, R = (!ghost && RES.comp[c.id]) || {}, cx = c.x*G, cy = c.y*G, ang = c._ang || 0;
+  const tz = txtZ; txtZ = 1;   // ตัวหนังสือบนตัวอุปกรณ์ย่อ/ขยายตามตัวถัง (ไม่ขยายอัตโนมัติ จะได้ไม่ล้น)
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(((c.r||0)&3)*Math.PI/2); ctx.lineCap = 'round';
+  switch (c.t){
+    case 'res': { legs(-L, L);
+      if ((+c.Pr || 0) >= 5){ shadow(-24, -10, 48, 20, 3); solid(-24, -10, 48, 20, 3, '#e7e2d3'); break; }
+      shadow(-21, -9, 42, 18, 8); solid(-21, -9, 13, 18, 7, '#d8b98a'); solid(8, -9, 13, 18, 7, '#d8b98a'); solid(-13, -7, 26, 14, 1, '#d8b98a');
+      resBands(+c.R).forEach((col, k) => { ctx.fillStyle = col; const x = [-16, -9, -2, 13][k]; ctx.fillRect(x, k === 0 || k === 3 ? -8.5 : -6.5, 4, k === 0 || k === 3 ? 17 : 13); });
+      if (c._blown){ ctx.fillStyle = 'rgba(20,10,0,.65)'; dot(0, 0, 9); } } break;
+    case 'cap': { legs(-L, L);
+      if ((+c.C || 0) >= 1){ shadow(-17, -15, 34, 30, 7); solid(-17, -15, 34, 30, 7, c._blown ? '#1f2937' : '#1e3a8a');
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(7, -14.5, 8, 29); ctx.fillStyle = '#1e3a8a'; for (const y of [-9, 0, 9]) ctx.fillRect(9, y - 1, 4, 2); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-14, -12, 18, 4); }
+      else { shadow(-12, -13, 24, 26, 12); ball(0, 0, 14, '#d97706'); }
+    } break;
+    case 'ind': legs(-L, L); solid(-22, -6, 44, 12, 3, '#475569');
+      for (let k = 0; k < 8; k++){ ctx.strokeStyle = '#7c3a12'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.ellipse(-17.5 + k*5, 0, 3, 11, .25, 0, Math.PI*2); ctx.stroke(); ctx.strokeStyle = '#e8975a'; ctx.lineWidth = 1.6; ctx.stroke(); } break;
+    case 'lamp': { legs(-L, L);
+      const fr = c._blown ? 0 : Math.min(1, Math.max(0, (R.P||0)/c.P)); if (fr > .02) halo(0, -3, 26 + 18*fr, Math.min(1, .3 + fr));
+      shadow(-16, -19, 32, 36, 14); solid(-10, 7, 20, 12, 3, '#b08d3e'); ctx.strokeStyle = 'rgba(60,45,10,.6)'; ctx.lineWidth = 1; for (const y of [11, 15]) line(-10, y, 10, y - 1);
+      const g = ctx.createRadialGradient(-5, -9, 2, 0, -3, 16); g.addColorStop(0, fr > .02 ? '#fffbeb' : 'rgba(255,255,255,.95)'); g.addColorStop(1, fr > .02 ? '#facc15' : 'rgba(186,208,232,.7)');
+      ctx.fillStyle = g; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; circ(0, -3, 15, true);
+      ctx.strokeStyle = c._blown ? '#111827' : fr > .02 ? '#c2410c' : '#64748b'; ctx.lineWidth = 1.4;
+      if (c._blown){ line(-5, 8, -5, 0); line(5, 8, 5, -1); line(-5, 0, -2, -5); ctx.fillStyle = 'rgba(17,24,39,.4)'; dot(2, -7, 6); }
+      else { line(-5, 8, -5, -3); line(5, 8, 5, -3); ctx.beginPath(); ctx.moveTo(-5, -3); for (let k = 1; k <= 6; k++) ctx.lineTo(-5 + k*10/6, -3 + (k % 2 ? -4 : 0)); ctx.stroke(); }
+    } break;
+    case 'led': { legs(-L, L); const col = LEDC[c.col] || LEDC.red, on = c._on && !c._blown;
+      if (on){ ctx.globalAlpha = .4; ctx.fillStyle = col; dot(0, 0, 25); ctx.globalAlpha = 1; }
+      shadow(-13, -13, 26, 26, 13); ctx.fillStyle = shade(col, on ? -.1 : -.45); ctx.beginPath(); ctx.arc(0, 0, 14, .62, Math.PI*2 - .62); ctx.closePath(); ctx.fill();
+      ball(0, 0, 11, c._blown ? '#374151' : on ? col : mixCol(col, '#94a3b8', .45));
+      if (on){ ctx.fillStyle = 'rgba(255,255,255,.75)'; dot(-3, -4, 3.5); } } break;
+    case 'diode': case 'zener': case 'diac': { legs(-L, L); const base = c.t === 'diode' ? '#1f2937' : c.t === 'zener' ? '#c2410c' : '#1d4ed8';
+      shadow(-13, -8, 26, 16, 4); solid(-13, -8, 26, 16, 4, base);
+      if (c.t !== 'diac'){ ctx.fillStyle = c.t === 'diode' ? '#d1d5db' : '#111827'; ctx.fillRect(6, -8, 4, 16); }
+    } break;
+    case 'sw': { legs(-L, L); shadow(-19, -13, 38, 26, 4); solid(-19, -13, 38, 26, 4, '#334155'); screw(-13, 0, 3); screw(13, 0, 3);
+      ball(0, 0, 9, '#aeb6c2'); const tx = c.on ? 13 : -13;
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 7; line(0, 0, tx, -13); ctx.strokeStyle = '#e5e9f0'; ctx.lineWidth = 3.5; line(0, 0, tx, -13); ball(tx, -13, 5, '#cbd5e1');
+      pilot(c.on ? -8 : 8, 8, 2.5, '#22c55e', c.on); } break;
+    case 'pb': case 'pbnc': { legs(-L, L); ctx.rotate(-((c.r||0)&3)*Math.PI/2);
+      const col = PBCOL[c.col] || (c.t === 'pbnc' ? '#dc2626' : '#16a34a'), d = c._pr ? 5 : 0;
+      shadow(-20, -10, 40, 31, 4); solid(-13, -20, 26, 11, 2, '#cbd5e1'); ctx.fillStyle = shade(PBCOL.black, -.2); ctx.fillRect(-4, -26 + d, 8, 8);
+      solid(-17, -34 + d, 34, 14 - d*.6, 7, col.startsWith('#') ? col : '#64748b'); solid(-20, -10, 40, 31, 4, '#1f2937');
+      screw(-13, 0, 4); screw(13, 0, 4); text(c.t === 'pbnc' ? 'NC' : 'NO', 0, 12, 9.5, '#e2e8f0', 'center', '700', true); } break;
+    case 'estop': { legs(-L, L); shadow(-20, -19, 40, 38, 6); solid(-20, -19, 40, 38, 6, '#facc15'); ball(0, 0, 16, c.act ? '#7f1d1d' : '#991b1b'); ball(0, c.act ? 0 : -2, c.act ? 11 : 13.5, '#dc2626');
+      ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, c.act ? 0 : -2, 7, .4, 2.4); ctx.stroke(); } break;
+    case 'limit': { legs(-L, L); shadow(-17, -8, 34, 24, 4); solid(-17, -8, 34, 24, 4, '#1f2937'); ctx.fillStyle = '#9ca3af'; ctx.fillRect(-13, -12, 8, 6);
+      const ry = c.act ? -10 : -20; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; line(-9, -11, 10, ry); ball(11, ry - 1, 5, '#64748b'); pilot(9, 7, 2.5, '#22c55e', (c.mode === 'NC') !== !!c.act); } break;
+    case 'mcb': { legs(-L, L); shadow(-31, -19, 62, 38, 3); solid(-31, -19, 62, 38, 3, '#eceef2');
+      ctx.fillStyle = '#d3d8df'; ctx.fillRect(-31, -19, 12, 38); ctx.fillRect(19, -19, 12, 38); rbox(-13, -12, 26, 24, 2, '#c3c9d2');
+      solid(c.on ? -12 : 1, -10.5, 11, 21, 3, c._trip ? '#dc2626' : '#2563eb'); ctx.fillStyle = c.on ? '#dc2626' : '#16a34a'; ctx.fillRect(14, -4, 4, 8); screw(-25, 0, 4); screw(25, 0, 4); } break;
+    case 'fuse': { legs(-L, L); shadow(-31, -18, 62, 36, 3); solid(-31, -18, 62, 36, 3, '#eef0f3'); ctx.fillStyle = '#d3d8df'; ctx.fillRect(-31, -18, 11, 36); ctx.fillRect(20, -18, 11, 36);
+      rbox(-18, -12, 36, 24, 3, '#cbd5e1', '#94a3b8'); rbox(-13, -6, 26, 12, 3, 'rgba(186,230,253,.75)', '#64748b');
+      ctx.strokeStyle = c._blown ? '#1f2937' : '#475569'; ctx.lineWidth = 1.3; if (c._blown){ line(-10, 0, -4, 0); line(4, 0, 10, 0); ctx.fillStyle = 'rgba(17,24,39,.6)'; dot(0, 0, 5); } else { line(-10, 0, -4, -3); line(-4, -3, 4, 3); line(4, 3, 10, 0); }
+      screw(-25.5, 0, 4); screw(25.5, 0, 4); } break;
+    case 'coil': { legs(-L, L); const on = !!c._on; shadow(-19, -18, 38, 36, 4); solid(-19, -18, 38, 36, 4, c._burnt ? '#3f1d1d' : '#1e293b'); rbox(-13, -12, 26, 24, 2, '#0f172a');
+      solid(-9, -10, 18, 20, 2, c._burnt ? '#57534e' : '#b45309'); ctx.strokeStyle = 'rgba(255,220,170,.55)'; ctx.lineWidth = 1; for (let k = -7; k <= 7; k += 3.5) line(k, -10, k, 10);
+      pilot(14, -13, 3, '#f97316', on); } break;
+    case 'tmr': { legs(-L, L); shadow(-20, -18, 40, 36, 4); solid(-20, -18, 40, 36, 4, '#e5e7eb'); ball(0, -2, 11, '#f97316');
+      const a = -2.4 + Math.min(1, (+c.td || 0)/30)*4.8; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.2; line(0, -2, Math.sin(a)*9, -2 - Math.cos(a)*9);
+      const f = Math.min(1, (c._t||0)/Math.max(c.td, 1e-3)); ctx.fillStyle = '#94a3b8'; ctx.fillRect(-15, 11, 30, 4); ctx.fillStyle = c._done ? '#16a34a' : '#eab308'; ctx.fillRect(-15, 11, 30*f, 4);
+      pilot(-14, -12, 2.5, '#22c55e', !!(c._on || c._en)); pilot(14, -12, 2.5, '#f97316', !!c._done); } break;
+    case 'no': case 'nc': case 'float': {
+      const cl = c.t === 'float' ? !!c._on : (contactClosed(c.ref) !== (c.t === 'nc')); legs(-L, L);
+      if (c.t === 'float'){ ctx.strokeStyle = '#111827'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-L + 10, 0); ctx.quadraticCurveTo(-8, 14, 2, cl ? -8 : 8); ctx.stroke();
+        ctx.save(); ctx.translate(8, cl ? -8 : 8); ctx.rotate(cl ? -.6 : .6); shadow(-13, -9, 26, 18, 9); solid(-13, -9, 26, 18, 9, '#f97316'); ctx.restore(); break; }
+      shadow(-18, -15, 36, 30, 4); solid(-18, -15, 36, 30, 4, '#334155'); rbox(-13, -10, 26, 20, 2, '#cbd5e1');
+      ctx.strokeStyle = '#8a6d1d'; ctx.lineWidth = 3.5; line(-13, 2, -5, 2); line(13, 2, 5, 2); ctx.strokeStyle = cl ? '#16a34a' : '#b45309'; ctx.lineWidth = 3; line(-5, 2, cl ? 5 : 3, cl ? 2 : -6);
+      pilot(12, -10, 2.6, '#22c55e', cl); } break;
+    case 'motor1': { legs(-L, L); shadow(-21, -18, 40, 36, 6); ctx.fillStyle = '#334155'; ctx.fillRect(-16, 14, 32, 7); solid(-20, -17, 32, 34, 6, '#2f6fb3');
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2; for (let y = -11; y <= 11; y += 5.5) line(-13, y, 7, y); solid(10, -13, 7, 26, 3, '#94a3b8');
+      ball(21, 0, 8, '#cbd5e1'); ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) line(21, 0, 21 + Math.cos(ang + k*2.094)*7, Math.sin(ang + k*2.094)*7); pilot(-15, -13, 2.5, '#22c55e', !!c._run); } break;
+    case 'pump': { legs(-L, L); shadow(-18, -18, 36, 36, 16); solid(10, -18, 10, 16, 2, '#1d4ed8'); ball(0, 0, 18, '#2563eb'); ctx.fillStyle = '#0f172a'; dot(0, 0, 11);
+      ctx.strokeStyle = c._run ? '#7dd3fc' : '#64748b'; ctx.lineWidth = 3; for (let k = 0; k < 4; k++){ const a = ang + k*Math.PI/2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a + .5)*7, Math.sin(a + .5)*7, Math.cos(a)*10, Math.sin(a)*10); ctx.stroke(); }
+      ball(0, 0, 3, '#cbd5e1'); } break;
+    case 'dcm': { legs(-L, L); shadow(-17, -14, 30, 28, 6); solid(-17, -14, 30, 28, 6, '#b9c0cb'); ctx.fillStyle = '#475569'; ctx.fillRect(-17, -14, 5, 28); solid(13, -4, 6, 8, 1, '#c9a54e');
+      ctx.save(); ctx.translate(20, 0); ctx.rotate(ang); for (let k = 0; k < 3; k++){ ctx.rotate(Math.PI*2/3); ctx.fillStyle = 'rgba(220,38,38,.9)'; ctx.beginPath(); ctx.ellipse(0, -8, 3.5, 8, 0, 0, Math.PI*2); ctx.fill(); } ball(0, 0, 3.5, '#e2e8f0'); ctx.restore(); } break;
+    case 'fluo': { legs(-L, L); const g = c._glow || 0; if (g > .05) halo(0, 0, 40, .7*g);
+      shadow(-28, -8, 56, 16, 7); rbox(-25, -8, 50, 16, 7, g > .05 ? '#fefce8' : grad(0, -8, 0, 8, '#ffffff', '#cbd5e1'), '#94a3b8'); solid(-31, -9, 8, 18, 2, '#aeb6c2'); solid(23, -9, 8, 18, 2, '#aeb6c2'); } break;
+    case 'am': case 'vm': { legs(-L, L); shadow(-21, -20, 42, 40, 5); solid(-21, -20, 42, 40, 5, '#1f2937'); rbox(-17, -16, 34, 27, 2, '#fdfcf7', '#94a3b8');
+      const v = c.t === 'am' ? (R.Ir || 0)*(+c.k || 1) : (R.Vr || 0), m = Math.max(v*1.25, 1e-3), e = 10**Math.floor(Math.log10(m)), fs = [1, 2, 5, 10].map(k => k*e).find(k => k >= m), f = Math.min(1, v/fs);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 8, 19, -2.35, -.8); ctx.stroke(); for (let k = 0; k <= 5; k++){ const a = -2.35 + k*.31; line(Math.cos(a)*17, 8 + Math.sin(a)*17, Math.cos(a)*19.5, 8 + Math.sin(a)*19.5); }
+      const a = -2.35 + f*1.55; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.6; line(0, 8, Math.cos(a)*18, 8 + Math.sin(a)*18); ctx.fillStyle = '#111827'; dot(0, 8, 2.5);
+      screw(0, 15.5, 3); } break;
+    case 'bat': { const V = +c.V || 0; legs(-L, L);
+      if (V >= 10 || +c.Ah > 0){ shadow(-24, -17, 48, 34, 4); solid(-24, -17, 48, 34, 4, +c.Ah > 0 ? '#166534' : '#1f2937'); solid(-21, -22, 8, 6, 1, '#dc2626'); solid(13, -22, 8, 6, 1, '#475569');
+        if (+c.Ah > 0){ ctx.fillStyle = '#052e16'; ctx.fillRect(-15, 7, 30, 6); ctx.fillStyle = '#4ade80'; ctx.fillRect(-15, 7, 30*Math.max(0, Math.min(100, +c.soc || 0))/100, 6); } }
+      else if (V >= 6){ shadow(-20, -16, 40, 32, 3); solid(-20, -16, 40, 32, 3, '#111827'); ctx.fillStyle = '#d97706'; ctx.fillRect(-20, -16, 14, 32); solid(-25, -9, 6, 7, 2, '#cbd5e1'); solid(-25, 3, 6, 7, 3, '#94a3b8'); }
+      else { shadow(-23, -12, 46, 24, 5); solid(-27, -5, 5, 10, 1, '#cbd5e1'); solid(-23, -12, 46, 24, 5, '#1f2937'); ctx.fillStyle = '#d97706'; ctx.fillRect(-23, -12, 15, 24); solid(20, -12, 4, 24, 1, '#aeb6c2'); }
+    } break;
+    case 'acs': legs(-L, L); shadow(-20, -19, 40, 38, 5); solid(-20, -19, 40, 38, 5, '#cbd5e1'); rbox(-15, -15, 30, 17, 2, '#0f172a');
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.8; ctx.beginPath(); for (let k = 0; k <= 24; k++){ const x = -12 + k, y = -6.5 - 6*Math.sin(k/24*Math.PI*2); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ball(0, 10, 6, '#334155'); break;
+    case 'buzzer': { legs(-L, L); shadow(-16, -16, 32, 32, 16); ball(0, 0, 17, '#1f2937'); ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI*2); ctx.stroke(); ctx.fillStyle = '#020617'; dot(0, 0, 4.5);
+      if (c._snd){ ctx.strokeStyle = K.accent; ctx.lineWidth = 2; const t = performance.now()/120; for (let k = 1; k <= 3; k++){ ctx.globalAlpha = (Math.sin(t - k) + 1)/2; ctx.beginPath(); ctx.arc(0, 0, 17 + k*5, -2.3, -.85); ctx.stroke(); } ctx.globalAlpha = 1; } } break;
+    case 'ldr': legs(-L, L); shadow(-15, -15, 30, 30, 15); ball(0, 0, 15, '#e7c9a0'); ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -8);
+      for (let k = 0; k < 5; k++){ const y = -8 + k*4; ctx.lineTo(k % 2 ? -8 : 8, y); ctx.lineTo(k % 2 ? -8 : 8, y + 4); } ctx.stroke(); break;
+    case 'ntc': legs(-L, L); shadow(-11, -13, 22, 26, 11); ball(0, 0, 13, '#14532d'); ctx.fillStyle = 'rgba(255,255,255,.25)'; dot(-4, -5, 3); break;
+    case 'presw': case 'flowsw': case 'tstat': { legs(-L, L);
+      if (c.t === 'tstat'){ shadow(-17, -17, 34, 34, 17); ball(0, 0, 17, '#aeb6c2'); ball(0, 0, 9, '#d9b46c'); }
+      else { solid(-7, 8, 14, 12, 1, '#c9a54e'); shadow(-18, -16, 36, 28, 5); solid(-18, -16, 36, 28, 5, c.t === 'presw' ? '#64748b' : '#1d4ed8'); ball(0, -2, 9, '#f1f5f9'); ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.6;
+        if (c.t === 'presw'){ const a = -2.3 + Math.max(0, Math.min(1, (+c.pv || 0)/Math.max(1e-6, (+c.sp || 1)*1.5)))*4.6; line(0, -2, Math.sin(a)*7, -2 - Math.cos(a)*7); }
+        else { line(-6, -2, 6, -2); line(6, -2, 2, -5); line(6, -2, 2, 1); } }
+      pilot(13, -13, 2.6, '#22c55e', !!c._st); } break;
+    case 'human': { const hot = (R.Ir || 0) > .01, skin = hot ? '#f87171' : '#f2c29b'; legs(-L, -20); legs(18, L);
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 10; line(-8, 0, 7, 0); ctx.strokeStyle = skin; ctx.lineWidth = 4.5; line(-5, 0, -9, -12); line(-5, 0, -9, 12); ctx.strokeStyle = '#334155'; ctx.lineWidth = 5.5; line(8, 0, 19, -7); line(8, 0, 19, 7); ball(-17, 0, 7.5, hot ? '#ef4444' : '#f2c29b'); } break;
+    case 'cable': { const rr = Math.min(12, 4 + Math.sqrt(Math.max(1, +c.A || 1))); ctx.strokeStyle = c.mat === 'Al' ? '#cbd5e1' : '#c2703d'; ctx.lineWidth = 4; line(-L, 0, L, 0);
+      shadow(-27, -rr, 54, rr*2, rr); solid(-27, -rr, 54, rr*2, rr, '#374151'); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-20, -rr + 2, 40, 2); } break;
+    case 'nl1': legs(-L, L); shadow(-21, -15, 42, 30, 5); solid(-21, -15, 42, 30, 5, c.kind === 'led' ? '#e5e7eb' : '#1f2937'); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; for (let x = -12; x <= 6; x += 4) line(x, -8, x, 8); pilot(14, 0, 3, '#22c55e', (R.Ir || 0) > 1e-4); break;
+    default: legs(-L, L); shadow(-18, -13, 36, 26, 4); solid(-18, -13, 36, 26, 4, '#64748b');
+  }
+  ctx.restore();
+  if (c.t === 'am' || c.t === 'vm') text(c.t === 'am' ? 'A' : 'V', cx, cy + 3, 10, '#111827', 'center', '700', true);
+  if (c.t === 'mcb' || c.t === 'fuse'){ const v = ((c.r||0)&1) === 1, tx = c.t === 'mcb' ? (c.curve || 'C') + c.In : c.In + 'A';
+    text(tx, cx + (v ? -12 : 0), cy - (v ? 0 : 15.5), 7.5, '#111827', 'center', '700', true); }
+  if (c.t === 'bat'){ const p = pinsOf(c)[0], mx = cx + (p[0]*G - cx)*.34, my = cy + (p[1]*G - cy)*.34; text('+', mx, my, 13, '#fecaca', 'center', '700'); }
+  if (c.t === 'motor1') text('M', cx - (((c.r||0)&3) === 0 ? 4 : ((c.r||0)&3) === 2 ? -4 : 0), cy - (((c.r||0)&3) === 1 ? 4 : ((c.r||0)&3) === 3 ? -4 : 0), 12, '#f8fafc', 'center', '700', true);
+  txtZ = tz;
+}
+function mixCol(a, b, k){ const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v)*k).toString(16).padStart(2, '0')).join(''); }
+
+/* ---- อุปกรณ์แบบกล่อง ---- */
+// สีตัวถัง: บอร์ดวงจร (PCB) · กล่อง/ตู้ · โมดูลราง DIN — ที่ไม่อยู่ในรายการใช้โมดูลราง DIN สีเทาอ่อน
+const RPCB = {rs485:'#1d4ed8', rs232:'#0f766e', lora:'#1e3a8a', sr04:'#1d4ed8', pir:'#166534', dht:'#e2e8f0', soil:'#1f2937', bmp280:'#6d28d9', mpu6050:'#1d4ed8', max6675:'#b91c1c',
+  l298:'#991b1b', uln2003:'#166534', dcdc:'#1e40af', lcd:'#166534', seg7:'#14532d', rgb:'#111827'};
+const RCASE = {vfd:'#cbd5e1', hyb:'#e5e7eb', pvinv:'#e5e7eb', fgen:'#d6d3d1', scope:'#334155', term:'#d6d3d1', wifiap:'#f1f5f9', mqtt:'#334155', gen:'#fde047', lineapp:'#1f2937', hmi:'#475569', nl3:'#cbd5e1', appl:'#f8fafc', pv:'#cbd5e1', tank:'#94a3b8',
+  servo:'#e2e8f0', step5:'#cbd5e1', step4:'#cbd5e1', prox:'#cbd5e1', photo:'#cbd5e1', capx:'#cbd5e1', magsw:'#cbd5e1', ultra:'#cbd5e1', curtain:'#cbd5e1', gasdet:'#cbd5e1', tx420:'#d9c48f'};
+const RDARK = new Set(['rs485','rs232','lora','sr04','pir','soil','bmp280','mpu6050','max6675','l298','uln2003','dcdc','lcd','seg7','rgb','scope','mqtt','lineapp','hmi']);
+const RDIP = new Set(['gate','dff','opamp','ne555','opto','cd4017','hc595','cnt4','cd4511']);
+const PAL_DARK = {text:'#f8fafc', muted:'#d5dde8', comp:'#e2e8f0', compfill:'#27303f', panel2:'#3b4558', accent:'#93c5fd', ok:'#4ade80', warn:'#fbbf24', bad:'#f87171', ladoff:'#475569'};
+const PAL_LIGHT = {text:'#111827', muted:'#475569', comp:'#1f2937', compfill:'#ffffff', panel2:'#e2e8f0', accent:'#1d4ed8', ok:'#15803d', warn:'#b45309', bad:'#dc2626', ladoff:'#94a3b8'};
+
+function drawBlockReal(c, ghost){
+  const keep = Object.assign({}, K);
+  try { realBlock(c, ghost, keep); } finally { Object.assign(K, keep); }
+}
+function realBlock(c, ghost, board){
+  const t = T[c.t], b = t.box, X = c.x*G, Y = c.y*G, R = (!ghost && RES.comp[c.id]) || {};
+  ctx.lineCap = 'round';
+  if (MCU[c.t]){ realMcu(c); return; }
+  if (c.t === 'lbl'){ drawBlock(c, ghost, true); return; }
+  const bx = X + b[0]*G, by = Y + b[1]*G, bw = (b[2]-b[0])*G, bh = (b[3]-b[1])*G, pins = pinsOf(c), md = modelOf(c);
+  if (c.t === 'gnd'){ solid(X - 8, Y, 16, 10, 2, '#16a34a'); ctx.fillStyle = '#facc15'; for (let k = 0; k < 3; k++) ctx.fillRect(X - 6 + k*5, Y, 2.5, 10); solid(X - 3, Y + 9, 6, 13, 1, '#c2703d'); return; }
+  if (c.t === 'erod'){ ctx.fillStyle = '#92714e'; rrect(X - 18, Y + 16, 36, 18, 3); ctx.fill(); solid(X - 3.5, Y, 7, 32, 2, '#c2703d'); solid(X - 7, Y + 5, 14, 7, 2, '#c9a54e');
+    text((c.n ? c.n + ' ' : '') + fmt(+c.R || 0, 'Ω'), X + 16, Y + 4, 10, board.text, 'left', '600', true); if ((R.I || 0) > 1e-3) text('↓ ' + fmt(R.I, 'A'), X + 16, Y + 18, 9, R.I > .5 ? board.bad : board.muted, 'left', '600', true); return; }
+  const name = () => { const nm = c.t === 'k3' ? c.ref : c.n; if (nm) text(nm + (md && md.sh ? ' · ' + md.sh : ''), bx, by - 9, 11, board.text, 'left', '600'); };
+  const pinText = (col, dy = 12) => { if (t.nolab) return; for (const p of pins) if (p[2]) text(p[2], p[0]*G, p[1]*G + (Math.abs(p[1] - (c.y + b[1])) < .01 ? dy : -dy), 8.5, col, 'center', '700', true); };
+  if (REALB[c.t]){ const tz = txtZ; txtZ = 1; const own = REALB[c.t](c, {X, Y, R, bx, by, bw, bh, pins, md, pinText, board, tz}); txtZ = tz; if (own !== true) name(); return; }
+  if (RDIP.has(c.t)){ breakout(c, {X, Y, bx, by, bw, bh, pins}); }
+  else if (RPCB[c.t]){ const base = RPCB[c.t]; shadow(bx, by, bw, bh, 7); rbox(bx, by, bw, bh, 7, grad(bx, by, bx + bw, by + bh, shade(base, .1), base, shade(base, -.2)), shade(base, -.45));
+    for (const [hx, hy] of [[bx + 7, by + 7], [bx + bw - 7, by + 7], [bx + 7, by + bh - 7], [bx + bw - 7, by + bh - 7]]){ if (pins.some(p => Math.hypot(p[0]*G - hx, p[1]*G - hy) < 16)) continue; ctx.fillStyle = '#c9a54e'; dot(hx, hy, 4); ctx.fillStyle = board.board; dot(hx, hy, 2); }
+    header(pins, c, b); }
+  else if (RCASE[c.t]){ const base = RCASE[c.t]; shadow(bx, by, bw, bh, 9); solid(bx, by, bw, bh, 9, base); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; rrect(bx + 2.5, by + 2.5, bw - 5, bh - 5, 7); ctx.stroke(); terminals(c, b); }
+  else dinBody(c, b, bx, by, bw, bh, '#e5e7eb');
+  const dark = RDARK.has(c.t) || RDIP.has(c.t);
+  Object.assign(K, dark ? PAL_DARK : PAL_LIGHT);
+  if (!RDIP.has(c.t)) pinText(K.muted);
+  drawBlock(c, ghost, true);          // เนื้อหาเดิม (จอ ไฟสถานะ ค่าสด) บนตัวถังใหม่
+  Object.assign(K, board);
+  name();
+}
+// แถบขั้วต่อสีเข้มด้านที่มีขา (โมดูลราง DIN / กล่อง)
+function terminals(c, b){
+  const rows = {};
+  for (const p of pinsOf(c)){ const k = p[1] - c.y; (rows[k] = rows[k] || []).push(p[0]); }
+  for (const [k, xs] of Object.entries(rows)){ if (+k !== b[1] && +k !== b[3]) continue; const y = (c.y + +k)*G, a = Math.min(...xs)*G - 12, z = Math.max(...xs)*G + 12, top = +k === b[1];
+    solid(a, top ? y - 4 : y - 7, z - a, 11, 3, '#334155'); }
+}
+function header(pins, c, b){ for (const p of pins){ const x = p[0]*G, y = p[1]*G; rbox(x - 9, y - 7, 18, 14, 2, '#111827'); } }
+function dinBody(c, b, bx, by, bw, bh, base){
+  solid(bx - 8, by + bh/2 - 10, bw + 16, 20, 2, '#aab2bd'); ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let x = bx - 4; x < bx + bw + 4; x += 14){ if (x > bx - 2 && x < bx + bw - 6) continue; ctx.fillRect(x, by + bh/2 - 3, 6, 6); }
+  shadow(bx, by, bw, bh, 6); solid(bx, by, bw, bh, 6, base);
+  ctx.fillStyle = 'rgba(0,0,0,.07)'; ctx.fillRect(bx + 1, by + 14, bw - 2, 3); ctx.fillRect(bx + 1, by + bh - 17, bw - 2, 3);
+  terminals(c, b);
+}
+// ไอซี: บอร์ดแยกขา (breakout) + ตัวถัง DIP + ลายทองแดงจากขาไอซีไปยังขั้ว
+function breakout(c, g){
+  const {X, Y, bx, by, bw, bh, pins} = g; shadow(bx, by, bw, bh, 7); rbox(bx, by, bw, bh, 7, grad(bx, by, bx + bw, by + bh, '#1c7a45', '#14603a', '#0e4a2c'), '#0a3520');
+  ctx.strokeStyle = 'rgba(214,178,90,.55)'; ctx.lineWidth = 2.5; const my = (by + bh/2);
+  for (const p of pins){ const x = p[0]*G, y = p[1]*G, tx = Math.max(bx + 20, Math.min(bx + bw - 20, x)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + (my - y)*.35); ctx.lineTo(tx, my); ctx.stroke(); }
+  for (const p of pins) rbox(p[0]*G - 9, p[1]*G - 8, 18, 16, 3, '#111827');
+}
+// บอร์ดไมโครคอนโทรลเลอร์: ลายบอร์ด คอนเนกเตอร์ USB ชิป คริสตัล แถบขา
+function realMcu(c){
+  const B = MCU[c.t], b = B.box, X = c.x*G, Y = c.y*G, vm = c._vm, bx = X + b[0]*G, by = Y + b[1]*G, bw = (b[2] - b[0])*G, bh = (b[3] - b[1])*G;
+  shadow(bx, by, bw, bh, 9); rbox(bx, by, bw, bh, 9, grad(bx, by, bx + bw, by + bh, shade(B.col, .12), B.col, shade(B.col, -.22)), shade(B.col, -.5));
+  solid(bx - 12, Y - 20, 36, 30, 2, '#aeb6c2'); ctx.fillStyle = '#334155'; ctx.fillRect(bx - 8, Y - 13, 12, 16);
+  for (const side of [-1, 1]){ const xs = B.pins.filter(p => p[1]*side > 0).map(p => (c.x + p[0])*G); if (xs.length) rbox(Math.min(...xs) - 11, Y + side*2*G - 9, Math.max(...xs) - Math.min(...xs) + 22, 18, 2, '#111827'); }
+  B.pins.forEach((pn, k) => {
+    const px = (c.x + pn[0])*G, py = (c.y + pn[1])*G, r = B.role[k], st = vm && vm.pins[r];
+    screw(px, py, 4.5);
+    if (st && st.mode === 1 && (st.pwm != null ? st.pwm > 0 : st.v)) pilot(px, py + (pn[1] < 0 ? 26 : -26), 2.4, '#fbbf24', true);
+    text(pn[2], px, py + (pn[1] < 0 ? 15 : -15), 8.5, '#f8fafc', 'center', '700', true);
+  });
+  for (let k = -5; k <= 5; k++){ ctx.fillStyle = '#cbd5e1'; ctx.fillRect(X + k*6 - 1.5, Y - 22, 3, 5); ctx.fillRect(X + k*6 - 1.5, Y + 17, 3, 5); }
+  solid(X - 36, Y - 18, 72, 36, 3, '#171a21'); ctx.fillStyle = 'rgba(255,255,255,.35)'; dot(X - 29, Y - 11, 2.5); text(B.chip, X, Y, 8.5, '#d5dde8', 'center', '600', true);
+  rbox(X - 66, Y - 8, 20, 16, 8, grad(0, Y - 8, 0, Y + 8, '#f1f5f9', '#94a3b8'), '#64748b'); for (const [dx, dy] of [[52, -12], [66, -12]]){ ball(X + dx, Y + dy, 6, '#1f2937'); ball(X + dx, Y + dy, 3, '#cbd5e1'); }
+  const st = !vm ? 'พร้อม' : vm.err ? 'ERROR' : 'RUN ' + (vm.ms/1000).toFixed(1) + ' s';
+  text(B.nm, bx + bw - 12, Y + 9, 10, '#f8fafc', 'right', '700'); text(st, bx + 30, Y + 9, 9.5, vm && vm.err ? '#fca5a5' : '#86efac', 'left', '600', true);
+  const led = vm && vm.pins[B.led], on = led && led.mode === 1 && (led.pwm != null ? led.pwm > 0 : led.v);
+  pilot(X + 90 < bx + bw ? X + 90 : bx + bw - 16, Y - 10, 4, '#fb923c', !!on); text('L', (X + 90 < bx + bw ? X + 90 : bx + bw - 16) - 10, Y - 10, 8, '#e2e8f0', 'center', '600', true);
+  if (c.n) text(c.n, bx, by - 9, 11, K.text, 'left', '600');
+}
+// แกนเหล็ก/ขดลวด/ใบพัด ใช้ร่วมกัน
+function winding(x, y, w, h){ solid(x, y, w, h, 3, '#b45309'); ctx.strokeStyle = 'rgba(255,221,170,.55)'; ctx.lineWidth = 1; for (let k = x + 3; k < x + w - 1; k += 3.5) line(k, y + 1.5, k, y + h - 1.5); }
+function bigMotor(c, g, label){
+  const {X, Y, bx, bw, by, bh} = g, cy = Y + (c.t === 'motor6' ? 0 : .42*G), a = c._ang || 0, col = c._hum ? '#b91c1c' : '#2f6fb3';
+  const big = c.t === 'motor6' ? 1 : 1.18, mx = X, my = cy;
+  if (c.t === 'motor3'){ ctx.fillStyle = '#334155'; ctx.fillRect(X - 46, cy + 30, 92, 9); for (const p of g.pins){ ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 6; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*14, cy - 24); } solid(X - 28, cy - 36, 56, 20, 3, '#475569'); }
+  ctx.save(); ctx.translate(mx, my); ctx.scale(big, big); ctx.translate(-mx, -my);
+  shadow(X - 50, cy - 28, 100, 58, 12); solid(X - 50, cy - 28, 76, 58, 12, col); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2.5; for (let y = cy - 20; y <= cy + 22; y += 7) line(X - 42, y, X + 18, y);
+  solid(X + 22, cy - 24, 16, 50, 6, '#aab2bd'); solid(X + 38, cy - 5, 14, 12, 2, '#cbd5e1');
+  ball(X - 26, cy + 1, 19, '#e2e8f0'); ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; for (let k = 0; k < 4; k++){ const q = a + k*Math.PI/2; line(X - 26, cy + 1, X - 26 + Math.cos(q)*15, cy + 1 + Math.sin(q)*15); } ball(X - 26, cy + 1, 4.5, '#475569');
+  text(label, X + 2, cy + 1, 13, '#f8fafc', 'center', '700', true);
+  ctx.restore();
+  if (c._hum) text('ครางเฟสขาด!', X, by + bh + 10, 10, K.bad, 'center', '600');
+}
+function contactorBody(c, g, base){ const {bx, by, bw, bh} = g; dinBody(c, T[c.t].box, bx, by, bw, bh, base); }
+// ขั้วจ่ายไฟแบบหลักเสียบ: วงแหวนแดง + แกนสีตามเฟส พร้อมป้ายเหนือขั้ว
+function post(x, y, col, label, labelCol){ ball(x, y, 9.5, '#b91c1c'); ball(x, y, 6, col); ctx.fillStyle = '#e2e8f0'; dot(x, y, 2); text(label, x, y - 17, 11, labelCol, 'center', '700', true); }
+const REALB = {
+  src1(c, g){ const {X, Y, bx, by, bw, bh, board} = g; shadow(bx, by, bw, bh, 9); solid(bx, by, bw, bh, 9, '#e5e7eb');
+    text('~ ' + c.V + ' V ' + c.f + ' Hz', X + .5*G, Y - 26, 9.5, '#111827', 'center', '700', true);
+    post(g.pins[0][0]*G, g.pins[0][1]*G, '#8b5a2b', 'L', '#991b1b'); post(g.pins[1][0]*G, g.pins[1][1]*G, '#2563eb', 'N', '#1e40af'); },
+  src3(c, g){ const {X, Y, bx, by, bw, bh} = g; shadow(bx, by, bw, bh, 7); solid(bx, by, bw, bh, 7, '#e5e7eb');
+    text('3~ ' + c.V + '/' + Math.round(c.V/SQ3/10)*10 + ' V · ' + c.f + ' Hz' + ((c.seq||1) < 0 ? ' เฟสกลับ' : ''), X + .5*G, Y - 24, 10, '#111827', 'center', '700', true);
+    [['#8b5a2b', 'L1'], ['#111827', 'L2'], ['#9ca3af', 'L3'], ['#2563eb', 'N']].forEach(([col, n], k) => post(g.pins[k][0]*G, g.pins[k][1]*G, col, n, '#991b1b')); },
+  kmag(c, g){ const {X, Y, pins, board} = g, on = !!c._on, cl = kmagCl(c);
+    shadow(X - 102, Y - 95, 244, 190, 8); solid(X - 102, Y - 95, 244, 190, 8, c._burnt ? '#d6c3b4' : '#e5e7eb');
+    for (const y of [Y - 91, Y + 55]) rbox(X - 96, y, 232, 36, 4, '#f8fafc', '#cbd5e1');
+    for (let x = -60; x <= 100; x += 40){ ctx.fillStyle = 'rgba(15,23,42,.18)'; ctx.fillRect(X + x - 1, Y - 91, 2, 36); ctx.fillRect(X + x - 1, Y + 55, 2, 36); }
+    solid(X - 102, Y - 43, 244, 86, 4, '#2b313c');
+    for (const x of [-52, -12, 28, 68]){ rbox(X + x, Y - 34, 30, 34, 3, '#111827'); solid(X + x + 3, Y - 32 + (cl ? 17 : 3), 24, 13, 2, '#2563eb'); }
+    text((c.V + ' V ' + (c.dc ? 'DC' : 'AC')) + ' · AC-3 ' + c.In + ' A', X + 20, Y + 12, 10.5, '#e2e8f0', 'center', '700', true);
+    text(c._burnt ? 'คอยล์ไหม้' : on ? '' : 'ปล่อย', X + 20, Y + 29, 10, c._burnt ? '#fca5a5' : '#94a3b8', 'center', '600');
+    if (on){ rbox(X - 9, Y + 19, 58, 20, 10, '#ef4444'); text('ทำงาน', X + 20, Y + 29, 11, '#ffffff', 'center', '700'); }
+    const ring = k => k < 6 ? '#b45309' : k < 8 ? '#44302a' : k < 10 ? '#16a34a' : '#eab308';
+    const full = ['1/L1','3/L2','5/L3','2/T1','4/T2','6/T3','A1','A2','13 NO','14 NO','21 NC','22 NC'];
+    txtZ = g.tz;                                                                   // ชื่อขั้ว: ซูมไกลใช้ชื่อสั้น (ขยายให้อ่านได้), ซูมใกล้ใช้ชื่อเต็ม
+    pins.forEach((p, k) => { const x = p[0]*G, y = p[1]*G; ball(x, y, 9, ring(k)); screw(x, y, 5.5); text(g.tz < 0.8 ? p[2] : full[k], x, y + (y < Y ? 17 : -17), 9, '#111827', 'center', '700', true); });
+    text((c.n || '') + (g.md && g.md.sh ? ' · ' + g.md.sh : ''), g.bx, Y - 106, 12, board.text, 'left', '700');
+    return true; },
+  psu(c, g){ const {X, Y, bx, by, bw, bh, R} = g; shadow(bx, by, bw, bh, 4); solid(bx, by, bw, bh, 4, '#b9c2ce'); ctx.fillStyle = 'rgba(30,41,59,.55)';
+    for (let y = Y - 16; y <= Y + 8; y += 8) for (let x = bx + 10; x < bx + 34; x += 8) dot(x, y, 2.2);
+    text('AC → DC', X + 8, Y - 8, 10, '#111827', 'center', '700', true); text(c.V + ' V', X + 8, Y + 7, 12, '#111827', 'center', '700', true);
+    pilot(bx + bw - 14, Y - 2, 4.5, c._ol ? '#ef4444' : '#22c55e', c._ol ? Math.floor(performance.now()/250) % 2 === 0 : !!c._on); terminals(c, T.psu.box); g.pinText('#111827'); },
+  k3(c, g){ const {X, Y, bx, by, bw, bh} = g, cl = contactClosed(c.ref); dinBody(c, T.k3.box, bx, by, bw, bh, '#3f4756');
+    solid(X - 46, Y - 22, 92, 44, 4, '#e5e7eb'); rbox(X - 20, Y - 16, 40, 24, 2, '#0f172a'); solid(X - 17, Y - (cl ? 8 : 14), 34, 12, 2, cl ? '#f97316' : '#94a3b8');
+    text(cl ? 'ON' : 'OFF', X, Y + 15, 9.5, cl ? '#15803d' : '#475569', 'center', '700', true); pilot(X + 34, Y - 8, 4, '#22c55e', cl); screw(X - 34, Y - 8, 3.5); g.pinText('#f8fafc'); },
+  ol(c, g){ const {X, Y, bx, by, bw, bh} = g; dinBody(c, T.ol.box, bx, by, bw, bh, '#2b313d'); ball(X - 16, Y, 15, '#f8fafc'); const a = -2.2 + Math.min(1, (+c.Ir || 0)/20)*4.4;
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5; line(X - 16, Y, X - 16 + Math.sin(a)*12, Y - Math.cos(a)*12); ball(X + 18, Y, 8, c._trip ? '#dc2626' : '#2563eb');
+    text('Ir ' + c.Ir + ' A', X - 16, Y + 21, 8.5, '#e2e8f0', 'center', '700', true); text(c._trip ? 'ทริป' : 'RESET', X + 20, Y + 21, 8.5, c._trip ? '#fca5a5' : '#cbd5e1', 'center', '700', true); g.pinText('#f8fafc'); },
+  rcd(c, g){ const {X, Y, bx, by, bw, bh} = g, on = c.on; dinBody(c, T.rcd.box, bx, by, bw, bh, '#eceef2'); rbox(X - 16, Y - 16, 32, 26, 3, '#475569'); solid(X - 12, Y - (on ? 14 : 1), 24, 11, 2, c._trip ? '#dc2626' : '#2563eb');
+    solid(X + 30, Y - 8, 16, 14, 3, '#f59e0b'); text('T', X + 38, Y - 1, 9, '#111827', 'center', '700'); text('Δ ' + fmt(c.IdN, 'A'), X - 38, Y - 6, 8.5, '#111827', 'center', '700', true);
+    text(on ? 'ON' : (c._trip === 'rcd' ? 'ไฟรั่ว!' : c._trip ? 'ทริป' : 'OFF'), X, Y + 18, 9, on ? '#15803d' : '#dc2626', 'center', '700'); g.pinText('#f8fafc'); },
+  mpcb(c, g){ const {X, Y, bx, by, bw, bh} = g, on = mpcbOn(c); dinBody(c, T.mpcb.box, bx, by, bw, bh, '#374151'); ball(X - 12, Y - 2, 17, '#e5e7eb');
+    const a = on ? Math.PI/2 : 0; ctx.save(); ctx.translate(X - 12, Y - 2); ctx.rotate(a - Math.PI/2); solid(-4, -15, 8, 30, 3, c._trip ? '#dc2626' : '#111827'); ctx.restore();
+    text(c._trip ? 'ทริป' : on ? 'I · ON' : '0 · OFF', X + 1.25*G, Y - 8, 9, c._trip ? '#fca5a5' : on ? '#86efac' : '#cbd5e1', 'center', '700', true); text('Ir ' + c.Ir + ' A', X + 1.25*G, Y + 8, 8.5, '#e2e8f0', 'center', '700', true); g.pinText('#f8fafc'); },
+  motor3(c, g){ bigMotor(c, g, '3~'); for (const p of g.pins) text(p[2], p[0]*G + 9, p[1]*G + 9, 9, g.board.text, 'center', '700', true); },
+  motor6(c, g){ bigMotor(c, g, c._run ? c._cn : '3~'); terminals(c, T.motor6.box); g.pinText('#f8fafc'); },
+  xfmr(c, g){ const {X, Y, bx, by, bw, bh} = g; shadow(bx + 6, by + 8, bw - 12, bh - 16, 3); solid(bx + 6, by + 8, bw - 12, bh - 16, 3, '#8b95a5');
+    ctx.strokeStyle = 'rgba(30,41,59,.4)'; ctx.lineWidth = 1; for (let y = by + 12; y < by + bh - 10; y += 4) line(bx + 8, y, bx + bw - 8, y);
+    winding(X - 32, Y - 22, 64, 19); winding(X - 32, Y + 3, 64, 19); for (const p of g.pins){ ctx.strokeStyle = '#c2703d'; ctx.lineWidth = 2.5; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*30, Y + (p[1] - c.y)*12); }
+    text(c.V1 + '/' + c.V2 + ' V', X, Y, 9, '#111827', 'center', '700', true); },
+  tr3(c, g){ const {X, Y, bx, by, bw, bh, R} = g; shadow(bx + 8, by + 14, bw - 16, bh - 28, 6); for (let k = 0; k < 5; k++){ solid(bx + k*4, by + 20, 3, bh - 40, 1, '#64748b'); solid(bx + bw - 3 - k*4, by + 20, 3, bh - 40, 1, '#64748b'); }
+    solid(bx + 20, by + 16, bw - 40, bh - 32, 6, '#8e99a8'); for (const p of g.pins){ const x = p[0]*G, y = p[1]*G, top = p[1] < c.y; if (p[0] - c.x > 1) continue; for (let k = 0; k < 3; k++) solid(x - 8 + k, top ? y + 6 + k*4 : y - 10 - k*4, 16 - 2*k, 4, 2, '#7c2d12'); }
+    text((c.vg || 'Dyn11') + ' · ' + (c.S || 0) + ' kVA', X, Y - 6, 11, '#111827', 'center', '700', true); const kv = v => (+v >= 1000 ? +(+v/1000).toFixed(1) + 'k' : +v); text(kv(c.V1) + '/' + kv(c.V2) + ' V', X, Y + 9, 9.5, '#1f2937', 'center', '600', true);
+    if (R.S2 > 1) text('โหลด ' + Math.round(R.S2/(Math.max(1, +c.S || 160)*10)) + '%', X, Y + 23, 9, R.S2 > (+c.S || 160)*1050 ? '#7f1d1d' : '#1f2937', 'center', '600', true); g.pinText('#111827', 24); },
+  pot(c, g){ const {X, Y, bx, by, bw, bh} = g; shadow(bx + 6, by + 4, bw - 12, bh - 8, 8); solid(bx + 6, by + 4, bw - 12, bh - 8, 8, '#1d4ed8'); ball(X, Y - 6, 20, '#c3cad4'); ball(X, Y - 6, 13, '#334155');
+    const a = (-135 + 2.7*c.pos)*Math.PI/180; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3; line(X, Y - 6, X + Math.sin(a)*12, Y - 6 - Math.cos(a)*12);
+    for (const p of g.pins){ ctx.strokeStyle = '#d7dce3'; ctx.lineWidth = 3; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*14, Y + 10); }
+    text(fmt(c.R, 'Ω') + ' · ' + c.pos.toFixed(0) + '%', X, Y + 24, 9, g.board.muted, 'center', '600', true); },
+  npn(c, g){ transistor(c, g); }, pnp(c, g){ transistor(c, g); }, nmos(c, g){ transistor(c, g); },
+  reg(c, g){ to220(c, g, '78' + String(Math.round(c.V)).padStart(2, '0'), fmt(g.R.vout, 'V')); }, lm317(c, g){ to220(c, g, 'LM317', c._rs === 'do' ? 'dropout' : fmt(g.R.vref, 'V') + ' ref'); },
+  lm35(c, g){ const {X, Y} = g; for (const p of g.pins){ ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*9, Y + 8); }
+    shadow(X - 20, Y - 26, 40, 36, 18); ctx.fillStyle = grad(X - 20, 0, X + 20, 0, '#374151', '#111827'); ctx.beginPath(); ctx.arc(X, Y - 8, 20, Math.PI, 0); ctx.lineTo(X + 20, Y + 10); ctx.lineTo(X - 20, Y + 10); ctx.closePath(); ctx.fill();
+    text(g.md && g.md.sh ? g.md.sh : 'LM35', X, Y - 8, 9, '#e5e7eb', 'center', '700', true); text(c.temp + ' °C', X + 36, Y - 18, 10, g.board.bad, 'center', '700', true); g.pinText(g.board.muted, -10); },
+  scr(c, g){ return thyBody(c, g); }, triac(c, g){ return thyBody(c, g); },
+  bridge(c, g){ const {X, Y} = g; for (const p of g.pins){ ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*18, Y + Math.sign(p[1] - c.y)*24); }
+    shadow(X - 30, Y - 30, 60, 60, 6); solid(X - 30, Y - 30, 60, 60, 6, '#1f2937'); ball(X, Y, 6, '#aab2bd');
+    for (const [s, dx, dy, col] of [['~', -18, -17, '#e5e7eb'], ['~', 18, -17, '#e5e7eb'], ['+', -18, 17, '#fca5a5'], ['−', 18, 17, '#93c5fd']]) text(s, X + dx, Y + dy, 13, col, 'center', '700'); },
+  capbank(c, g){ const {X, Y} = g; for (const p of g.pins){ ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*G, Y - 14); }
+    for (let k = -1; k <= 1; k++){ shadow(X + k*G - 17, Y - 20, 34, 52, 8); solid(X + k*G - 17, Y - 20, 34, 52, 8, '#b9c2ce'); solid(X + k*G - 17, Y - 20, 34, 9, 4, '#475569'); }
+    rbox(X - 34, Y + 2, 68, 15, 3, '#facc15'); text(c.kvar + ' kvar', X, Y + 10, 9, '#111827', 'center', '700', true); },
+  sel3(c, g){ const {X, Y, bx, by, bw, bh} = g; shadow(bx, by, bw, bh, 8); solid(bx, by, bw, bh, 8, '#d1d5db'); ball(X, Y, 24, '#aab2bd'); ball(X, Y, 19, '#1f2937');
+    const a = c.pos === '1' ? -0.8 : c.pos === '2' ? 0.8 : 0; ctx.save(); ctx.translate(X, Y); ctx.rotate(a); solid(-5, -22, 10, 30, 4, '#111827'); ctx.fillStyle = '#f8fafc'; ctx.fillRect(-1.5, -20, 3, 12); ctx.restore();
+    terminals(c, T.sel3.box); text({'1':'MAN', '0':'OFF', '2':'AUTO'}[c.pos], X, Y + 33, 9, g.board.text, 'center', '700', true); },
+  spdt(c, g){ const {X, Y, bx, by, bw, bh} = g; shadow(bx + 4, by + 4, bw - 8, bh - 8, 6); solid(bx + 4, by + 4, bw - 8, bh - 8, 6, '#334155'); ball(X, Y, 10, '#c3cad4');
+    const ex = X + 16, ey = c.pos === 'A' ? Y - 18 : Y + 18; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 8; line(X, Y, ex, ey); ctx.strokeStyle = '#e5e9f0'; ctx.lineWidth = 4; line(X, Y, ex, ey); ball(ex, ey, 5.5, '#cbd5e1');
+    text('A', X + 26, Y - 14, 9, '#e2e8f0', 'center', '700', true); text('B', X + 26, Y + 14, 9, '#e2e8f0', 'center', '700', true); },
+  swint(c, g){ const {X, Y, bx, by, bw, bh} = g, x = c.pos === 'X'; shadow(bx + 6, by + 2, bw - 12, bh - 4, 6); solid(bx + 6, by + 2, bw - 12, bh - 4, 6, '#f1f5f9');
+    solid(X - 22, Y - 27, 44, 54, 5, '#e2e8f0'); ctx.fillStyle = 'rgba(15,23,42,.14)'; ctx.fillRect(X - 20, x ? Y + 2 : Y - 25, 40, 23); text(x ? 'ไขว้' : 'ตรง', X, Y, 10, '#1f2937', 'center', '700');
+    for (const p of g.pins){ ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*22, Y + (p[1] - c.y)*22); } },
+};
+function transistor(c, g){
+  const {X, Y, pins} = g, st = c.t === 'nmos' ? (c._mon ? 'on' : 'off') : (c._bj || 'off'), mos = c.t === 'nmos', cx = X - 6;
+  for (const p of pins){ ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5; line(p[0]*G, p[1]*G, cx, Y + (p[1] - c.y)*12); ctx.strokeStyle = '#d7dce3'; ctx.lineWidth = 2; line(p[0]*G, p[1]*G, cx, Y + (p[1] - c.y)*12); }
+  if (mos){ solid(cx - 4, Y - 20, 15, 40, 2, '#aab2bd'); ctx.fillStyle = '#475569'; dot(cx + 6, Y - 14, 3); shadow(cx - 16, Y - 17, 20, 34, 3); solid(cx - 16, Y - 17, 20, 34, 3, '#1f2937'); }
+  else { shadow(cx - 17, Y - 18, 34, 36, 16); ctx.fillStyle = grad(cx - 17, 0, cx + 17, 0, '#4b5563', '#111827'); ctx.beginPath(); ctx.arc(cx, Y, 18, Math.PI/2, Math.PI*1.5); ctx.lineTo(cx + 11, Y - 18); ctx.lineTo(cx + 11, Y + 18); ctx.closePath(); ctx.fill(); }
+  const nm = g.md && g.md.sh ? g.md.sh : c.t.toUpperCase(); ctx.save(); ctx.translate(cx - (mos ? 6 : 3), Y); ctx.rotate(-Math.PI/2); text(nm.slice(0, 8), 0, 0, 7.5, '#e5e7eb', 'center', '700', true); ctx.restore();
+  text({off:'หยุด', act:'ขยาย', sat:'อิ่มตัว', on:'นำ'}[st], X + .55*G, Y, 8.5, st !== 'off' ? g.board.ok : g.board.muted, 'left', '700');
+}
+function to220(c, g, name, val){
+  const {X, Y} = g; for (const p of g.pins){ ctx.strokeStyle = '#d7dce3'; ctx.lineWidth = 3.5; line(p[0]*G, p[1]*G, X + (p[0] - c.x)*14, Y + 6); }
+  solid(X - 24, Y - 40, 48, 20, 3, '#aab2bd'); ctx.fillStyle = '#475569'; dot(X, Y - 30, 4.5); shadow(X - 26, Y - 22, 52, 34, 3); solid(X - 26, Y - 22, 52, 34, 3, '#1f2937');
+  text(name, X, Y - 12, 11, '#f1f5f9', 'center', '700', true); text(val, X, Y + 3, 8.5, '#93c5fd', 'center', '700', true); g.pinText(g.board.muted, -10);
+}
+function thyBody(c, g){
+  const {X, Y, pins} = g, lit = !!(g.R.on || (c._js && c._js.some((v, i) => v && i >= thyI(c)))), tri = c.t === 'triac';
+  for (const [x1, y1, x2, y2] of [[X, Y - 2*G, X, Y - 22], [X, Y + 2*G, X, Y + 22], [X + G, Y + G, X + 12, Y + 20]]){ ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5; line(x1, y1, x2, y2); ctx.strokeStyle = '#d7dce3'; ctx.lineWidth = 2; line(x1, y1, x2, y2); }
+  solid(X - 18, Y - 38, 36, 18, 3, '#aab2bd'); ctx.fillStyle = '#475569'; dot(X, Y - 29, 4); shadow(X - 22, Y - 22, 44, 44, 3); solid(X - 22, Y - 22, 44, 44, 3, '#1f2937');
+  text(g.md && g.md.sh ? g.md.sh : c.t.toUpperCase(), X, Y - 6, 9, '#f1f5f9', 'center', '700', true); pilot(X, Y + 9, 3.5, '#22c55e', lit);
+  const pn = tri ? ['MT2', 'MT1'] : ['A', 'K']; text(pn[0], X + 7, Y - 2*G + 11, 9, g.board.muted, 'left', '700', true); text(pn[1], X + 7, Y + 2*G - 11, 9, g.board.muted, 'left', '700', true); text('G', X + G, Y + G - 11, 9, g.board.muted, 'center', '700', true);
+  if (c.n) text(c.n, X - 27, Y - 6, 11, g.board.text, 'right', '700', true);
+  if (RES.trans && c._fa != null && g.R.on) text('α ' + Math.round(c._fa) + '°', X - 27, Y + 12, 10, g.board.accent, 'right', '700', true);
+  return true;
+}
+// สายนิวทรัล (ต่อถึงขั้ว N ของแหล่งจ่ายด้วยสายล้วน) ทาสีฟ้าเสมอ
+function neutralNets(){ const s = new Set(), PIN = {src1:1, src3:3, gen:3};
+  for (const c of S.comps){ const k = PIN[c.t]; if (k !== undefined && c._n && RES.net){ const n = RES.net[c._n[k]]; if (n != null) s.add(n); } }
+  return s; }
+const OWN_TERM = new Set(['kmag', 'src1', 'src3', 'lbl', 'gnd', 'erod']);   // ชนิดที่วาดขั้วของตัวเองแล้ว
+// สายไฟแบบหุ้มฉนวน
+function realWire(w, hop, col){
+  const path = () => { if (hop) hopLine(w, hop); else line(w.x1*G, w.y1*G, w.x2*G, w.y2*G); };
+  // สาย L2 สีดำจริงทั้งสองธีม (ธีมมืดใส่ขอบสีอ่อนให้เห็นบนพื้นเข้ม)
+  const black = col === K.l2, rim = black && parseInt(K.board.slice(1, 3), 16) < 128 ? 'rgba(203,213,225,.75)' : 'rgba(15,23,42,.6)';
+  ctx.lineCap = 'round'; ctx.strokeStyle = rim; ctx.lineWidth = 7.5; path(); ctx.strokeStyle = black ? '#141821' : col; ctx.lineWidth = 5; path(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.4; path();
+}
 function drawTwo(c, ghost){
+  if (REAL) return drawTwoReal(c, ghost);
   const L = (c.L||1)*G, R = (!ghost && RES.comp[c.id]) || {};
   ctx.save(); ctx.translate(c.x*G, c.y*G); ctx.rotate(((c.r||0)&3)*Math.PI/2);
   ctx.strokeStyle = K.comp; ctx.fillStyle = K.compfill; ctx.lineWidth = 2; ctx.lineCap = 'round';
@@ -6266,7 +6667,7 @@ function valText(c){
     case 'cap': return c.C + ' µF';
     case 'ind': return c.Lh + ' H';
     case 'fuse': case 'mcb': return c.In + ' A';
-    case 'coil': return c.V + ' V';
+    case 'coil': case 'kmag': return c.V + ' V';
     case 'tmr': return c.td + ' s' + (c.mode === 'TOF' ? ' OFF' : '');
     case 'motor1': case 'pump': return c.P + ' kW';
     case 'mcb': return (c.curve || 'C') + c.In;
@@ -6311,9 +6712,10 @@ function labelTwo(c){
     .concat(measText(c, R, d).map(m => [m[0], m[1], '600', true])).filter(l => l[0]);
   if (vert){
     let y = cy - (lines.length - 1)*7;
-    for (const l of lines){ text(l[0], cx + 19, y, 11, l[1], 'left', l[2], l[3]); y += 14; }
+    const dx = REAL ? 25 : 19;
+    for (const l of lines){ text(l[0], cx + dx, y, 11, l[1], 'left', l[2], l[3]); y += 14; }
   } else {
-    const top = (c.t === 'pb' || c.t === 'pbnc') ? 30 : 22;
+    const top = (c.t === 'pb' || c.t === 'pbnc') ? (REAL ? 45 : 30) : (REAL ? 28 : 22);
     let y = cy - top - (lines.length - 1)*13;
     for (const l of lines){ text(l[0], cx, y, 11, l[1], 'center', l[2], l[3]); y += 13; }
   }
@@ -6408,7 +6810,8 @@ function drawCt(c, X, Y, R){ const op = ctOpen(c, R), on = (R.Ip || 0) > 0.01;
   ctx.fillStyle = K.board; ctx.globalAlpha = 0.88; ctx.fillRect(X + 15, Y - 15, tw, l2 ? 32 : 18); ctx.globalAlpha = 1;   // พื้นหลังป้าย (ไม่ทับสายเฟสข้าง ๆ)
   text(l1, X + 18, Y - 6, 10.5, K.text, 'left', '600');
   if (l2) text(l2, X + 18, Y + 9, 9.5, op ? K.bad : K.muted, 'left', op ? '700' : '600', true); }
-function drawBlock(c, ghost){
+function drawBlock(c, ghost, inner){
+  if (REAL && !inner) return drawBlockReal(c, ghost);   // inner = วาดเฉพาะเนื้อหาบนตัวถังที่มุมมองอุปกรณ์จริงวาดไว้แล้ว
   const t = T[c.t], b = t.box, X = c.x*G, Y = c.y*G, R = (!ghost && RES.comp[c.id]) || {};
   ctx.lineWidth = 2; ctx.strokeStyle = K.comp; ctx.fillStyle = K.compfill;
   if (MCU[c.t]){ drawMcu(c); return; }
@@ -6426,18 +6829,31 @@ function drawBlock(c, ghost){
   if (c.t === 'scr' || c.t === 'triac'){ drawThy(c, X, Y, R); return; }
   if (c.t === 'ct'){ drawCt(c, X, Y, R); return; }
   const bx = X + b[0]*G, by = Y + b[1]*G, bw = (b[2]-b[0])*G, bh = (b[3]-b[1])*G;
-  rrect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
-  for (const p of pinsOf(c)){
-    const px = p[0]*G, py = p[1]*G, top = Math.abs(p[1] - (c.y + b[1])) < 0.01;
-    ctx.fillStyle = K.comp; dot(px, py, 3);
-    if (p[2] && !t.nolab) text(p[2], px, py + (top ? 11 : -11), 9, K.muted, 'center', '600', true);
+  const md = modelOf(c);
+  if (!inner){
+    rrect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+    for (const p of pinsOf(c)){
+      const px = p[0]*G, py = p[1]*G, top = Math.abs(p[1] - (c.y + b[1])) < 0.01;
+      ctx.fillStyle = K.comp; dot(px, py, 3);
+      if (p[2] && !t.nolab) text(p[2], px, py + (top ? 11 : -11), 9, K.muted, 'center', '600', true);
+    }
+    const nm = c.t === 'k3' ? c.ref : c.n;
+    if (nm) text(nm + (md && md.sh ? ' · ' + md.sh : ''), bx, by - 9, 11, K.text, 'left', '600');
   }
-  const nm = c.t === 'k3' ? c.ref : c.n, md = modelOf(c);
-  if (nm) text(nm + (md && md.sh ? ' · ' + md.sh : ''), bx, by - 9, 11, K.text, 'left', '600');
   switch (c.t){
     case 'src1': text('~ ' + c.V + ' V', X + 0.5*G, Y - 8, 12, K.text, 'center', '600', true); text(c.f + ' Hz', X + 0.5*G, Y + 8, 10, K.muted, 'center', '400', true); break;
     case 'src3': text('3~ ' + c.V + '/' + Math.round(c.V/SQ3/10)*10 + ' V', X + 0.5*G, Y - 8, 12, K.text, 'center', '600', true);
       text(c.f + ' Hz' + ((c.seq||1) < 0 ? ' · เฟสกลับ' : ''), X + 0.5*G, Y + 8, 10, K.muted, 'center', '400', true); break;
+    case 'kmag': { const on = !!c._on, cl = kmagCl(c);
+      ctx.strokeStyle = K.comp; ctx.lineWidth = 2;
+      const lead = x => { line(x, Y - 62, x, Y - 16); line(x, Y + 16, x, Y + 62); };
+      const contact = (x, closed) => { lead(x); ctx.strokeStyle = closed ? K.ok : K.comp; if (closed) line(x, Y - 16, x, Y + 16); else line(x, Y + 16, x - 11, Y - 12); ctx.strokeStyle = K.comp; };
+      line(X - 80, Y - 62, X - 80, Y - 14); line(X - 80, Y + 14, X - 80, Y + 62);
+      ctx.fillStyle = c._burnt ? '#57534e' : on ? K.warn : K.compfill; ctx.beginPath(); ctx.rect(X - 93, Y - 14, 26, 28); ctx.fill(); ctx.stroke();
+      for (const x of [X - 40, X, X + 40]) contact(x, cl);
+      contact(X + 80, cl); contact(X + 120, !cl); line(X + 108, Y - 12, X + 126, Y - 12);
+      ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; line(X - 67, Y, X + 112, Y); ctx.setLineDash([]);
+    } break;
     case 'k3': {
       const cl = contactClosed(c.ref);
       for (let k = -1; k <= 1; k++){
@@ -7063,19 +7479,21 @@ function draw(now){
   // สายไฟ
   ctx.lineCap = 'round';
   const deg = new Map(), kk = (x,y) => x + ',' + y;
-  const hops = wireHops();
+  const hops = wireHops(), neutral = REAL ? neutralNets() : null;
   S.wires.forEach((w, i) => {
     const s = sel && sel.k === 'w' && sel.i === i;
     if (s){ ctx.strokeStyle = K.sel; ctx.lineWidth = 7; ctx.globalAlpha = 0.35; line(w.x1*G, w.y1*G, w.x2*G, w.y2*G); ctx.globalAlpha = 1; }
-    ctx.strokeStyle = wireColor(i, w); ctx.lineWidth = 3;
-    if (hops[i]) hopLine(w, hops[i]); else line(w.x1*G, w.y1*G, w.x2*G, w.y2*G);
+    if (REAL) realWire(w, hops[i], neutral.has(RES.net && RES.net[w._a]) ? K.nwire : wireColor(i, w));
+    else { ctx.strokeStyle = wireColor(i, w); ctx.lineWidth = 3;
+      if (hops[i]) hopLine(w, hops[i]); else line(w.x1*G, w.y1*G, w.x2*G, w.y2*G); }
     for (const k of [kk(w.x1,w.y1), kk(w.x2,w.y2)]) deg.set(k, (deg.get(k)||0) + 1);
   });
   for (const c of S.comps) for (const p of pinsOf(c)){ const k = kk(p[0],p[1]); if (deg.has(k)) deg.set(k, deg.get(k) + 1); }
   ctx.fillStyle = K.comp;
-  for (const [k, n] of deg) if (n >= 3){ const [x, y] = k.split(',').map(Number); dot(x*G, y*G, 4.5); }
+  for (const [k, n] of deg) if (n >= 3){ const [x, y] = k.split(',').map(Number); if (REAL) ball(x*G, y*G, 5.5, '#c9a54e'); else dot(x*G, y*G, 4.5); }
   // อุปกรณ์
   for (const c of S.comps) isTwo(c) ? drawTwo(c) : drawBlock(c);
+  if (REAL) for (const c of S.comps) if (!OWN_TERM.has(c.t) && !MCU[c.t]) for (const p of pinsOf(c)) screw(p[0]*G, p[1]*G, 4.8);   // หัวสกรูขั้วต่อ
   for (const c of S.comps) if ((c.t === 'res' || c.t === 'cap') && c._blown){ const p = pinsOf(c), mx = (p[0][0] + p[1][0])/2*G, my = (p[0][1] + p[1][1])/2*G, age = simT - (c._dmg || 0);
     ctx.fillStyle = 'rgba(30,30,30,.55)'; for (let k = 0; k < 3; k++){ const t = (now/1000*0.6 + k/3) % 1; ctx.globalAlpha = (1 - t)*0.5; dot(mx + Math.sin(k*2 + t*4)*4, my - 10 - t*26, 4 + t*6); } ctx.globalAlpha = 1;
     text(c.t === 'res' ? '🔥 ไหม้' : '💥 ระเบิด', mx, my + 16, 11, K.bad, 'center', '700'); }
@@ -7193,7 +7611,8 @@ function followApply(c, F){
 function hitComp(gx, gy){
   for (let i = S.comps.length - 1; i >= 0; i--){
     const c = S.comps[i];
-    if (isTwo(c)){ const p = pinsOf(c); if (segDist(gx, gy, p[0][0], p[0][1], p[1][0], p[1][1]) < 0.38) return c; }
+    if (isTwo(c)){ const p = pinsOf(c); if (segDist(gx, gy, p[0][0], p[0][1], p[1][0], p[1][1]) < 0.38) return c;
+      if (REAL && (c.t === 'pb' || c.t === 'pbnc') && Math.abs(gx - c.x) < 0.45 && gy - c.y < 0 && gy - c.y > -0.88) return c; }
     else { const b = compBox(c); if (gx >= b[0] && gx <= b[2] && gy >= b[1] && gy <= b[3]) return c; }
   }
   return null;
@@ -7268,6 +7687,7 @@ const F = {
   coil:[NMF,['V','แรงดันคอยล์','num','V'],['S','กำลังคอยล์','num','VA/W'],['dc','ชนิดคอยล์','bool','ไฟ DC']],
   tmr:[NMF,['mode','ชนิด','sel',{TON:'ON-delay (หน่วงเปิด)',TOF:'OFF-delay (หน่วงปิด)'}],['V','แรงดันคอยล์','num','V'],['td','เวลาหน่วง','num','s'],['dc','ชนิดคอยล์','bool','ไฟ DC']],
   no:[['ref','อ้างอิงคอยล์','txt']], nc:[['ref','อ้างอิงคอยล์','txt']], k3:[['ref','อ้างอิงคอยล์','txt'],['In','พิกัด AC-3','num','A']],
+  kmag:[NMF,['V','แรงดันคอยล์','num','V'],['S','กำลังคอยล์','num','VA/W'],['dc','ชนิดคอยล์','bool','ไฟ DC'],['In','พิกัด AC-3','num','A']],
   motor3:[NMF,...MOT,['Ist','กระแสสตาร์ท (× In)','num',''],['conn','การต่อขดลวด','sel',{Y:'สตาร์ (Y) — 400 V',D:'เดลต้า (Δ) — 230 V'}],['tank','ขับปั๊มเติมถังน้ำ (ชื่อถัง, เว้นว่าง = ไม่ใช่ปั๊ม)','txt'],['flow','อัตราสูบที่ความเร็วพิกัด','num','%/s'],...MOTH],
   vfd:[NMF,['inV','ไฟเข้า','sel',{400:'3 เฟส 400 V (L1 L2 L3)',230:'1 เฟส 230 V (L1–L2)'}],['P','พิกัดกำลัง','num','kW'],['fb','ความถี่ฐาน (V/f เต็ม)','num','Hz'],['fmax','ความถี่สูงสุด','num','Hz'],['fmin','ความถี่ต่ำสุด','num','Hz'],
     ['acc','เวลาเร่ง 0 → fmax','num','s'],['dec','เวลาลด fmax → 0','num','s'],
@@ -7565,7 +7985,7 @@ function renderInsp(){
   if (c.t === 'led' && c._blown) acts.push(['replace','เปลี่ยน LED ใหม่']);
   if (c.t === 'fuse' && c._blown) acts.push(['replace','เปลี่ยนฟิวส์']);
   if ((c.t === 'res' || c.t === 'cap') && c._blown) acts.push(['replace', c.t === 'res' ? 'เปลี่ยนตัวต้านทานใหม่' : 'เปลี่ยนตัวเก็บประจุใหม่']);
-  if ((c.t === 'coil' || c.t === 'tmr') && c._burnt) acts.push(['replace','เปลี่ยนคอยล์']);
+  if ((c.t === 'coil' || c.t === 'tmr' || c.t === 'kmag') && c._burnt) acts.push(['replace','เปลี่ยนคอยล์']);
   if (c.t === 'plc') acts.push(['prog','เปิดตัวเขียนโปรแกรม']);
   if (c.t === 'vfd'){ if (c.run === 'kp'){ acts.push(['vfwd','▶ RUN FWD']); acts.push(['vrev','◀ RUN REV']); acts.push(['vstop','■ STOP']); } if (c._flt) acts.push(['vreset','รีเซ็ตฟอลต์']); }
   if (c.t === 'scope') acts.push(['scope','เปิดหน้าจอสโคป']);
@@ -7684,6 +8104,7 @@ function compHTML(c){
       add('แรงดัน', fmt(R.V, 'V')); add('กระแส', fmt(R.I, 'A')); add('กำลังจริง', fmt(R.P, 'W')); add('กำลังรีแอกทีฟ', fmt(R.Q, 'var'));
       if (Math.hypot(R.P, R.Q) > 1) add('ตัวประกอบกำลัง', (R.P/Math.hypot(R.P, R.Q)).toFixed(2)); srcRows(c, R, add, st); break;
     case 'src3': ['L1','L2','L3'].forEach((n, k) => add('กระแส ' + n, fmt(R.Iph[k], 'A'))); add('กำลังจริงรวม', fmt(R.P, 'W')); add('กำลังรีแอกทีฟรวม', fmt(R.Q, 'var')); srcRows(c, R, add, st); break;
+    case 'kmag': add('แรงดันคอยล์', fmt(R.Vr, 'V')); add('กระแสคอยล์', fmt(R.Ir, 'A')); ['L1–T1','L2–T2','L3–T3'].forEach((n, k) => add(n, fmt(R.Ip[k], 'A'))); st.push(c._on ? tag('ok','หน้าสัมผัสหลักปิด') : tag('warn','หน้าสัมผัสหลักเปิด')); break;
     case 'k3': ['L1–T1','L2–T2','L3–T3'].forEach((n, k) => add(n, fmt(R.Ip[k], 'A'))); st.push(contactClosed(c.ref) ? tag('ok','หน้าสัมผัสปิด') : tag('warn','หน้าสัมผัสเปิด')); break;
     case 'motor3': ['U','V','W'].forEach((n, k) => add('กระแสขด ' + n, fmt(R.ph[k], 'A')));
       add('แรงดัน U–V / V–W / W–U', R.Vl.map(v => v.toFixed(0)).join(' / ') + ' V'); add('กำลังไฟฟ้า', fmt(R.P, 'W')); add('ความเร็ว', ((c._sp||0)*100).toFixed(0) + '%');
@@ -7961,7 +8382,7 @@ function compHTML(c){
   }
   if (c.t === 'lamp') st.push(c._blown ? tag('bad','หลอดขาด') : R.P > 0.05*c.P ? tag('ok','สว่าง ' + Math.min(100, R.P/c.P*100).toFixed(0) + '%') : tag('warn','ดับ'));
   if (c.t === 'led') st.push(c._blown ? tag('bad','LED เสีย') : c._on ? tag('ok','ติด') : (R.v.d < -Math.max(2.6, c.Vf + 0.3) ? tag('warn','ต่อกลับขั้ว') : tag('warn','ดับ')));
-  if (c.t === 'coil') st.push(c._burnt ? tag('bad','คอยล์ไหม้') : c._on ? tag('ok','ดูดหน้าสัมผัส') : tag('warn','ไม่ทำงาน'));
+  if (c.t === 'coil' || c.t === 'kmag') st.push(c._burnt ? tag('bad','คอยล์ไหม้') : c._on ? tag('ok','ดูดหน้าสัมผัส') : tag('warn','ไม่ทำงาน'));
   if (c.t === 'tmr') st.push(c._burnt ? tag('bad','คอยล์ไหม้') : c._done ? tag('ok','ครบเวลา') : c._en ? tag('warn','นับ ' + (c._t||0).toFixed(1) + ' s') : tag('warn','ไม่ทำงาน'));
   if (protOk(c) && protLive(c)){ const I = protCur(c, R), t = protTime(c, I); add('เวลาตัดที่กระแสนี้ (TCC)', isFinite(t) ? fmtT(t) : 'ไม่ตัด'); }
   if (PROT_T.has(c.t) && c._ti) add('ตัดครั้งล่าสุด', fmtI(c._ti) + ' · เวลาจำลอง ' + c._tt.toFixed(2) + ' s');
@@ -8001,7 +8422,7 @@ function warnList(){
     if (c.t === 'lbl' && S.comps.filter(o => o.t === 'lbl' && String(o.net || '').trim().toUpperCase() === String(c.net || '').trim().toUpperCase()).length < 2) w.push(['warn', `ป้ายชื่อสาย "${esc(c.net)}" มีอันเดียว — ต้องมีป้ายชื่อเดียวกันอย่างน้อย 2 อันจึงจะต่อถึงกัน`]);
     if (c.t === 'led' && !c._blown && c._on && R.i && R.i.d > c.Imax) w.push(['warn', `LED ${n} กระแส ${fmt(R.i.d, 'A')} เกินพิกัด`]);
     if (c.t === 'led' && !c._on && R.v && R.v.d < -Math.max(2.6, c.Vf + 0.3)) w.push(['warn', `LED ${n} ต่อกลับขั้ว`]);
-    if ((c.t === 'coil' || c.t === 'tmr') && c._burnt) w.push(['bad', `คอยล์ ${n} ไหม้ (แรงดันเกิน)`]);
+    if ((c.t === 'coil' || c.t === 'tmr' || c.t === 'kmag') && c._burnt) w.push(['bad', `คอยล์ ${n} ไหม้ (แรงดันเกิน)`]);
     if (c.t === 'psu' && c._ol) w.push(['bad', `${n} โหลดเกิน ${c.Imax} A — ตัดไฟชั่วคราว`]);
     if (c.t === 'motor3' && c._hum) w.push(['bad', `มอเตอร์ ${n} ขาดเฟส — ครางและร้อน ควรตัดไฟทันที`]);
     if (c.t === 'motor3' && c._run && c._dir < 0) w.push(['warn', `มอเตอร์ ${n} หมุนกลับทาง (ลำดับเฟสกลับ)`]);
@@ -8028,7 +8449,7 @@ function warnList(){
     if (c.t === 'dcdc' && (c._ocp || 0) > simT) w.push(['bad', `${n}: กระแสขาออกเกินมาก → วงจรป้องกันตัด (ลองใหม่ทุก 1 s)`]);
     else if (c.t === 'dcdc' && (R.iout || 0) > (+c.Imax || 3)) w.push(['warn', `${n}: กระแสขาออก ${fmt(R.iout, 'A')} เกินพิกัด ${c.Imax} A`]);
     if (c.t === 'dcdc' && c._sw && (c.kind || 'buck') === 'buck' && R.vin < (+c.Vo || 0) + (+c.drop || 0)) w.push(['warn', `${n}: ไฟเข้าต่ำเกิน — บักต้องการไฟเข้า ≥ ${(+c.Vo + +c.drop).toFixed(1)} V`]);
-    if (c.t === 'k3' && (c._ov || 0) > 5) w.push(['warn', `คอนแทกเตอร์ ${esc(c.ref)} กระแสเกินพิกัด AC-3 ${c.In} A`]);
+    if ((c.t === 'k3' || c.t === 'kmag') && (c._ov || 0) > 5) w.push(['warn', `คอนแทกเตอร์ ${esc(c.ref || c.n)} กระแสเกินพิกัด AC-3 ${c.In} A`]);
     if ((c.t === 'scr' || c.t === 'triac') && R.Ir > (+c.Itrms || 1e9)) w.push(['bad', `${n}: กระแส ${fmt(R.Ir, 'A')} เกินพิกัด ${c.Itrms} A RMS — ใช้รุ่นใหญ่ขึ้น/ฮีตซิงก์`]);
     if ((c.t === 'scr' || c.t === 'triac') && RES.trans && R.Vr*1.41 > (+c.Vdrm || 1e9)) w.push(['bad', `${n}: แรงดันยอดเกิน Vdrm ${c.Vdrm} V`]);
     if (c.t === 'diode' && R.Ir > c.Imax) w.push(['bad', `ไดโอด ${n}${rated} กระแสเกิน ${c.Imax} A`]);
@@ -8794,7 +9215,7 @@ function flit(n){
   switch (c.t){
     case 'lamp': return R.P > 0.05*c.P;
     case 'led': return !!c._on && !c._blown;
-    case 'coil': case 'tmr': return !!c._on;
+    case 'coil': case 'tmr': case 'kmag': return !!c._on;
     case 'motor1': case 'motor3': case 'motor6': case 'pump': return !!c._run;
     case 'dcm': return (c._sp || 0) > 0.05;
     case 'fluo': return (c._glow || 0) > 0.5;
@@ -11671,6 +12092,7 @@ function harmSolve(nn, w){
           if (c.t === 'motor3'){ const X = c.V/SQ3/(Ist*In), y = z2y(0.15*X, h*X); for (let k = 0; k < 3; k++){ Y(n[k], c._star, y); el.push([c, k, n[k], c._star, y]); } }
           else { const X = c.V/(Ist*In/SQ3), y = z2y(0.15*X, h*X); for (let k = 0; k < 3; k++){ Y(n[k], n[k + 3], y); el.push([c, k, n[k], n[k + 3], y]); } } } break;
         case 'k3': if (k3Cl(c)) for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
+        case 'kmag': Y(n[6], n[7], kmagCoil(c, true)); for (const [a, b, cl] of kmagPairs(c)) if (cl) Y(n[a], n[b], G); break;
         case 'ol': for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
         case 'mpcb': if (mpcbOn(c)) for (let k = 0; k < 3; k++) Y(n[k], n[k + 3], G); break;
         case 'ct': Y(n[0], n[1], G); break;
@@ -11730,7 +12152,7 @@ function lgPairs0(c){ const R = RES.comp[c.id]; if (!R) return null;
   if ((c.t === 'capbank' || c.t === 'nl3') && R.iL && R.pv) return [0, 1, 2].map(k => [R.pv[k], R.iL[k]]);
   if ((c.t === 'motor3' || c.t === 'motor6' || c.t === 'tr3') && R.vw && R.iw) return [0, 1, 2].map(k => [R.vw[k], R.iw[k]]);
   if (c.t === 'ct' && R.vs && R.is) return [[R.vs, R.is]];
-  if (isTwo(c) && R.v && R.i && !Array.isArray(R.i)) return [[R.v, scIsrc(c) ? lgNeg(R.i) : R.i]];
+  if ((isTwo(c) || c.t === 'kmag') && R.v && R.i && !Array.isArray(R.i)) return [[R.v, scIsrc(c) ? lgNeg(R.i) : R.i]];
   return null; }
 const lgAt = (p, w, t) => { let v = (p.d || 0) + Math.SQRT2*Math.hypot(p.r || 0, p.i || 0)*Math.sin(w*t + Math.atan2(p.i || 0, p.r || 0));
   if (p.hh) for (const [h, r, i] of p.hh) v += Math.SQRT2*Math.hypot(r, i)*Math.sin(h*w*t + Math.atan2(i, r)); return v; };
@@ -12232,6 +12654,7 @@ function ohmMeasure(na, nb){
       case 'step5': for (let k = 0; k < 4; k++) e(n[4], n[k], 1/Math.max(1, +c.R || 50)); break;
       case 'step4': e(n[0], n[1], 1/Math.max(0.1, +c.R || 8)); e(n[2], n[3], 1/Math.max(0.1, +c.R || 8)); break;
       case 'k3': if (k3Cl(c)) for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); break;
+      case 'kmag': e(n[6], n[7], c._burnt || c.hf === 'open' ? GOPEN : c.dc ? c.S/(c.V*c.V) : c.S/(0.15*c.V*c.V)); for (const [a, b, cl] of kmagPairs(c)) if (cl) e(n[a], n[b], GW); break;
       case 'ol': for (let k = 0; k < 3; k++) e(n[k], n[k + 3], GW); if (!c._trip && !c.hf) e(n[6], n[7], GW); break;
       case 'swint': { const x = c.pos === 'X'; e(n[0], n[x ? 3 : 2], GW); e(n[1], n[x ? 2 : 3], GW); } break;
       case 'sel3': if (c.pos === '1') e(n[0], n[1], GW); if (c.pos === '2') e(n[0], n[2], GW); break;
@@ -12744,6 +13167,7 @@ const HF = {
   lamp:[['open','ไส้หลอดขาด']], res:[['open','ตัวต้านทานขาดภายใน']], fuse:[['open','ฟิวส์ขาด (ภายนอกดูปกติ)']],
   mcb:[['open','เบรกเกอร์ชำรุด — โยกขึ้นแต่หน้าสัมผัสไม่ต่อ']], mpcb:[['open','MPCB ชำรุด — โยกขึ้นแต่หน้าสัมผัสไม่ต่อ']], pfr:[['open','รีเลย์ป้องกันเฟสเสีย — 11–14 ไม่ต่อแม้ไฟปกติ']], sw:[['open','หน้าสัมผัสสวิตช์ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสสวิตช์เชื่อมติด ปิดไม่ได้']],
   pb:[['open','ปุ่มกด NO ชำรุด กดแล้วไม่ต่อ']], pbnc:[['open','หน้าสัมผัส NC ของปุ่มหยุดไม่ต่อ (สกปรก/หลวม)']], estop:[['open','หน้าสัมผัสปุ่มหยุดฉุกเฉินค้างเปิด']],
+  kmag:[['open','คอยล์ขาด'], ['weld','หน้าสัมผัสเชื่อมติด']],
   coil:[['open','คอยล์ขาด']], tmr:[['open','คอยล์ไทเมอร์ขาด']],
   no:[['open','หน้าสัมผัสช่วย NO ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสช่วย NO เชื่อมติด']], nc:[['open','หน้าสัมผัสช่วย NC ไม่ต่อ']],
   k3:[['open','หน้าสัมผัสหลักคอนแทกเตอร์ไหม้ ไม่ต่อ'],['weld','หน้าสัมผัสหลักคอนแทกเตอร์เชื่อมติด']], ol:[['open','หน้าสัมผัส 95–96 ของโอเวอร์โหลดไม่ต่อ']],
@@ -12851,7 +13275,7 @@ const PAL = [
     ['สายดินและความปลอดภัย', ['erod','appl','human']],
   ]],
   ['มอเตอร์และคอนโทรล', [
-    ['รีเลย์ / คอนแทกเตอร์ / ไทเมอร์', ['coil','tmr','no','nc','k3']],
+    ['รีเลย์ / คอนแทกเตอร์ / ไทเมอร์', ['kmag','coil','tmr','no','nc','k3']],
     ['มอเตอร์', ['motor1','motor3','motor6','dcm','servo','step5','step4']],
     ['ชุดขับและสตาร์ทมอเตอร์', ['vfd','sst','l298','uln2003']],
   ]],
@@ -12996,12 +13420,13 @@ function loadEx(k){
   if (EX[k].tcc && !phone()) tccOpen(); else { $('#tccwin').hidden = true; $('#bTcc').classList.remove('on'); if (EX[k].tcc) tips.push('กราฟ TCC'); }
   if (tips.length) toast('ตัวอย่างนี้มี' + tips.join(' และ ') + ' — เปิดได้จาก ⋯ เมนู');
   EXP.res = null; if (!$('#exwin').hidden) expUI();
+  if (EX[k].real) setReal(true, true);
 }
 function place(gx, gy, keep){
   const c = mkComp(placeT, Math.round(gx), Math.round(gy), {r:ghostR});
   if (placeM) applyModel(c, placeM);
   c.id = S.nid++; c.n = autoName(placeT) || undefined;
-  if (c.t === 'no' || c.t === 'nc' || c.t === 'k3'){ const k = S.comps.find(x => x.t === 'coil' || x.t === 'tmr'); if (k) c.ref = k.n; }
+  if (c.t === 'no' || c.t === 'nc' || c.t === 'k3'){ const k = S.comps.find(x => x.t === 'kmag' || x.t === 'coil' || x.t === 'tmr'); if (k) c.ref = k.n; }
   if (c.t === 'pump' || c.t === 'float'){ const k = S.comps.find(x => x.t === 'tank'); if (k){ if (c.t === 'pump') c.tank = k.n; else c.ref = k.n; } }
   S.comps.push(c); sel = {k:'c', c}; markSplit(pinsOf(c)); commit();
   if (!keep) setTool('sel');
@@ -13307,7 +13732,7 @@ Q6 := M0                       // ไฟเขียว
 const EXCAT = [
   ['พื้นฐานวงจร', ['series','parallel','mixed','led','rccharge']],
   ['ไฟบ้านและการป้องกัน', ['home','stair','rcdtest','earthing','cablecalc','selectivity']],
-  ['มอเตอร์และคอนโทรล', ['dol','stardelta','softstart','mpanel','thermal']],
+  ['มอเตอร์และคอนโทรล', ['dol','wiring','stardelta','softstart','mpanel','thermal']],
   ['ไฟฟ้ากำลังและพลังงาน · หม้อแปลงและคุณภาพไฟ', ['tr3','pfc','pfcauto','harmonic']],
   ['ไฟฟ้ากำลังและพลังงาน · ไฟสำรองและโซลาร์', ['genats','solar','hybrid']],
   ['เครื่องมือวัด', ['osc','oscxy','oscprobe']],

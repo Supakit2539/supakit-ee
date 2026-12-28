@@ -230,9 +230,16 @@ PLC (แลดเดอร์ + ข้อความ), HMI ผ่าน RS-485,
    - ลูปหลัก `frame()` แบ่งเวลาเป็นช่วงละ ≤ 0.05 s ตามความเร็วจำลองที่เลือก
 6. **State/ประวัติ** — `ser()`, `load()`, `commit()`, `pushHist()`, `undo()`; บันทึกลง localStorage คีย์ `circuit-board-v2`
    ฟิลด์ที่ขึ้นต้นด้วย `_` เป็นสถานะรันไทม์ ไม่ถูกบันทึก
-7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` ("หมวดหลัก · หมวดย่อย"; ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, fio_ab, fio_height, fio_wheel, fio_blank, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
+7. **ตัวอย่าง** — เมนูจัดหมวดด้วย `EXCAT` ("หมวดหลัก · หมวดย่อย"; ตัวอย่างใหม่ต้องใส่หมวด ไม่งั้นเทสต์ไม่ผ่าน) · `EX` (series, parallel, mixed, led, home, wiring, mpanel, tr3, cablecalc, genats, softstart, solar, hybrid, thermal, earthing, dol, plcpump, arduino, esp32, pico, ardsense, espgarden, selectivity, l298dc, stepper, dcdc, dimmer, scrlatch, i2cspi, linealert, plcsense, indsense, rs485, lora, rs232, modbus, plc2port, hmimodbus, modbustcp, esp32wifi, mqtt, lcdi2c, rectifier, halfwave, rccharge, logic, flipflop, opamp, opamposc, chaser, cnt7seg, shift595, lm317, tempalarm, ceamp, semi, timer555, pidtank, counter, motor, stardelta, rcdtest, pfc, pfcauto, harmonic, stair, fio_ab, fio_height, fio_wheel, fio_blank, factory, seqconv, gate, pickplace, lift, elevator, osc, oscxy, oscprobe, blank) — dol/stardelta/plcpump/pico มีฉาก 3D ผูกมาด้วย สร้างด้วย `build((C,W)=>…)`
 8. **การวาด** — canvas, `drawTwo()` (อุปกรณ์ 2 ขั้ว, วาดในพิกัดท้องถิ่นที่หมุนแล้ว), `drawBlock()`, `labelTwo()`, `drawFlow()` (จุดกระแส: DC ไหลทางเดียว, AC แกว่งตามมุมเฟส)
    - สีสาย: L1 น้ำตาล, L2 ดำ, L3 เทา (ตามมุมเฟส), N/สายกลับฟ้า, DC + แดง
+8b. **มุมมองอุปกรณ์จริง (เดินสายจริง)** — ปุ่มสลับบนแผง `#vseg` (`#bReal` / `#bSym`, `setReal(on, keep)`, `REAL` จำใน localStorage `circuit-lab-real`; ค่าเริ่มต้นผังสัญลักษณ์)
+    เปลี่ยนเฉพาะการวาด: ขั้วอยู่ตำแหน่งเดิม จึงต่อสาย/กด/จำลองได้เหมือนเดิม · รูปวาดเองทั้งหมด ไม่ใช้ยี่ห้อ
+    `drawTwo`/`drawBlock` ส่งต่อไป `drawTwoReal`/`drawBlockReal` → ตัวถังตามชนิด (`REALB[ชนิด]` วาดเองทั้งตัว, `RPCB` บอร์ดสีตามโมดูล, `RCASE` กล่อง/ตู้, `RDIP` บอร์ดแยกขาไอซี, ที่เหลือ = โมดูลราง DIN)
+    ชนิดที่ไม่มี `REALB` จะเรียก `drawBlock(c, ghost, true)` วาดเนื้อหาเดิม (จอ ไฟสถานะ) บนตัวถังใหม่โดยเปลี่ยนสี `K` ชั่วคราว (`PAL_DARK`/`PAL_LIGHT`) · **ชนิดใหม่ต้องวาดได้ทั้งสองมุมมอง** (เทสต์วาดทุกชนิด)
+    สายไฟ = `realWire` (หุ้มฉนวน; สายถึงขั้ว N สีฟ้าเสมอ `neutralNets`), หัวสกรูทุกขั้ว (ยกเว้น `OWN_TERM`), ข้อความบนตัวถังไม่ขยายอัตโนมัติ (`txtZ = 1`) · หัวปุ่มกดอยู่เหนือแนวสาย กดได้ (`hitComp`)
+    · **แมกเนติกคอนแทกเตอร์ครบตัว** `kmag` (L1–L3 / T1–T3 / A1 A2 / 13–14 NO / 21–22 NC; ขั้ว 0–5 เรียงเหมือน `k3`): ชื่อของมันเป็นคอยล์ให้ `no`/`nc`/`k3` อ้างได้ (`byName`), สถานะหน้าสัมผัส `kmagCl`/`kmagPairs` (ใช้ใน union-find ผ่าน `passPairs`), คอยล์ `kmagCoil`
+      · hf 'open' = คอยล์ขาด, 'weld' = หน้าสัมผัสเชื่อมติด · ตัวอย่าง `wiring` (`real:true` → เปิดมุมมองอุปกรณ์จริงให้ โดยไม่เขียนทับค่าที่ผู้ใช้เลือกไว้): กลับทางหมุนมอเตอร์ 3 เฟส Q1 + KM1/KM2 อินเตอร์ล็อก
 9. **แผงขวา (inspector)** — `F` = สเปกฟิลด์ของแต่ละชนิด, `NOTES`, `compHTML()`, `warnList()`
 10. **ตัวเขียนโปรแกรม** — ลิ้นชักด้านล่าง `#lad` ใช้ร่วมกันระหว่าง PLC และไมโครคอนโทรลเลอร์ (`drawerTarget()` เลือกเป้าหมาย):
     PLC ใช้ `ladStruct()` สร้างโครง, `rungSVG()` วาดรัง, `ladMon()` อัปเดตสด; ไมโครคอนโทรลเลอร์ใช้ `mcuStruct()` (โค้ด + Serial Monitor) และ `mcuMon()`
@@ -504,6 +511,7 @@ GitHub Actions (`.github/workflows/test.yml`) รันชุดเดียว�
 - earthing (ฉนวนเสีย L ลัดโครงทีละเครื่อง): TN-S → F1 ตัด · TT ไม่มี RCD → โครง ≈ 204 V คนถูกดูด 0.2 A F2 ไม่ตัด · TT + RCD → RCD ตัด · ปกติโครง < 1 V
   · มิเตอร์: วัด Ω ขณะมีไฟ → เตือน, ตัดไฟ + ปลดโหลด L–PE > 100 MΩ, สาย PE ≈ 0 Ω, ฉนวนเสีย ≈ 1 Ω
 - หาจุดเสีย: series หลอดขาด → 0 A คร่อมหลอด 12 V, ซ่อม → 0.25 A, จุดต่อหลวม ≈ 0.12 A · dol คอนแทกเตอร์เชื่อมติด → มอเตอร์หมุนเอง, คอยล์ขาด → กด START ไม่ติด · สุ่ม 2 จุด ชี้ผิด 1 → คะแนน 90 · ครูวางเอง → แชร์ → เปิดแล้วเข้าโหมดเอง
+- wiring: FWD → KM1 + มอเตอร์หมุนตรง, REV ซ้อนถูกอินเตอร์ล็อก, STOP แล้ว REV → กลับทาง (2.55 A) · คอนแทกเตอร์เชื่อมติด → หมุนเอง, คอยล์ขาด → ไม่ดูด, คอยล์ 24 V ที่ 230 V → ไหม้
 - rcdtest: คนแตะสายไฟ → RCD ตัด · pfc: PF 0.65 → > 0.95 · stair: สลับสวิตช์ตัวใดก็ได้ไฟสลับ
 - แก้ไข: เลือก 4 อุปกรณ์ 8 สาย → คัดลอก/วาง ได้ชื่อไม่ซ้ำ 0.25 A, undo/redo, ย้ายทั้งชุดกระแสเดิม · โค้ดแชร์ `CL1.` ถอดกลับตรง · PNG
 - ป้ายชื่อสาย VCC/GND → 9 mA (สด + SPICE), มิเตอร์จิ้ม 9.00 V · 100 Ω 0.25 W ที่ 9 V → ไหม้ · อิเล็กโทรไลต์กลับขั้ว → ระเบิด

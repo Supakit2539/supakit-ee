@@ -1169,6 +1169,37 @@ const path = require('path');
     checks.push(['หมวดอุปกรณ์: ทุกชนิดอยู่ที่เดียว · หมวดตัวอย่างเรียงตามหมวดหลักชุดเดียวกัน', !r.miss.length && !r.dup && r.order, JSON.stringify([r.miss, r.dup, r.order])]);
     checks.push(['แถบอุปกรณ์พับได้: เริ่มกางหมวดพื้นฐาน จำหมวดที่กาง ค้นหาแล้วกางหมวดที่พบ ล้างคำค้นคืนเดิม',
       r.before.join() === 'พื้นฐานวงจร' && r.saved.includes('เครื่องมือวัด') && r.hit[0] && r.hit[1] === 0 && r.after.join() === 'พื้นฐานวงจร,เครื่องมือวัด', JSON.stringify([r.before, r.saved, r.hit, r.after])]); }
+  // ---------- มุมมองอุปกรณ์จริง + แมกเนติกคอนแทกเตอร์ครบตัว ----------
+  { const rp = await browser.newPage({viewport:{width:1400, height:1000}}), rerr = []; rp.on('pageerror', e => rerr.push(e.message));
+    await rp.route(/fonts\.(googleapis|gstatic)\.com/, x => x.abort());
+    await rp.goto('file://' + path.resolve(__dirname, '..', 'circuit-lab.html'));
+    const first = await rp.evaluate(() => [REAL, $('#bSym').classList.contains('on')]);
+    const w = await rp.evaluate(() => { loadEx('wiring'); const s = window.__sim, f = n => s.find(n), out = [REAL];
+      const st = () => [+!!f('KM1')._on, +!!f('KM2')._on, +!!f('M1')._run, f('M1')._run ? s.RES.comp[f('M1').id].dir : 0].join('');
+      const press = n => { f(n)._pr = true; needSolve = true; s.run(0.3); f(n)._pr = false; needSolve = true; s.run(1.5); out.push(st()); };
+      s.run(0.3); press('FWD'); press('REV'); press('STOP'); press('REV'); press('FWD'); press('STOP');
+      f('KM1').hf = 'weld'; needSolve = true; s.run(2); out.push(st()); delete f('KM1').hf; needSolve = true; s.run(3);
+      f('KM1').hf = 'open'; needSolve = true; press('FWD'); delete f('KM1').hf;
+      f('KM1').V = 24; press('FWD'); out.push(!!f('KM1')._burnt, warnList().some(x => /คอยล์ KM1 ไหม้/.test(x[1])));
+      return out; });
+    checks.push(['คอนแทกเตอร์ครบตัว: FWD/REV อินเตอร์ล็อกกันได้ เชื่อมติด/คอยล์ขาด/คอยล์ไหม้ถูกต้อง',
+      w.join(' ') === 'true 1011 1011 0000 011-1 011-1 0000 1011 0000 0000 true true', w.join(' ')]);
+    const all = await rp.evaluate(() => { const bad = []; setReal(true);
+      for (const k of Object.keys(EX)) try { window.__sim.load(EX[k].f()); fit(); draw(performance.now()); } catch (e){ bad.push(k + ': ' + e.message); }
+      for (const t of Object.keys(T)) try { window.__sim.load({v:2, nid:3, comps:[mkComp(t, 5, 5, {id:1, n:'X1'})], wires:[]});
+        for (const rot of T[t].pins ? [0] : [0,1,2,3]){ S.comps[0].r = rot; draw(performance.now()); } } catch (e){ bad.push(t + ': ' + e.message); }
+      return {bad, png:(circuitPNG() || '').slice(0, 22)}; });
+    checks.push(['มุมมองอุปกรณ์จริง: วาดได้ทุกชนิด ทุกทิศ และทุกตัวอย่าง · ส่งออก PNG ได้', all.bad.length === 0 && all.png === 'data:image/png;base64,', all.bad.join(' | ')]);
+    await rp.evaluate(() => { loadEx('wiring'); });
+    await rp.waitForTimeout(300);
+    const q = await rp.evaluate(() => { const c = window.__sim.find('FWD'), b = $('#cv').getBoundingClientRect(); return {x:b.left + view.x + c.x*G*view.z, y:b.top + view.y + (c.y*G - 27)*view.z}; });
+    await rp.mouse.move(q.x, q.y); await rp.mouse.down(); await rp.waitForTimeout(600); await rp.mouse.up(); await rp.waitForTimeout(600);
+    const tap = await rp.evaluate(() => !!window.__sim.find('KM1')._on);
+    await rp.click('#bSym'); const off = await rp.evaluate(() => [REAL, localStorage.getItem('circuit-lab-real')]);
+    await rp.click('#bReal'); await rp.reload(); const kept = await rp.evaluate(() => [REAL, $('#bReal').classList.contains('on')]);
+    checks.push(['มุมมองอุปกรณ์จริง: เริ่มเป็นผังสัญลักษณ์ กดที่หัวปุ่มได้ สลับและจำค่าที่เลือกไว้',
+      first.join() === 'false,true' && tap && off.join() === 'false,0' && kept.join() === 'true,true' && !rerr.length, JSON.stringify({first, tap, off, kept, rerr})]);
+    await rp.close(); }
   checks.push(['ไม่มี error ในหน้าเว็บ', errors.length === 0, errors.join(' | ')]);
 
   let fail = 0;
